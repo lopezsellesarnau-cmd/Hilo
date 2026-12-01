@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hilo",
     "slug": "hilo",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hilo",
@@ -20,10 +20,10 @@
           "UIInterfaceOrientationLandscapeLeft",
           "UIInterfaceOrientationLandscapeRight"
         ],
-        "NSPhotoLibraryUsageDescription": "Para añadir fotos a las historias de su libro. Solo las ve tu familia."
+        "NSPhotoLibraryUsageDescription": "Para compartir fotos con tu familia y añadirlas a las historias de su libro. Solo las ve tu familia."
       },
       "requireFullScreen": true,
-      "buildNumber": "27"
+      "buildNumber": "28"
     },
     "android": {
       "package": "com.arnolop.hilo",
@@ -46,7 +46,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Para añadir fotos a las historias de su libro. Solo las ve tu familia.",
+          "photosPermission": "Para compartir fotos con tu familia y añadirlas a las historias de su libro. Solo las ve tu familia.",
           "cameraPermission": "Hilo usa la cámara para leer el código QR que te da tu familia y para fotografiar documentos.",
           "microphonePermission": false
         }
