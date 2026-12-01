@@ -6,10 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { PressScale } from '@/components/press-scale';
+import { toast } from '@/components/toast';
 import { TiltPhoto } from '@/components/tilt-photo';
 import { t } from '@/i18n';
 import { goBack } from '@/lib/nav';
-import { loadPhoto, markPhotosSeen, setPhotoNote, type FamilyPhoto, type PhotoNote } from '@/lib/photos';
+import { deletePhoto, loadPhoto, markPhotosSeen, setPhotoNote, type FamilyPhoto, type PhotoNote } from '@/lib/photos';
 import { playSound } from '@/lib/sounds';
 import { colors, fontSize, fontWeight } from '@/theme';
 
@@ -109,6 +110,21 @@ export default function PhotoScreen() {
   const [photo, setPhoto] = useState<FamilyPhoto | null>(null);
   const [missing, setMissing] = useState(false);
   const [draft, setDraft] = useState('');
+  // Deleting (only whoever shared it): asked on the page itself, where the note bar was
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(false);
+  const remove = async () => {
+    if (!photo || deleting) return;
+    setDeleting(true);
+    setDeleteError(false);
+    const ok = await deletePhoto(photo.id).catch(() => false);
+    setDeleting(false);
+    if (!ok) return setDeleteError(true);
+    playSound('pop');
+    toast(text.deleted);
+    goBack('/family/photos');
+  };
 
   useEffect(() => {
     loadPhoto(id)
@@ -161,7 +177,15 @@ export default function PhotoScreen() {
               </Text>
             </View>
           ) : null}
-          <View style={styles.backSpace} />
+          {photo?.mine && !senior ? (
+            <PressScale onPress={() => setAsking(true)} accessibilityRole="button" accessibilityLabel={text.delete} hitSlop={10} style={styles.back}>
+              <Svg width={18} height={18} viewBox="0 0 24 24">
+                <Path d="M9 3h6a1 1 0 0 1 1 1v1h4a1 1 0 1 1 0 2h-1l-1 12.2A3 3 0 0 1 15 22H9a3 3 0 0 1-3-2.8L5 7H4a1 1 0 0 1 0-2h4V4a1 1 0 0 1 1-1Zm-1.9 4 .9 12a1 1 0 0 0 1 .9h6a1 1 0 0 0 1-.9l.9-12H7.1Z" fill="#FFFFFF" />
+              </Svg>
+            </PressScale>
+          ) : (
+            <View style={styles.backSpace} />
+          )}
         </View>
 
         {missing ? <Text style={styles.missing}>{text.notFound}</Text> : null}
@@ -180,10 +204,25 @@ export default function PhotoScreen() {
           <>
             <Notes notes={photo.notes} place="top" />
             <TiltPhoto uri={photo.url} size={side} style={styles.stage} />
-            <Notes notes={photo.notes} place="bottom" />
+            {/* the question to delete is taller than the note bar: the notes under the photo make room */}
+            {asking ? null : <Notes notes={photo.notes} place="bottom" />}
+
+            {asking ? (
+              <View style={styles.ask}>
+                <Text style={styles.askTitle}>{text.deleteAsk}</Text>
+                <Text style={styles.askHint}>{text.deleteHint}</Text>
+                {deleteError ? <Text style={styles.askError}>{text.deleteFailed}</Text> : null}
+                <PressScale onPress={remove} accessibilityRole="button" style={styles.askYes}>
+                  <Text style={styles.askYesText}>{deleting ? '…' : text.deleteYes}</Text>
+                </PressScale>
+                <PressScale onPress={() => setAsking(false)} accessibilityRole="button" style={styles.askNo}>
+                  <Text style={styles.askNoText}>{text.deleteNo}</Text>
+                </PressScale>
+              </View>
+            ) : null}
 
             {/* say something short: one tap, or type it */}
-            <View style={styles.say}>
+            <View style={[styles.say, asking && styles.hidden]}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
                 {text.quick.map((q) => (
                   <PressScale key={q} sound={false} onPress={() => send(q)} accessibilityRole="button" style={styles.chip}>
@@ -245,6 +284,15 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, fontWeight: '500', color: '#FFFFFF' },
   sendButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   off: { opacity: 0.3 },
+  hidden: { display: 'none' },
+  ask: { marginHorizontal: 18, marginBottom: Platform.OS === 'web' ? 28 : 10, padding: 20, gap: 10, borderRadius: 30, backgroundColor: 'rgba(255,255,255,0.1)' },
+  askTitle: { fontSize: 22, fontWeight: fontWeight.bold, letterSpacing: -0.4, color: '#FFFFFF' },
+  askHint: { fontSize: 15, lineHeight: 21, color: 'rgba(255,255,255,0.65)' },
+  askError: { fontSize: 15, fontWeight: fontWeight.semibold, color: '#ff8a80' },
+  askYes: { marginTop: 4, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.error },
+  askYesText: { fontSize: 18, fontWeight: fontWeight.bold, color: '#FFFFFF' },
+  askNo: { height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  askNoText: { fontSize: 17, fontWeight: fontWeight.semibold, color: '#FFFFFF' },
   // her side
   backBig: { height: 52, paddingHorizontal: 22, borderRadius: 26, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
   backBigText: { fontSize: fontSize.label + 2, fontWeight: fontWeight.semibold, color: '#FFFFFF' },

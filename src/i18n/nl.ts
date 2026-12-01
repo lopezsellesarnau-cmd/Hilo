@@ -386,6 +386,14 @@ export const nl: Strings = {
   },
 
   photo: {
+    // only whoever shared it
+    delete: 'Verwijderen',
+    deleteAsk: 'Deze foto verwijderen?',
+    deleteHint: 'Hij verdwijnt voor de hele familie, met de notities. Dit kan niet ongedaan worden.',
+    deleteYes: 'Foto verwijderen',
+    deleteNo: 'Annuleren',
+    deleted: 'Foto verwijderd',
+    deleteFailed: 'Verwijderen lukte niet. Probeer het opnieuw.',
     // her side: the three big answers, no typing
     fromName: (name: string) => `Van ${name}`,
     sent: 'Verstuurd',

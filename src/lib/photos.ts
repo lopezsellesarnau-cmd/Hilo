@@ -227,3 +227,14 @@ export async function loadAlbum(id: string): Promise<{ album: PhotoAlbum | null;
   });
   return { album: { id: album.id, number: album.number, title: album.title, cover: photos[0]?.url ?? '', at: album.created_at }, photos: photos.filter((p) => p.url) };
 }
+
+/** Deletes a photo you shared, for everyone (its notes go with it). Only yours: the database refuses the rest. */
+export async function deletePhoto(id: string): Promise<boolean> {
+  const { data: row } = await supabase.from('family_photos').select('path').eq('id', id).maybeSingle();
+  if (!row) return false;
+  const { data: gone, error } = await supabase.from('family_photos').delete().eq('id', id).select('id');
+  if (error || !gone?.length) return false;
+  // the file too; if this fails, privacy-cleanup takes it within the hour
+  await supabase.storage.from(BUCKET).remove([row.path]);
+  return true;
+}

@@ -389,6 +389,14 @@ export const es = {
   },
 
   photo: {
+    // only whoever shared it
+    delete: 'Borrar',
+    deleteAsk: '¿Borrar esta foto?',
+    deleteHint: 'Se borra para toda la familia, con sus notas. No se puede deshacer.',
+    deleteYes: 'Borrar foto',
+    deleteNo: 'Cancelar',
+    deleted: 'Foto borrada',
+    deleteFailed: 'No se ha podido borrar. Vuelve a probar.',
     // her side: the three big answers, no typing
     fromName: (name: string) => `De ${name}`,
     sent: 'Enviado',

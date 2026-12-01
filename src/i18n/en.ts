@@ -382,6 +382,14 @@ export const en: Strings = {
   },
 
   photo: {
+    // only whoever shared it
+    delete: 'Delete',
+    deleteAsk: 'Delete this photo?',
+    deleteHint: 'It goes for the whole family, with its notes. This can\'t be undone.',
+    deleteYes: 'Delete photo',
+    deleteNo: 'Cancel',
+    deleted: 'Photo deleted',
+    deleteFailed: 'Couldn\'t delete it. Try again.',
     // her side: the three big answers, no typing
     fromName: (name: string) => `From ${name}`,
     sent: 'Sent',
