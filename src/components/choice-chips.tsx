@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useOnBubble } from '@/components/on-bubble';
 import { PressScale } from '@/components/press-scale';
 import { colors, family, fontWeight } from '@/theme';
 
@@ -31,6 +32,7 @@ function Chips<T extends string>({
   onPress: (v: T) => void;
   multiple: boolean;
 }) {
+  const onBubble = useOnBubble();
   return (
     <View style={styles.row} accessibilityRole={multiple ? undefined : 'radiogroup'} accessibilityLabel={label}>
       {options.map((o) => {
@@ -43,7 +45,7 @@ function Chips<T extends string>({
             accessibilityState={multiple ? { checked: on } : { selected: on }}
             accessibilityLabel={o.label}
             animateColor
-            style={[styles.chip, on && styles.chipOn]}>
+            style={[styles.chip, onBubble && styles.chipWhite, on && styles.chipOn]}>
             <Text style={[styles.text, on && styles.textOn]}>{o.label}</Text>
           </PressScale>
         );
@@ -79,7 +81,13 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     backgroundColor: colors.background,
   },
+  // on the onboarding bubble: white chips, no outline
+  chipWhite: {
+    borderColor: '#FFFFFF',
+    backgroundColor: '#FFFFFF',
+  },
   chipOn: {
+    borderColor: colors.accent,
     backgroundColor: colors.accent,
   },
   text: {

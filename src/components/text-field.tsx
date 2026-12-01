@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { TextInputProps, TextStyle } from 'react-native';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useOnBubble } from '@/components/on-bubble';
 import { colors, family, fontWeight } from '@/theme';
 
 type Props = TextInputProps & {
@@ -12,6 +13,7 @@ type Props = TextInputProps & {
 
 export function TextField({ label, code = false, style, ...props }: Props) {
   const [focused, setFocused] = useState(false);
+  const onBubble = useOnBubble();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label.toUpperCase()}</Text>
@@ -27,7 +29,7 @@ export function TextField({ label, code = false, style, ...props }: Props) {
           setFocused(false);
           props.onBlur?.(e);
         }}
-        style={[styles.input, code && styles.code, focused && styles.focused, style]}
+        style={[styles.input, onBubble && styles.white, code && styles.code, focused && styles.focused, style]}
       />
     </View>
   );
@@ -69,5 +71,9 @@ const styles = StyleSheet.create({
   },
   focused: {
     borderColor: colors.accent,
+  },
+  white: {
+    backgroundColor: '#FFFFFF',
+    borderColor: '#FFFFFF',
   },
 });

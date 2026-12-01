@@ -14,6 +14,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 
+import { useOnBubble } from '@/components/on-bubble';
 import { colors, fontWeight } from '@/theme';
 
 /**
@@ -44,7 +45,13 @@ type Props<T extends string> = {
 const ROWS = 3.4; // the wheel's height, in rows
 const STEP = 24; // degrees between two rows on the wheel
 
-export function WheelPicker<T extends string>({ options, value, onChange, label, itemHeight = 60, background = colors.background, fontSize = 34, rows = ROWS }: Props<T>) {
+export function WheelPicker<T extends string>({ options, value, onChange, label, itemHeight: itemHeightProp, background: backgroundProp, fontSize: fontSizeProp, rows: rowsProp }: Props<T>) {
+  // On the onboarding bubble: fades that melt into its grey, and a smaller wheel so the step fits one screen
+  const onBubble = useOnBubble();
+  const background = backgroundProp ?? (onBubble ? colors.surface : colors.background);
+  const itemHeight = Math.min(itemHeightProp ?? 60, onBubble ? 46 : Infinity);
+  const fontSize = Math.min(fontSizeProp ?? 34, onBubble ? 26 : Infinity);
+  const rows = rowsProp ?? (onBubble ? 3 : ROWS);
   const h = itemHeight;
   const height = Math.round(h * rows);
   const pad = (height - h) / 2;

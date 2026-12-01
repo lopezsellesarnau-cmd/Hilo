@@ -10,6 +10,7 @@ import Animated, {
   type CSSAnimationKeyframes,
 } from 'react-native-reanimated';
 
+import { useOnBubble } from '@/components/on-bubble';
 import { colors, family, fontWeight } from '@/theme';
 
 /**
@@ -63,9 +64,11 @@ export function CodeBoxes({
   autoFocus,
   hideLabel = false,
   fontFamily,
-  fill = colors.surface,
+  fill: fillProp,
   style,
 }: Props) {
+  const onBubble = useOnBubble();
+  const fill = fillProp ?? (onBubble ? '#FFFFFF' : colors.surface);
   const reduceMotion = useReducedMotion();
   const [focused, setFocused] = useState(false);
   const [width, setWidth] = useState(0);

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useOnBubble } from '@/components/on-bubble';
 import { PressScale } from '@/components/press-scale';
 
 import { colors, family, fontSize, fontWeight, size } from '@/theme';
@@ -21,6 +22,7 @@ type Props = {
 
 export function BigButton({ label, onPress, variant = 'fill', detail, icon, accessibilityHint, scale = 'senior' }: Props) {
   const outline = variant === 'outline';
+  const onBubble = useOnBubble();
   const compact = scale === 'family';
   // An outline button with nothing on the right centres its label, like a fill button
   const spread = outline && (detail || icon);
@@ -30,7 +32,7 @@ export function BigButton({ label, onPress, variant = 'fill', detail, icon, acce
       accessibilityRole="button"
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       accessibilityHint={accessibilityHint}
-      style={[styles.base, outline ? styles.outline : styles.fill, compact && styles.familyBase, compact && outline && styles.familyOutline]}>
+      style={[styles.base, outline ? styles.outline : styles.fill, compact && styles.familyBase, compact && outline && styles.familyOutline, outline && onBubble && styles.outlineWhite]}>
       {spread ? (
         <View style={styles.rowSpread}>
           <Text style={[styles.label, !outline && styles.labelOnFill, compact && styles.familyLabel]} numberOfLines={2}>
@@ -74,6 +76,11 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     paddingLeft: 24,
     paddingRight: 20,
+  },
+  // on the onboarding bubble the second button is white, without the outline
+  outlineWhite: {
+    borderColor: '#FFFFFF',
+    backgroundColor: '#FFFFFF',
   },
   familyBase: {
     minHeight: family.size.buttonHeight,
