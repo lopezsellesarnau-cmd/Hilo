@@ -176,3 +176,54 @@ export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
     fresh: row.added_by !== me.id && (!me.photos_seen_at || Date.parse(row.created_at) > Date.parse(me.photos_seen_at)),
   };
 }
+
+/** A chapter of photos: its number, name (null = "Chapter N"), its first photo as the cover, when it was made */
+export type PhotoAlbum = { id: string; number: number; title: string | null; cover: string; at: string };
+
+/** The family's chapters of photos, oldest first (her phone or a family member's: RLS shows only that family) */
+export async function loadAlbums(): Promise<PhotoAlbum[]> {
+  const { data: albums } = await supabase.from('photo_albums').select('id, number, title, created_at').order('number');
+  if (!albums?.length) return [];
+  const { data: firsts } = await supabase
+    .from('family_photos')
+    .select('album_id, path, created_at')
+    .in('album_id', albums.map((a) => a.id))
+    .order('created_at');
+  const coverPath = (id: string) => firsts?.find((f) => f.album_id === id)?.path;
+  const paths = albums.map((a) => coverPath(a.id)).filter((p): p is string => Boolean(p));
+  const { data: links } = paths.length ? await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600) : { data: [] };
+  return albums.map((a) => ({
+    id: a.id,
+    number: a.number,
+    title: a.title,
+    cover: links?.find((l) => l.path === coverPath(a.id))?.signedUrl ?? '',
+    at: a.created_at,
+  }));
+}
+
+/** One photo of a chapter: its link, who shared it, and the newest note on it (the line under it in the flow) */
+export type AlbumPhoto = { id: string; url: string; by: string; caption: string | null; note: { name: string; body: string } | null };
+
+export async function loadAlbum(id: string): Promise<{ album: PhotoAlbum | null; photos: AlbumPhoto[] }> {
+  const [{ data: album }, { data: rows }] = await Promise.all([
+    supabase.from('photo_albums').select('id, number, title, created_at, family_id').eq('id', id).maybeSingle(),
+    supabase.from('family_photos').select('id, path, caption, added_by, created_at, photo_notes(author_id, body, created_at)').eq('album_id', id).order('created_at'),
+  ]);
+  if (!album) return { album: null, photos: [] };
+  const [{ data: people }, { data: links }] = await Promise.all([
+    supabase.from('people').select('id, display_name').eq('family_id', album.family_id),
+    supabase.storage.from(BUCKET).createSignedUrls((rows ?? []).map((r) => r.path), 3600),
+  ]);
+  const name = (pid: string) => people?.find((p) => p.id === pid)?.display_name ?? '';
+  const photos = (rows ?? []).map((r) => {
+    const notes = ((r.photo_notes ?? []) as { author_id: string; body: string; created_at: string }[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return {
+      id: r.id,
+      url: links?.find((l) => l.path === r.path)?.signedUrl ?? '',
+      by: name(r.added_by),
+      caption: r.caption,
+      note: notes[0] ? { name: name(notes[0].author_id), body: notes[0].body } : null,
+    };
+  });
+  return { album: { id: album.id, number: album.number, title: album.title, cover: photos[0]?.url ?? '', at: album.created_at }, photos: photos.filter((p) => p.url) };
+}

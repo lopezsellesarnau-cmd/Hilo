@@ -365,6 +365,13 @@ export const nl: Strings = {
   },
 
   photos: {
+    // chapters of photos
+    chapterN: (n: number) => `Hoofdstuk ${n}`,
+    chapters: 'HOOFDSTUKKEN',
+    count: (n: number) => `${n} foto's`,
+    shelf: 'Foto\'s van de familie',
+    shelfHint: 'Foto\'s van de familie. Elke 10 vormen een hoofdstuk.',
+    noChapters: 'Nog geen hoofdstuk: elke 10 foto\'s vormen er een.',
     // the card on Today
     newFrom: (name: string) => `Nieuwe foto · ${name}`,
     from: (name: string) => `Foto · ${name}`,

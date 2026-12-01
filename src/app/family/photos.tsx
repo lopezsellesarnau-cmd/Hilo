@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PressScale } from '@/components/press-scale';
 import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
-import { loadPhotos, type PhotoTile } from '@/lib/photos';
+import { loadAlbums, loadPhotos, type PhotoAlbum, type PhotoTile } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { colors, fontWeight, spacing } from '@/theme';
 
@@ -23,13 +23,16 @@ export default function PhotosScreen() {
   const [tiles, setTiles] = useState<PhotoTile[] | null>(null);
   const [toChapter, setToChapter] = useState(10);
   const [her, setHer] = useState('');
+  const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const [{ tiles: list, toChapter: left }, { data: senior }] = await Promise.all([
+    const [{ tiles: list, toChapter: left }, { data: senior }, chapters] = await Promise.all([
       loadPhotos(),
       supabase.from('people').select('display_name').eq('role', 'senior').limit(1).maybeSingle(),
+      loadAlbums().catch(() => []),
     ]);
+    setAlbums(chapters);
     setTiles(list);
     setToChapter(left);
     setHer(senior?.display_name ?? '');
@@ -81,6 +84,26 @@ export default function PhotosScreen() {
 
           {tiles && !tiles.length ? <Text style={styles.empty}>{text.empty(her)}</Text> : null}
 
+          {/* the chapters of 10, newest first, one row that scrolls sideways */}
+          {albums.length ? (
+            <>
+              <Text style={styles.label}>{text.chapters}</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albums} style={styles.albumsRow}>
+                {[...albums].reverse().map((a) => (
+                  <PressScale key={a.id} onPress={() => router.push({ pathname: '/album/[id]', params: { id: a.id } })} accessibilityRole="button" style={styles.album}>
+                    <Image source={{ uri: a.cover }} style={styles.image} contentFit="cover" transition={200} />
+                    <View style={styles.albumLabel}>
+                      <Text style={styles.albumTitle} numberOfLines={1}>
+                        {a.title ?? text.chapterN(a.number)}
+                      </Text>
+                      <Text style={styles.albumCount}>{text.count(10)}</Text>
+                    </View>
+                  </PressScale>
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+
           <View style={styles.grid}>
             {(tiles ?? []).map((p) => (
               <PressScale
@@ -130,6 +153,13 @@ const styles = StyleSheet.create({
   sharePlus: { fontSize: 26, lineHeight: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
   shareText: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
   empty: { fontSize: 16, lineHeight: 22, color: colors.muted, paddingHorizontal: 4 },
+  label: { marginTop: 4, fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 0.6, color: colors.muted },
+  albumsRow: { marginHorizontal: -spacing.screenX },
+  albums: { gap: 10, paddingHorizontal: spacing.screenX },
+  album: { width: 150, height: 190, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.ink },
+  albumLabel: { position: 'absolute', left: 10, right: 10, bottom: 10, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.94)' },
+  albumTitle: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
+  albumCount: { fontSize: 12, color: colors.muted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   tile: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.surface },
   image: { width: '100%', height: '100%' },

@@ -368,6 +368,13 @@ export const es = {
   },
 
   photos: {
+    // chapters of photos
+    chapterN: (n: number) => `Capítulo ${n}`,
+    chapters: 'CAPÍTULOS',
+    count: (n: number) => `${n} fotos`,
+    shelf: 'Fotos de la familia',
+    shelfHint: 'Fotos de la familia. Cada 10 forman un capítulo.',
+    noChapters: 'Aún no hay capítulos: cada 10 fotos forman uno.',
     // the card on Today
     newFrom: (name: string) => `Foto nueva · ${name}`,
     from: (name: string) => `Foto · ${name}`,

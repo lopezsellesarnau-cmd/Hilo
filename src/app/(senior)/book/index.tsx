@@ -71,6 +71,10 @@ export default function BookScreen() {
           {text.title}.
         </Text>
         {ready ? <Text style={styles.count}>{text.count(ready.chapters.length)}</Text> : null}
+        {/* the family's photos, in chapters of 10 */}
+        <Pressable onPress={() => router.push('/book/photos')} accessibilityRole="button" style={styles.photos}>
+          <Text style={styles.photosText}>{t.photos.shelf} ›</Text>
+        </Pressable>
       </View>
 
       {failed ? <Text style={styles.note}>{failed}</Text> : null}
@@ -100,4 +104,6 @@ const styles = StyleSheet.create({
   count: { marginTop: 8, fontSize: 20, fontWeight: fontWeight.semibold, color: 'rgba(255,255,255,0.55)' },
   note: { marginTop: 40, paddingHorizontal: 24, fontSize: fontSize.talk, lineHeight: 30, fontWeight: fontWeight.semibold, color: 'rgba(255,255,255,0.7)' },
   flow: { flex: 1, marginTop: 8, marginBottom: 24 },
+  photos: { alignSelf: 'flex-start', marginTop: 16, height: 52, paddingHorizontal: 22, borderRadius: 26, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  photosText: { fontSize: 19, fontWeight: fontWeight.semibold, color: colors.onAccent },
 });
