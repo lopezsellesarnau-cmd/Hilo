@@ -97,3 +97,47 @@ export async function setPhotoNote(photoId: string, body: string) {
 export async function markPhotosSeen() {
   await supabase.rpc('mark_photos_seen');
 }
+
+/** A photo in the grid: its link, how many notes, and whether it's new to you (shared by someone else after you last looked) */
+export type PhotoTile = { id: string; url: string; notes: number; fresh: boolean };
+
+/** The family's latest photos, newest first, and how many more make the next chapter */
+export async function loadPhotos(limit = 30): Promise<{ tiles: PhotoTile[]; toChapter: number }> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const { data: me } = await supabase.from('people').select('id, family_id, photos_seen_at').eq('user_id', session?.user.id ?? '').limit(1).maybeSingle();
+  if (!me) return { tiles: [], toChapter: 10 };
+  const [{ data: rows }, { count }] = await Promise.all([
+    supabase.from('family_photos').select('id, path, added_by, created_at, photo_notes(count)').eq('family_id', me.family_id).order('created_at', { ascending: false }).limit(limit),
+    supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('family_id', me.family_id).is('album_id', null),
+  ]);
+  const paths = (rows ?? []).map((r) => r.path);
+  const { data: links } = paths.length ? await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600) : { data: [] };
+  const url = (path: string) => links?.find((l) => l.path === path)?.signedUrl ?? '';
+  const seen = me.photos_seen_at ? Date.parse(me.photos_seen_at) : 0;
+  return {
+    tiles: (rows ?? [])
+      .map((r) => ({
+        id: r.id,
+        url: url(r.path),
+        notes: (r.photo_notes as unknown as { count: number }[])?.[0]?.count ?? 0,
+        fresh: r.added_by !== me.id && Date.parse(r.created_at) > seen,
+      }))
+      .filter((r) => r.url),
+    toChapter: 10 - ((count ?? 0) % 10),
+  };
+}
+
+/** For the tab's badge: photos others shared since you last looked */
+export async function unseenPhotos(): Promise<number> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const { data: me } = await supabase.from('people').select('id, family_id, photos_seen_at').eq('user_id', session?.user.id ?? '').limit(1).maybeSingle();
+  if (!me) return 0;
+  let q = supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('family_id', me.family_id).neq('added_by', me.id);
+  if (me.photos_seen_at) q = q.gt('created_at', me.photos_seen_at);
+  const { count } = await q;
+  return count ?? 0;
+}

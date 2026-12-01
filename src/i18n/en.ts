@@ -360,6 +360,15 @@ export const en: Strings = {
     tooMany: "You've shared 30 photos today. More tomorrow.",
   },
 
+  photos: {
+    tab: 'Photos',
+    share: 'Share a photo',
+    empty: (name: string) => `No photos yet. Share the first one: ${name} and the whole family will get it.`,
+    fresh: 'New',
+    notes: (n: number) => `${n} ${n === 1 ? 'note' : 'notes'}`,
+    every: 'Every 10 photos make a chapter.',
+  },
+
   photo: {
     quick: ['How lovely!', 'How cool!', '❤️', 'Miss you all', 'Haha'],
     saySomething: 'Say something short',

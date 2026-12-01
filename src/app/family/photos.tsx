@@ -1,0 +1,140 @@
+import { Image } from 'expo-image';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { PressScale } from '@/components/press-scale';
+import { WideFrame } from '@/components/wide-split';
+import { t } from '@/i18n';
+import { loadPhotos, type PhotoTile } from '@/lib/photos';
+import { supabase } from '@/lib/supabase';
+import { colors, fontWeight, spacing } from '@/theme';
+
+const text = t.photos;
+const GAP = 8;
+
+/**
+ * Fotos: the family's photos (plan: vault Senior-App/17-fotos-plan). Share one, see how many more make the next
+ * chapter, and the latest photos in a grid (the new ones marked). Each opens its page with the notes.
+ */
+export default function PhotosScreen() {
+  const { width } = useWindowDimensions();
+  const [tiles, setTiles] = useState<PhotoTile[] | null>(null);
+  const [toChapter, setToChapter] = useState(10);
+  const [her, setHer] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    const [{ tiles: list, toChapter: left }, { data: senior }] = await Promise.all([
+      loadPhotos(),
+      supabase.from('people').select('display_name').eq('role', 'senior').limit(1).maybeSingle(),
+    ]);
+    setTiles(list);
+    setToChapter(left);
+    setHer(senior?.display_name ?? '');
+  }, []);
+
+  // Fresh every time the tab opens: a photo shared from another phone, notes added
+  useFocusEffect(
+    useCallback(() => {
+      load().catch(() => setTiles((x) => x ?? []));
+    }, [load]),
+  );
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await load().catch(() => {});
+    setRefreshing(false);
+  };
+
+  // two photos a row, filling the column
+  const inner = Math.min(width, spacing.contentMax) - spacing.screenX * 2;
+  const side = Math.floor((inner - GAP) / 2);
+  const filled = 10 - toChapter;
+
+  return (
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+      <WideFrame>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.screen}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.ink} />}>
+          <Text style={styles.title} accessibilityRole="header">
+            {text.tab}
+          </Text>
+
+          {/* ten dots: how far the next chapter of photos is */}
+          <View style={styles.chapter} accessible accessibilityLabel={`${t.sharePhoto.toChapter(toChapter)}. ${text.every}`}>
+            <View style={styles.dots}>
+              {Array.from({ length: 10 }, (_, i) => (
+                <View key={i} style={[styles.dot, i < filled && styles.dotOn]} />
+              ))}
+            </View>
+            <Text style={styles.chapterText}>{t.sharePhoto.toChapter(toChapter)}</Text>
+          </View>
+
+          <PressScale onPress={() => router.push('/share-photo')} accessibilityRole="button" style={styles.share}>
+            <Text style={styles.sharePlus}>+</Text>
+            <Text style={styles.shareText}>{text.share}</Text>
+          </PressScale>
+
+          {tiles && !tiles.length ? <Text style={styles.empty}>{text.empty(her)}</Text> : null}
+
+          <View style={styles.grid}>
+            {(tiles ?? []).map((p) => (
+              <PressScale
+                key={p.id}
+                onPress={() => router.push({ pathname: '/photo/[id]', params: { id: p.id } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${p.fresh ? `${text.fresh}. ` : ''}${text.notes(p.notes)}`}
+                style={[styles.tile, { width: side, height: side }]}>
+                <Image source={{ uri: p.url }} style={styles.image} contentFit="cover" transition={200} />
+                {p.fresh ? (
+                  <View style={styles.fresh}>
+                    <Text style={styles.freshText}>{text.fresh}</Text>
+                  </View>
+                ) : null}
+                {p.notes ? (
+                  <View style={styles.count}>
+                    <Text style={styles.countText}>{text.notes(p.notes)}</Text>
+                  </View>
+                ) : null}
+              </PressScale>
+            ))}
+          </View>
+        </ScrollView>
+      </WideFrame>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  screen: {
+    width: '100%',
+    maxWidth: spacing.contentMax,
+    alignSelf: 'center',
+    paddingHorizontal: spacing.screenX,
+    paddingTop: spacing.screenTop + spacing.tabsTop,
+    paddingBottom: 48,
+    gap: 14,
+  },
+  title: { fontSize: 44, fontWeight: fontWeight.heavy, letterSpacing: -1.4, color: colors.ink },
+  chapter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  dots: { flexDirection: 'row', gap: 4 },
+  dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2.5, borderColor: 'rgba(17,17,17,0.15)' },
+  dotOn: { borderColor: colors.ink, backgroundColor: colors.ink },
+  chapterText: { flexShrink: 1, fontSize: 14, fontWeight: fontWeight.bold, color: colors.ink, textAlign: 'right' },
+  share: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.ink },
+  sharePlus: { fontSize: 26, lineHeight: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
+  shareText: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
+  empty: { fontSize: 16, lineHeight: 22, color: colors.muted, paddingHorizontal: 4 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
+  tile: { borderRadius: 22, overflow: 'hidden', backgroundColor: colors.surface },
+  image: { width: '100%', height: '100%' },
+  fresh: { position: 'absolute', top: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.ink },
+  freshText: { fontSize: 12, fontWeight: fontWeight.bold, color: colors.onAccent },
+  count: { position: 'absolute', bottom: 10, left: 10, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.92)' },
+  countText: { fontSize: 12, fontWeight: fontWeight.bold, color: colors.ink },
+});

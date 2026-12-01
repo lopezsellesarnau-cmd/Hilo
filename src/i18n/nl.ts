@@ -364,6 +364,15 @@ export const nl: Strings = {
     tooMany: "Jullie hebben vandaag al 30 foto's gedeeld. Morgen weer.",
   },
 
+  photos: {
+    tab: 'Foto\'s',
+    share: 'Deel een foto',
+    empty: (name: string) => `Nog geen foto's. Deel de eerste: ${name} en de hele familie krijgen hem.`,
+    fresh: 'Nieuw',
+    notes: (n: number) => `${n} ${n === 1 ? 'notitie' : 'notities'}`,
+    every: 'Elke 10 foto\'s vormen een hoofdstuk.',
+  },
+
   photo: {
     quick: ['Wat mooi!', 'Wat leuk!', '❤️', 'Ik mis jullie', 'Haha'],
     saySomething: 'Zeg iets korts',

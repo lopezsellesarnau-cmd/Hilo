@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native';
 import { t } from '@/i18n';
 import { loadCalls } from '@/lib/calls';
 import { unreadMessages } from '@/lib/messages';
+import { unseenPhotos } from '@/lib/photos';
 import { familyHasAccess, myFamilyId } from '@/lib/purchases';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
@@ -13,20 +14,21 @@ import { colors } from '@/theme';
 /** Same as quiet-alert and Hoy */
 const CALL_DAYS = 3;
 
-/** What the tab badges show: stories waiting in Libro; her new messages, or a call that is due, in Familia */
-async function loadBadges(): Promise<{ stories: number; callDue: boolean; messages: number }> {
+/** What the tab badges show: new photos in Fotos; stories waiting in Libro; her new messages, or a call that is due, in Familia */
+async function loadBadges(): Promise<{ stories: number; callDue: boolean; messages: number; photos: number }> {
   const { data: senior } = await supabase.from('people').select('id, user_id').eq('role', 'senior').limit(1).maybeSingle();
-  if (!senior) return { stories: 0, callDue: false, messages: 0 };
-  const [{ count }, calls, messages] = await Promise.all([
+  if (!senior) return { stories: 0, callDue: false, messages: 0, photos: 0 };
+  const [{ count }, calls, messages, photos] = await Promise.all([
     supabase.from('chapters').select('id', { count: 'exact', head: true }).eq('person_id', senior.id).eq('status', 'draft'),
     senior.user_id ? loadCalls(senior.id, 1) : Promise.resolve(null),
     unreadMessages(senior.id).catch(() => 0),
+    unseenPhotos().catch(() => 0),
   ]);
   const callDue = Boolean(calls && (!calls.length || Date.now() - Date.parse(calls[0].at) >= CALL_DAYS * 86_400_000));
-  return { stories: count ?? 0, callDue, messages };
+  return { stories: count ?? 0, callDue, messages, photos };
 }
 
-/** The family app: Hoy, Salud, Libro and Charlas (Ajustes is a button on Hoy). Only with a trial or a subscription: otherwise, the paywall. */
+/** The family app: Hoy, Salud, Fotos, Libro and Charlas (Ajustes is a button on Hoy). Only with a trial or a subscription: otherwise, the paywall. */
 export default function FamilyLayout() {
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
@@ -39,7 +41,7 @@ export default function FamilyLayout() {
   }, []);
 
   // Again on every tab change, so a story approved or a call noted clears its badge
-  const [badges, setBadges] = useState({ stories: 0, callDue: false, messages: 0 });
+  const [badges, setBadges] = useState({ stories: 0, callDue: false, messages: 0, photos: 0 });
   const refreshBadges = useCallback(() => {
     loadBadges()
       .then(setBadges)
@@ -76,6 +78,11 @@ export default function FamilyLayout() {
       <NativeTabs.Trigger name="health">
         <NativeTabs.Trigger.Label>{t.health.tab}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="heart" md="favorite" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="photos">
+        <NativeTabs.Trigger.Label>{t.photos.tab}</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf="photo.on.rectangle" md="photo_library" />
+        {badges.photos ? <NativeTabs.Trigger.Badge>{String(badges.photos)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="book">
         <NativeTabs.Trigger.Label>{t.familyBook.tab}</NativeTabs.Trigger.Label>

@@ -367,6 +367,15 @@ export const es = {
     tooMany: 'Hoy ya habéis compartido 30 fotos. Mañana más.',
   },
 
+  photos: {
+    tab: 'Fotos',
+    share: 'Compartir una foto',
+    empty: (name: string) => `Aún no hay fotos. Comparte la primera: le llegará a ${name} y a toda la familia.`,
+    fresh: 'Nueva',
+    notes: (n: number) => `${n} ${n === 1 ? 'nota' : 'notas'}`,
+    every: 'Cada 10 fotos forman un capítulo.',
+  },
+
   photo: {
     quick: ['¡Qué bonita!', '¡Qué guay!', '❤️', 'Os echo de menos', 'Jaja'],
     saySomething: 'Di algo corto',
