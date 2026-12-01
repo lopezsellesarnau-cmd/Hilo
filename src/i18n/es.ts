@@ -382,6 +382,12 @@ export const es = {
   },
 
   photo: {
+    // her side: the three big answers, no typing
+    fromName: (name: string) => `De ${name}`,
+    sent: 'Enviado',
+    hers: [{ icon: '😍', text: '¡Qué bonita!' }, { icon: '❤️', text: 'Me encanta' }, { icon: '😂', text: 'Jaja' }],
+    sentYou: (name: string) => `${name} te ha mandado una foto`,
+    seeIt: 'Verla',
     quick: ['¡Qué bonita!', '¡Qué guay!', '❤️', 'Os echo de menos', 'Jaja'],
     saySomething: 'Di algo corto',
     send: 'Enviar',

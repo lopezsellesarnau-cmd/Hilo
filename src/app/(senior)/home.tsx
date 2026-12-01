@@ -7,12 +7,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LiveBot, useFinger } from '@/components/live-bot';
 import { MicIcon } from '@/components/icons';
 import { PressScale } from '@/components/press-scale';
+import { TiltPhoto } from '@/components/tilt-photo';
 import { WideSplit } from '@/components/wide-split';
 import { t } from '@/i18n';
 import { useWide, wideBotSize } from '@/lib/layout';
 import { askForReminders, scheduleReminders } from '@/lib/reminders';
 import { loadBook } from '@/lib/book';
 import { registerSeniorCalls, ringForTest } from '@/lib/call';
+import { loadLatestPhoto, type LatestPhoto } from '@/lib/photos';
 import { registerSeniorPush } from '@/lib/push';
 import { loadSeniorDay, saveFeeling, type Feeling } from '@/lib/senior-day';
 import { colors, fontSize, fontWeight, lineHeight, seniorScreen } from '@/theme';
@@ -37,6 +39,8 @@ export default function HomeScreen() {
   const [feeling, setFeeling] = useState<Feeling | null>(null);
   // No connection (or this phone is no longer hers): said under the greeting, like on Pills
   const [error, setError] = useState<string | null>(null);
+  // A photo from the family she hasn't seen: its card takes the bot's place until she looks
+  const [photo, setPhoto] = useState<LatestPhoto | null>(null);
   // So the family can make Hilo ring on this phone, and she hears when they share a photo
   useEffect(() => {
     registerSeniorCalls();
@@ -46,6 +50,9 @@ export default function HomeScreen() {
     useCallback(() => {
       // Ready before she taps Mi libro
       loadBook();
+      loadLatestPhoto()
+        .then((p) => setPhoto(p?.fresh ? p : null))
+        .catch(() => {});
       loadSeniorDay().then((day) => {
         if (!day.me) return setError(day.error);
         setError(null);
@@ -117,6 +124,20 @@ export default function HomeScreen() {
     </Animated.View>
   );
 
+  // The family's new photo, big and simple: the print swaying, who sent it, one big button
+  const photoSide = Math.round(Math.min(botSize, 200));
+  const photoCard = photo ? (
+    <Animated.View entering={FadeIn.duration(700).delay(150)} style={styles.photoCard}>
+      <View style={styles.photoPrint} pointerEvents="none">
+        <TiltPhoto uri={photo.url} size={photoSide} radius={20} max={12} touch={false} shadow={0.2} />
+      </View>
+      <Text style={styles.photoTitle}>{t.photo.sentYou(photo.by)}</Text>
+      <PressScale onPress={() => router.push({ pathname: '/photo/[id]', params: { id: photo.id } })} accessibilityRole="button" containerStyle={styles.photoButtonSlot} style={styles.photoButton}>
+        <Text style={styles.photoButtonText}>{t.photo.seeIt}</Text>
+      </PressScale>
+    </Animated.View>
+  ) : null;
+
   const buttons = (
     <View style={styles.buttons}>
       <Animated.View entering={enter(1)} style={styles.talkWrap}>
@@ -164,7 +185,7 @@ export default function HomeScreen() {
     <SafeAreaView style={seniorScreen.safe} {...handlers}>
       <ScrollView contentContainerStyle={[seniorScreen.screen, wide && seniorScreen.screenWide]} bounces={false}>
         {wide ? (
-          <WideSplit side={stage}>
+          <WideSplit side={photoCard ?? stage}>
             <View style={styles.side}>
               {header}
               {buttons}
@@ -173,7 +194,7 @@ export default function HomeScreen() {
         ) : (
           <>
             {header}
-            {stage}
+            {photoCard ?? stage}
             {buttons}
           </>
         )}
@@ -183,6 +204,12 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  photoCard: { marginTop: 18, alignItems: 'center', gap: 16, paddingTop: 26, paddingBottom: 20, paddingHorizontal: 20, borderRadius: 34, backgroundColor: colors.surface },
+  photoPrint: { transform: [{ rotate: '-4deg' }] },
+  photoTitle: { fontSize: fontSize.subtitle + 2, lineHeight: 30, fontWeight: fontWeight.bold, letterSpacing: -0.4, color: colors.ink, textAlign: 'center' },
+  photoButtonSlot: { alignSelf: 'stretch' },
+  photoButton: { height: 66, borderRadius: 33, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  photoButtonText: { fontSize: fontSize.button, fontWeight: fontWeight.semibold, color: colors.onAccent },
   devRing: {
     marginTop: 16,
     textAlign: 'center',

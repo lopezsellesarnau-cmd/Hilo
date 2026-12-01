@@ -375,6 +375,12 @@ export const en: Strings = {
   },
 
   photo: {
+    // her side: the three big answers, no typing
+    fromName: (name: string) => `From ${name}`,
+    sent: 'Sent',
+    hers: [{ icon: '😍', text: 'How lovely!' }, { icon: '❤️', text: 'I love it' }, { icon: '😂', text: 'Haha' }],
+    sentYou: (name: string) => `${name} sent you a photo`,
+    seeIt: 'See it',
     quick: ['How lovely!', 'How cool!', '❤️', 'Miss you all', 'Haha'],
     saySomething: 'Say something short',
     send: 'Send',

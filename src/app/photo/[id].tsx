@@ -11,7 +11,7 @@ import { t } from '@/i18n';
 import { goBack } from '@/lib/nav';
 import { loadPhoto, markPhotosSeen, setPhotoNote, type FamilyPhoto, type PhotoNote } from '@/lib/photos';
 import { playSound } from '@/lib/sounds';
-import { colors, fontWeight } from '@/theme';
+import { colors, fontSize, fontWeight } from '@/theme';
 
 const text = t.photo;
 const initial = (name: string) => name.trim().charAt(0).toUpperCase();
@@ -67,8 +67,41 @@ function Notes({ notes, place }: { notes: PhotoNote[]; place: 'top' | 'bottom' }
 }
 
 /**
+ * Her three answers (prototype ?moments, frame 5): a native reaction bar, big round icons with a word under each.
+ * One tap; the one she picked rises and turns white, the others fade. No typing.
+ */
+function SeniorAnswers({ mine, onPick }: { mine: string | null; onPick: (text: string) => void }) {
+  return (
+    <View style={styles.answers} accessibilityRole="radiogroup">
+      {text.hers.map((h) => {
+        const on = mine === h.text;
+        return (
+          <PressScale
+            key={h.text}
+            sound={false}
+            onPress={() => onPick(h.text)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={h.text}
+            containerStyle={styles.answerSlot}
+            style={[styles.answer, mine && !on && styles.answerFaded, on && styles.answerOn]}>
+            <View style={[styles.answerIcon, on && styles.answerIconOn]}>
+              <Text style={styles.answerEmoji}>{h.icon}</Text>
+            </View>
+            <Text style={styles.answerText} numberOfLines={1} adjustsFontSizeToFit>
+              {on ? `${text.sent} ✓` : h.text}
+            </Text>
+          </PressScale>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
  * A shared photo (prototype ?moments, frame 3): black, the photo in 3D that leans with your finger, the family's
  * notes floating above and below it, and one short note of your own (tap a quick one or type it; a new one replaces it).
+ * On her phone (frame 5): bigger, "From Laura", the others' notes above, and her three big answers instead of typing.
  */
 export default function PhotoScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
@@ -87,7 +120,10 @@ export default function PhotoScreen() {
   const send = async (body: string) => {
     const note = body.trim();
     if (!photo || !note) return;
-    playSound('send');
+    if (photo.seniorView) {
+      playSound('pop');
+      setTimeout(() => playSound('success'), 420);
+    } else playSound('send');
     setDraft('');
     // shown at once (yours replaces yours), saved behind
     setPhoto((p) => (p ? { ...p, notes: [...p.notes.filter((n) => !n.mine), { authorId: 'me', name: text.you, senior: false, mine: true, body: note.slice(0, 40), at: new Date().toISOString() }] } : p));
@@ -98,16 +134,23 @@ export default function PhotoScreen() {
     }
   };
 
-  const side = Math.round(Math.min(width * 0.74, height * 0.36, 360));
+  const senior = photo?.seniorView ?? false;
+  const side = Math.round(Math.min(width * (senior ? 0.8 : 0.74), height * (senior ? 0.4 : 0.36), 380));
+  const herNote = photo?.notes.find((n) => n.mine)?.body ?? null;
 
   return (
     <SafeAreaView style={styles.safe}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.top}>
-          <Pressable onPress={() => goBack('/family/today')} accessibilityRole="button" accessibilityLabel={t.common.back} hitSlop={10} style={styles.back}>
-            <Text style={styles.backText}>‹</Text>
+          <Pressable
+            onPress={() => goBack(senior ? '/home' : '/family/today')}
+            accessibilityRole="button"
+            accessibilityLabel={t.common.back}
+            hitSlop={10}
+            style={senior ? styles.backBig : styles.back}>
+            <Text style={senior ? styles.backBigText : styles.backText}>{senior ? `‹ ${t.common.back}` : '‹'}</Text>
           </Pressable>
-          {photo ? (
+          {photo && !senior ? (
             <View style={styles.who}>
               <View style={styles.face}>
                 <Text style={styles.faceText}>{initial(photo.by)}</Text>
@@ -123,7 +166,17 @@ export default function PhotoScreen() {
 
         {missing ? <Text style={styles.missing}>{text.notFound}</Text> : null}
 
-        {photo ? (
+        {photo && senior ? (
+          <>
+            <Text style={styles.from}>{text.fromName(photo.by)}</Text>
+            {/* the family's notes above (hers shows as picked below), the photo bigger, then her answers */}
+            <Notes notes={photo.notes.filter((n) => !n.mine)} place="top" />
+            <TiltPhoto uri={photo.url} size={side} style={styles.stage} />
+            <SeniorAnswers mine={herNote} onPick={send} />
+          </>
+        ) : null}
+
+        {photo && !senior ? (
           <>
             <Notes notes={photo.notes} place="top" />
             <TiltPhoto uri={photo.url} size={side} style={styles.stage} />
@@ -192,4 +245,17 @@ const styles = StyleSheet.create({
   input: { flex: 1, fontSize: 16, fontWeight: '500', color: '#FFFFFF' },
   sendButton: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFFFF' },
   off: { opacity: 0.3 },
+  // her side
+  backBig: { height: 52, paddingHorizontal: 22, borderRadius: 26, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  backBigText: { fontSize: fontSize.label + 2, fontWeight: fontWeight.semibold, color: '#FFFFFF' },
+  from: { marginTop: 14, textAlign: 'center', fontSize: fontSize.subtitle + 4, fontWeight: fontWeight.bold, letterSpacing: -0.4, color: '#FFFFFF' },
+  answers: { flexDirection: 'row', justifyContent: 'space-around', marginHorizontal: 18, marginBottom: Platform.OS === 'web' ? 28 : 10, paddingTop: 18, paddingBottom: 14, borderRadius: 34, backgroundColor: 'rgba(255,255,255,0.1)' },
+  answerSlot: { flex: 1 },
+  answer: { alignItems: 'center', gap: 8, paddingHorizontal: 4 },
+  answerFaded: { opacity: 0.3 },
+  answerOn: { transform: [{ translateY: -6 }, { scale: 1.08 }] },
+  answerIcon: { width: 78, height: 78, borderRadius: 39, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.14)' },
+  answerIconOn: { backgroundColor: '#FFFFFF' },
+  answerEmoji: { fontSize: 38 },
+  answerText: { fontSize: 18, fontWeight: fontWeight.semibold, color: '#FFFFFF' },
 });

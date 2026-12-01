@@ -379,6 +379,12 @@ export const nl: Strings = {
   },
 
   photo: {
+    // her side: the three big answers, no typing
+    fromName: (name: string) => `Van ${name}`,
+    sent: 'Verstuurd',
+    hers: [{ icon: '😍', text: 'Wat mooi!' }, { icon: '❤️', text: 'Prachtig' }, { icon: '😂', text: 'Haha' }],
+    sentYou: (name: string) => `${name} heeft je een foto gestuurd`,
+    seeIt: 'Bekijken',
     quick: ['Wat mooi!', 'Wat leuk!', '❤️', 'Ik mis jullie', 'Haha'],
     saySomething: 'Zeg iets korts',
     send: 'Versturen',

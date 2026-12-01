@@ -58,7 +58,7 @@ export function joinNames(names: string[], and: string) {
 /** One short note on a photo: who, and whether it's yours */
 export type PhotoNote = { authorId: string; name: string; senior: boolean; mine: boolean; body: string; at: string };
 /** A shared photo with its link (an hour), who shared it and the notes, oldest first */
-export type FamilyPhoto = { id: string; url: string; caption: string | null; by: string; mine: boolean; at: string; albumId: string | null; notes: PhotoNote[] };
+export type FamilyPhoto = { id: string; url: string; caption: string | null; by: string; mine: boolean; at: string; albumId: string | null; notes: PhotoNote[]; /** she is the one looking (her phone) */ seniorView: boolean };
 
 export async function loadPhoto(id: string): Promise<FamilyPhoto | null> {
   const [{ data: photo }, { data: notes }, { data: session }] = await Promise.all([
@@ -82,6 +82,7 @@ export async function loadPhoto(id: string): Promise<FamilyPhoto | null> {
     mine: person(photo.added_by)?.user_id === me,
     at: photo.created_at,
     albumId: photo.album_id,
+    seniorView: people?.some((p) => p.user_id === me && p.role === 'senior') ?? false,
     notes: (notes ?? []).map((n) => {
       const p = person(n.author_id);
       return { authorId: n.author_id, name: p?.display_name ?? '', senior: p?.role === 'senior', mine: p?.user_id === me, body: n.body, at: n.created_at };

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
 /**
@@ -12,8 +12,26 @@ import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useShar
  * With `touch={false}` it only sways (the print on Today's card: a finger there opens the photo).
  */
 const SPRING = { damping: 16, stiffness: 140, mass: 1 };
+const web = Platform.OS === 'web';
 
-export function TiltPhoto({ uri, size, max = 18, radius = 22, touch = true, style }: { uri: string; size: number; max?: number; radius?: number; touch?: boolean; style?: object }) {
+export function TiltPhoto({
+  uri,
+  size,
+  max = 18,
+  radius = 22,
+  touch = true,
+  shadow = 0.55,
+  style,
+}: {
+  uri: string;
+  size: number;
+  max?: number;
+  radius?: number;
+  touch?: boolean;
+  /** How dark the shadow is: strong on black pages, lighter on white or grey */
+  shadow?: number;
+  style?: object;
+}) {
   const reduce = useReducedMotion();
   const rx = useSharedValue(0);
   const ry = useSharedValue(0);
@@ -51,7 +69,8 @@ export function TiltPhoto({ uri, size, max = 18, radius = 22, touch = true, styl
     const y = ry.get() + Math.sin(t * 0.55 + 1) * swayY * calm;
     return {
       transform: [{ perspective: size * 2.2 }, { rotateX: `${x}deg` }, { rotateY: `${y}deg` }, { scale: lift.get() }],
-      shadowOffset: { width: -y * 0.9, height: 18 + x * 0.9 },
+      // the shadow moves the other way; not on the web, where an animated shadow comes out hard, without blur
+      ...(web ? {} : { shadowOffset: { width: -y * 0.9, height: 18 + x * 0.9 } }),
     };
   });
   const glare = useAnimatedStyle(() => {
@@ -82,7 +101,7 @@ export function TiltPhoto({ uri, size, max = 18, radius = 22, touch = true, styl
       onResponderMove={aim}
       onResponderRelease={letGo}
       onResponderTerminate={letGo}>
-      <Animated.View style={[styles.card, { width: size, height: size, borderRadius: radius }, card]}>
+      <Animated.View style={[styles.card, { width: size, height: size, borderRadius: radius, shadowOpacity: shadow }, card]}>
         <View style={[styles.clip, { borderRadius: radius }]}>
           <Image source={{ uri }} style={styles.image} contentFit="cover" transition={250} />
           {/* the light: a soft white band that slides the other way from the tilt */}
@@ -97,7 +116,7 @@ export function TiltPhoto({ uri, size, max = 18, radius = 22, touch = true, styl
 
 const styles = StyleSheet.create({
   area: { alignItems: 'center', justifyContent: 'center' },
-  card: { shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 32 },
+  card: { shadowColor: '#000', shadowRadius: 32 },
   clip: { flex: 1, overflow: 'hidden', backgroundColor: '#1c1c1c', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
   image: { width: '100%', height: '100%' },
   glare: { position: 'absolute' },
