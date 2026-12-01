@@ -351,6 +351,22 @@ export const es = {
   },
 
   // Charlas: her talks and the family's calls
+  sharePhoto: {
+    title: 'Comparte un momento.',
+    choose: 'Elige una foto',
+    chooseHint: 'Desde tu móvil. La verá toda la familia.',
+    change: 'Cambiar',
+    captionLabel: 'Pie de foto',
+    captionPlaceholder: 'Comida del domingo',
+    goesTo: (names: string) => `Le llega a ${names}.`,
+    and: 'y',
+    toChapter: (n: number) => (n === 1 ? 'Falta 1 para un capítulo' : `Faltan ${n} para un capítulo`),
+    share: 'Compartir',
+    sharing: 'Compartiendo…',
+    shared: 'Enviada a todos',
+    tooMany: 'Hoy ya habéis compartido 30 fotos. Mañana más.',
+  },
+
   talks: {
     // Panel de la familia (1 dic 2026)
     dashHead: (n: number, name: string) =>

@@ -348,6 +348,22 @@ export const nl: Strings = {
     connect: 'Telefoon verbinden',
   },
 
+  sharePhoto: {
+    title: 'Deel een moment.',
+    choose: 'Kies een foto',
+    chooseHint: 'Van je telefoon. De hele familie ziet hem.',
+    change: 'Wijzig',
+    captionLabel: 'Bijschrift',
+    captionPlaceholder: 'Zondagslunch',
+    goesTo: (names: string) => `Gaat naar ${names}.`,
+    and: 'en',
+    toChapter: (n: number) => (n === 1 ? 'Nog 1 tot een hoofdstuk' : `Nog ${n} tot een hoofdstuk`),
+    share: 'Delen',
+    sharing: 'Delen…',
+    shared: 'Naar iedereen gestuurd',
+    tooMany: "Jullie hebben vandaag al 30 foto's gedeeld. Morgen weer.",
+  },
+
   talks: {
     // Familiedashboard (1 dec 2026)
     dashHead: (n: number, name: string) =>

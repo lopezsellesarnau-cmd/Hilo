@@ -344,6 +344,22 @@ export const en: Strings = {
     connect: 'Connect their phone',
   },
 
+  sharePhoto: {
+    title: 'Share a moment.',
+    choose: 'Choose a photo',
+    chooseHint: 'From your phone. The whole family will see it.',
+    change: 'Change',
+    captionLabel: 'Caption',
+    captionPlaceholder: 'Sunday lunch',
+    goesTo: (names: string) => `Goes to ${names}.`,
+    and: 'and',
+    toChapter: (n: number) => (n === 1 ? '1 more makes a chapter' : `${n} more make a chapter`),
+    share: 'Share',
+    sharing: 'Sharing…',
+    shared: 'Sent to everyone',
+    tooMany: "You've shared 30 photos today. More tomorrow.",
+  },
+
   talks: {
     // Family dashboard (1 Dec 2026)
     dashHead: (n: number, name: string) =>
