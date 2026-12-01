@@ -352,6 +352,22 @@ export const es = {
 
   // Charlas: her talks and the family's calls
   talks: {
+    // Panel de la familia (1 dic 2026)
+    dashHead: (n: number, name: string) =>
+      n === 0 ? `Nadie ha hablado hoy con ${name}.` : n === 1 ? `Uno de vosotros ha hablado hoy con ${name}.` : `${n} de vosotros habéis hablado hoy con ${name}.`,
+    iCalled: 'He llamado',
+    iVisited: 'He ido de visita',
+    calledNoted: '✓ Llamada apuntada',
+    visitedNoted: '✓ Visita apuntada',
+    hexTitle: (name: string) => `Contacto con ${name}`,
+    weeks4: '4 semanas',
+    months3: '3 meses',
+    threePlus: '3 o más',
+    two: 'Dos',
+    one: 'Uno',
+    days: (n: number) => (n === 1 ? '1 día' : `${n} días`),
+    dayDetail: (n: number, hilo: boolean) => (n ? `${n} de vosotros` + (hilo ? ' + Hilo' : '') : hilo ? 'Solo Hilo' : 'Nadie'),
+    thisMonth: 'ESTE MES',
     noteLabel: (name: string) => `De qué hablar con ${name}`,
     noteWhen: (day: string) => `De su charla ${day === 'hoy' || day === 'ayer' ? 'de' : 'del'} ${day}.`,
     tab: 'Familia',

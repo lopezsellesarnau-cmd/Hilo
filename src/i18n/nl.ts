@@ -349,6 +349,22 @@ export const nl: Strings = {
   },
 
   talks: {
+    // Familiedashboard (1 dec 2026)
+    dashHead: (n: number, name: string) =>
+      n === 0 ? `Nog niemand heeft vandaag met ${name} gepraat.` : n === 1 ? `Eén van jullie heeft vandaag met ${name} gepraat.` : `${n} van jullie hebben vandaag met ${name} gepraat.`,
+    iCalled: 'Ik heb gebeld',
+    iVisited: 'Ik ben langs geweest',
+    calledNoted: '✓ Gesprek genoteerd',
+    visitedNoted: '✓ Bezoek genoteerd',
+    hexTitle: (name: string) => `Contact met ${name}`,
+    weeks4: '4 weken',
+    months3: '3 maanden',
+    threePlus: '3 of meer',
+    two: 'Twee',
+    one: 'Eén',
+    days: (n: number) => (n === 1 ? '1 dag' : `${n} dagen`),
+    dayDetail: (n: number, hilo: boolean) => (n ? `${n} van jullie` + (hilo ? ' + Hilo' : '') : hilo ? 'Alleen Hilo' : 'Niemand'),
+    thisMonth: 'DEZE MAAND',
     noteLabel: (name: string) => `Waarover je met ${name} kunt praten`,
     noteWhen: (day: string) => `Uit het gesprek van ${day}.`,
     tab: 'Familie',

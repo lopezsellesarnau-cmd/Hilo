@@ -345,6 +345,22 @@ export const en: Strings = {
   },
 
   talks: {
+    // Family dashboard (1 Dec 2026)
+    dashHead: (n: number, name: string) =>
+      n === 0 ? `Nobody has talked with ${name} yet today.` : n === 1 ? `One of you talked with ${name} today.` : `${n} of you talked with ${name} today.`,
+    iCalled: 'I called',
+    iVisited: 'I visited',
+    calledNoted: '✓ Call noted',
+    visitedNoted: '✓ Visit noted',
+    hexTitle: (name: string) => `Contact with ${name}`,
+    weeks4: '4 weeks',
+    months3: '3 months',
+    threePlus: '3 or more',
+    two: 'Two',
+    one: 'One',
+    days: (n: number) => (n === 1 ? '1 day' : `${n} days`),
+    dayDetail: (n: number, hilo: boolean) => (n ? `${n} of you` + (hilo ? ' + Hilo' : '') : hilo ? 'Only Hilo' : 'Nobody'),
+    thisMonth: 'THIS MONTH',
     noteLabel: (name: string) => `What to talk about with ${name}`,
     noteWhen: (day: string) => `From their chat ${day === 'today' || day === 'yesterday' ? '' : 'on '}${day}.`,
     tab: 'Family',
