@@ -1,9 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 
 import { BigButton } from '@/components/big-button';
+import { MultiChoiceChips } from '@/components/choice-chips';
 import { OnboardingStep } from '@/components/onboarding-step';
 import { PressScale } from '@/components/press-scale';
 import { TextField } from '@/components/text-field';
@@ -16,6 +17,8 @@ import { goBack } from '@/lib/nav';
 // The wheels: any hour of her day, in quarters
 const HOURS = Array.from({ length: 19 }, (_, i) => String(i + 5).padStart(2, '0')).map((h) => ({ value: h, label: h }));
 const MINUTES = ['00', '15', '30', '45'].map((m) => ({ value: m, label: m }));
+// Most pills are taken at one of these; anything else through "Other time" and the wheels
+const USUAL = ['09:00', '14:00', '21:00'];
 
 /** medications.times allows up to 8 */
 const MAX_TIMES = 8;
@@ -39,6 +42,8 @@ export default function PillsStep() {
   // The wheels: the time to add next
   const [hour, setHour] = useState('21');
   const [minute, setMinute] = useState('00');
+  // the wheels only open for "Other time", so the step fits one screen
+  const [other, setOther] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const canAdd = name.trim().length > 0 && times.length > 0 && familyId !== null && !saving;
@@ -83,8 +88,10 @@ export default function PillsStep() {
   const addTime = () => {
     const v = `${hour}:${minute}`;
     setTimes((ts) => (ts.includes(v) || ts.length >= MAX_TIMES ? ts : [...ts, v].sort()));
+    setOther(false);
   };
-  const dropTime = (v: string) => setTimes((ts) => ts.filter((x) => x !== v));
+  // the chips: the usual times plus any other one already picked, in order
+  const timeOptions = [...new Set([...USUAL, ...times])].sort().map((v) => ({ value: v, label: showTime(v) }));
   const layout = reduce ? undefined : LinearTransition.springify().damping(16);
 
   const remove = async (id: string) => {
@@ -116,111 +123,96 @@ export default function PillsStep() {
           onPress={next}
         />
       }>
-      {pills.map((p) => (
-        <View key={p.id} style={styles.pill}>
-          <View style={styles.pillText}>
-            <Text style={styles.pillName}>{p.name}</Text>
-            <Text style={styles.pillTimes}>{p.times.map(showTime).join(' · ')}</Text>
-          </View>
-          <Pressable
-            onPress={() => remove(p.id)}
-            accessibilityRole="button"
-            accessibilityLabel={t.pillsStep.removeA11y(p.name)}
-            hitSlop={10}>
-            <Text style={styles.remove}>{t.pillsStep.remove}</Text>
-          </Pressable>
-        </View>
-      ))}
+      {/* The pills so far: one row that scrolls sideways, so the step doesn't grow. Tap one to take it off */}
+      {pills.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pills} style={styles.pillsRow}>
+          {pills.map((p) => (
+            <Animated.View key={p.id} layout={layout} entering={reduce ? undefined : FadeIn.springify().damping(14)} exiting={reduce ? undefined : FadeOut.duration(140)}>
+              <PressScale onPress={() => remove(p.id)} accessibilityRole="button" accessibilityLabel={t.pillsStep.removeA11y(p.name)} style={styles.pill}>
+                <Text style={styles.pillText} numberOfLines={1}>
+                  {p.name} · {p.times.map(showTime).join(' · ')}
+                </Text>
+                <Text style={styles.capX}>✕</Text>
+              </PressScale>
+            </Animated.View>
+          ))}
+        </ScrollView>
+      ) : null}
 
-      <TextField
-        label={t.pillsStep.nameLabel}
-        value={name}
-        onChangeText={(v) => {
-          setName(v);
-          setError(null);
-        }}
-        placeholder={t.pillsStep.namePlaceholder}
-        autoCapitalize="sentences"
-        maxLength={80}
-        returnKeyType="done"
-      />
-      <Text style={styles.label}>{t.pillsStep.timeLabel}</Text>
-      {/* The times so far, as capsules: tap one to take it off */}
-      <Animated.View layout={layout} style={styles.caps} accessibilityLabel={t.pillsStep.timesA11y}>
-        {times.map((v) => (
-          <Animated.View key={v} layout={layout} entering={reduce ? undefined : FadeIn.springify().damping(14)} exiting={reduce ? undefined : FadeOut.duration(140)}>
-            <PressScale onPress={() => dropTime(v)} accessibilityRole="button" accessibilityLabel={t.pillsStep.removeTime(showTime(v))} style={styles.cap}>
-              <Text style={styles.capText}>{showTime(v)}</Text>
-              <Text style={styles.capX}>✕</Text>
-            </PressScale>
-          </Animated.View>
-        ))}
-      </Animated.View>
-      {/* The wheels, and the button that adds their time */}
-      <View style={styles.wheels}>
-        <View style={styles.wheel}>
-          <WheelPicker options={HOURS} value={hour} onChange={setHour} label={t.visits.hour} itemHeight={52} fontSize={30} />
+      {/* The name, and the round + that adds the pill */}
+      <View style={styles.nameRow}>
+        <View style={styles.flex}>
+          <TextField
+            label={t.pillsStep.nameLabel}
+            value={name}
+            onChangeText={(v) => {
+              setName(v);
+              setError(null);
+            }}
+            placeholder={t.pillsStep.namePlaceholder}
+            autoCapitalize="sentences"
+            maxLength={80}
+            returnKeyType="done"
+            onSubmitEditing={add}
+          />
         </View>
-        <Text style={styles.colon}>:</Text>
-        <View style={styles.wheel}>
-          <WheelPicker options={MINUTES} value={minute} onChange={setMinute} label={t.visits.minute} itemHeight={52} fontSize={30} />
-        </View>
-        <PressScale onPress={addTime} accessibilityRole="button" accessibilityLabel={`${t.pillsStep.addTime}: ${showTime(`${hour}:${minute}`)}`} style={[styles.addTime, times.length >= MAX_TIMES && styles.addTimeOff]}>
-          <Text style={styles.addTimeText}>+</Text>
+        <PressScale
+          onPress={canAdd ? add : undefined}
+          sound={canAdd ? 'pop' : false}
+          accessibilityRole="button"
+          accessibilityLabel={t.pillsStep.add}
+          accessibilityState={{ disabled: !canAdd }}
+          style={[styles.round, !canAdd && styles.off]}>
+          <Text style={styles.roundText}>{saving ? '…' : '+'}</Text>
         </PressScale>
       </View>
-      <Text style={styles.note}>{from === 'settings' ? t.pillsStep.everyDay : t.pillsStep.everyDayLater}</Text>
 
-      <BigButton
-        scale="family"
-        variant="outline"
-        label={saving ? t.common.saving : t.pillsStep.add}
-        onPress={canAdd ? add : undefined}
-      />
+      <Text style={styles.label}>{t.pillsStep.timeLabel}</Text>
+      <MultiChoiceChips label={t.pillsStep.timesA11y} options={timeOptions} value={times} onChange={setTimes} />
+      {other ? (
+        <View style={styles.wheels}>
+          <View style={styles.wheel}>
+            <WheelPicker options={HOURS} value={hour} onChange={setHour} label={t.visits.hour} />
+          </View>
+          <Text style={styles.colon}>:</Text>
+          <View style={styles.wheel}>
+            <WheelPicker options={MINUTES} value={minute} onChange={setMinute} label={t.visits.minute} />
+          </View>
+          <PressScale onPress={addTime} accessibilityRole="button" accessibilityLabel={`${t.pillsStep.addTime}: ${showTime(`${hour}:${minute}`)}`} style={[styles.round, times.length >= MAX_TIMES && styles.off]}>
+            <Text style={styles.roundText}>✓</Text>
+          </PressScale>
+        </View>
+      ) : (
+        <View style={styles.otherRow}>
+          <PressScale onPress={() => setOther(true)} accessibilityRole="button" style={styles.other}>
+            <Text style={styles.otherText}>{t.pillsStep.otherTime}</Text>
+          </PressScale>
+          <Text style={[styles.note, styles.flex]}>{from === 'settings' ? t.pillsStep.everyDay : t.pillsStep.everyDayLater}</Text>
+        </View>
+      )}
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </OnboardingStep>
   );
 }
 
 const styles = StyleSheet.create({
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 28,
-    backgroundColor: colors.surface,
-  },
-  pillText: {
-    flex: 1,
-    gap: 2,
-  },
-  pillName: {
-    fontSize: family.fontSize.body,
-    fontWeight: fontWeight.semibold,
-    color: colors.ink,
-  },
-  pillTimes: {
-    fontSize: family.fontSize.note,
-    color: colors.ink,
-  },
-  remove: {
-    fontSize: family.fontSize.note,
-    fontWeight: fontWeight.semibold,
-    color: colors.ink,
-    textDecorationLine: 'underline',
-  },
-  caps: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  cap: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 18, paddingRight: 14, borderRadius: 22, backgroundColor: colors.ink },
-  capText: { fontSize: 18, fontWeight: fontWeight.bold, color: colors.onAccent, fontVariant: ['tabular-nums'] },
+  flex: { flex: 1 },
+  pillsRow: { flexGrow: 0, marginHorizontal: -24 },
+  pills: { gap: 8, paddingHorizontal: 24 },
+  pill: { height: 44, maxWidth: 260, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 16, paddingRight: 14, borderRadius: 22, backgroundColor: colors.ink },
+  pillText: { flexShrink: 1, fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
   capX: { fontSize: 12, fontWeight: fontWeight.bold, color: 'rgba(255,255,255,0.55)' },
+  nameRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
+  round: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  off: { opacity: 0.3 },
+  roundText: { fontSize: 28, lineHeight: 30, fontWeight: fontWeight.bold, color: colors.onAccent },
   wheels: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   wheel: { flex: 1 },
-  colon: { fontSize: 30, fontWeight: fontWeight.bold, color: colors.ink, marginBottom: 4 },
-  addTime: { width: 56, height: 56, marginLeft: 8, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
-  addTimeOff: { opacity: 0.3 },
-  addTimeText: { fontSize: 28, lineHeight: 30, fontWeight: fontWeight.bold, color: colors.onAccent },
+  colon: { fontSize: 26, fontWeight: fontWeight.bold, color: colors.ink, marginBottom: 4 },
+  otherRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  other: { height: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#FFFFFF' },
+  otherText: { fontSize: 16, fontWeight: fontWeight.semibold, color: colors.ink },
   label: {
     fontSize: family.fontSize.note,
     fontWeight: fontWeight.semibold,
