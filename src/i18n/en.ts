@@ -361,6 +361,11 @@ export const en: Strings = {
   },
 
   photos: {
+    // the card on Today
+    newFrom: (name: string) => `New photo · ${name}`,
+    from: (name: string) => `Photo · ${name}`,
+    untitled: (name: string) => `A photo from ${name}.`,
+    seeIt: 'see it ›',
     tab: 'Photos',
     share: 'Share a photo',
     empty: (name: string) => `No photos yet. Share the first one: ${name} and the whole family will get it.`,

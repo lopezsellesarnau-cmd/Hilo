@@ -365,6 +365,11 @@ export const nl: Strings = {
   },
 
   photos: {
+    // the card on Today
+    newFrom: (name: string) => `Nieuwe foto · ${name}`,
+    from: (name: string) => `Foto · ${name}`,
+    untitled: (name: string) => `Een foto van ${name}.`,
+    seeIt: 'bekijken ›',
     tab: 'Foto\'s',
     share: 'Deel een foto',
     empty: (name: string) => `Nog geen foto's. Deel de eerste: ${name} en de hele familie krijgen hem.`,

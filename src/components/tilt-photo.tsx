@@ -9,10 +9,11 @@ import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useShar
  * Arnau's note of 1 Dec 2026): real perspective, a spring that barely overshoots, light that slides across it
  * and a shadow that moves the other way. Left alone it sways a little, so it never looks flat.
  * The whole area around it listens to the finger, not just the photo.
+ * With `touch={false}` it only sways (the print on Today's card: a finger there opens the photo).
  */
 const SPRING = { damping: 16, stiffness: 140, mass: 1 };
 
-export function TiltPhoto({ uri, size, max = 18, radius = 22, style }: { uri: string; size: number; max?: number; radius?: number; style?: object }) {
+export function TiltPhoto({ uri, size, max = 18, radius = 22, touch = true, style }: { uri: string; size: number; max?: number; radius?: number; touch?: boolean; style?: object }) {
   const reduce = useReducedMotion();
   const rx = useSharedValue(0);
   const ry = useSharedValue(0);
@@ -40,19 +41,25 @@ export function TiltPhoto({ uri, size, max = 18, radius = 22, style }: { uri: st
     touching.set(withTiming(0, { duration: 600 }));
   };
 
+  // without the finger it sways more, so the motion shows
+  const swayX = touch ? 4 : 7;
+  const swayY = touch ? 6 : 10;
   const card = useAnimatedStyle(() => {
     const t = clock.get();
     const calm = 1 - touching.get();
-    const x = rx.get() + Math.sin(t * 0.8) * 4 * calm;
-    const y = ry.get() + Math.sin(t * 0.55 + 1) * 6 * calm;
+    const x = rx.get() + Math.sin(t * 0.8) * swayX * calm;
+    const y = ry.get() + Math.sin(t * 0.55 + 1) * swayY * calm;
     return {
       transform: [{ perspective: size * 2.2 }, { rotateX: `${x}deg` }, { rotateY: `${y}deg` }, { scale: lift.get() }],
       shadowOffset: { width: -y * 0.9, height: 18 + x * 0.9 },
     };
   });
   const glare = useAnimatedStyle(() => {
-    const x = rx.get();
-    const y = ry.get();
+    // the light follows the sway too
+    const t = clock.get();
+    const calm = 1 - touching.get();
+    const x = rx.get() + Math.sin(t * 0.8) * swayX * calm;
+    const y = ry.get() + Math.sin(t * 0.55 + 1) * swayY * calm;
     const amount = Math.min(1, Math.hypot(x, y) / max);
     return {
       opacity: 0.08 + amount * 0.3,
@@ -64,8 +71,9 @@ export function TiltPhoto({ uri, size, max = 18, radius = 22, style }: { uri: st
     <View
       style={[styles.area, style]}
       onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
-      onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
+      pointerEvents={touch ? 'auto' : 'none'}
+      onStartShouldSetResponder={() => touch}
+      onMoveShouldSetResponder={() => touch}
       onResponderGrant={(e) => {
         touching.set(withTiming(1, { duration: 150 }));
         lift.set(withSpring(1.03, SPRING));

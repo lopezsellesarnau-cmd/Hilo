@@ -141,3 +141,35 @@ export async function unseenPhotos(): Promise<number> {
   const { count } = await q;
   return count ?? 0;
 }
+
+/** The newest photo, for the card on Today: who shared it, the caption, the notes, and whether it's new to you */
+export type LatestPhoto = { id: string; url: string; caption: string | null; by: string; notes: number; fresh: boolean };
+
+export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const { data: me } = await supabase.from('people').select('id, family_id, photos_seen_at').eq('user_id', session?.user.id ?? '').limit(1).maybeSingle();
+  if (!me) return null;
+  const { data: row } = await supabase
+    .from('family_photos')
+    .select('id, path, caption, added_by, created_at, photo_notes(count)')
+    .eq('family_id', me.family_id)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!row) return null;
+  const [{ data: by }, { data: link }] = await Promise.all([
+    supabase.from('people').select('display_name').eq('id', row.added_by).maybeSingle(),
+    supabase.storage.from(BUCKET).createSignedUrl(row.path, 3600),
+  ]);
+  if (!link?.signedUrl) return null;
+  return {
+    id: row.id,
+    url: link.signedUrl,
+    caption: row.caption,
+    by: by?.display_name ?? '',
+    notes: (row.photo_notes as unknown as { count: number }[])?.[0]?.count ?? 0,
+    fresh: row.added_by !== me.id && (!me.photos_seen_at || Date.parse(row.created_at) > Date.parse(me.photos_seen_at)),
+  };
+}

@@ -9,10 +9,12 @@ import { LiveBot, useFinger } from '@/components/live-bot';
 import { GearIcon, PhoneIcon } from '@/components/icons';
 import { ListRow } from '@/components/list-row';
 import { PressScale } from '@/components/press-scale';
+import { TiltPhoto } from '@/components/tilt-photo';
 import { loadTodayDoses, TodayPills } from '@/components/today-pills';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { loadCalls, loadMonth, type MemberCalls } from '@/lib/calls';
+import { loadLatestPhoto, type LatestPhoto } from '@/lib/photos';
 import { registerFamilyPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 import { localNow, showTime } from '@/lib/time';
@@ -55,6 +57,8 @@ export default function TodayScreen() {
   const [pillsOpen, setPillsOpen] = useState(false);
   const [, setMonth] = useState<MemberCalls[]>([]);
   const [note, setNote] = useState<string | null>(null);
+  // The family's newest photo: the first card, above the pills
+  const [photo, setPhoto] = useState<LatestPhoto | null>(null);
   // Her next medical visit, if it's within two weeks: the split-flap board
   const [visit, setVisit] = useState<Visit | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -119,6 +123,9 @@ export default function TodayScreen() {
         loadMonth(data.id, data.timezone).catch(() => []),
       ]);
     setTalks(talkedToday(rows ?? [], data.timezone));
+    loadLatestPhoto()
+      .then(setPhoto)
+      .catch(() => {});
     loadVisits(data.id)
       .then((v) => setVisit(v.find((x) => Date.parse(x.startsAt) > Date.now() && Date.parse(x.startsAt) - Date.now() < 14 * 86_400_000) ?? null))
       .catch(() => {});
@@ -231,6 +238,28 @@ export default function TodayScreen() {
             </>
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          {/* The family's newest photo, first: the print leans out of the card; tap to see it and its notes */}
+          {senior && photo ? (
+            <PressScale
+              onPress={() => router.push({ pathname: '/photo/[id]', params: { id: photo.id } })}
+              accessibilityRole="button"
+              accessibilityLabel={`${photo.fresh ? t.photos.newFrom(photo.by) : t.photos.from(photo.by)}. ${photo.caption ?? ''}`}
+              containerStyle={v2.photoWrap}
+              style={v2.photoCard}>
+              <View style={v2.photoText}>
+                <Text style={v2.photoLabel}>{(photo.fresh ? t.photos.newFrom(photo.by) : t.photos.from(photo.by)).toUpperCase()}</Text>
+                <Text style={v2.photoCaption} numberOfLines={2}>
+                  {photo.caption ? `${photo.caption}.` : t.photos.untitled(photo.by)}
+                </Text>
+                <Text style={v2.photoMore}>{photo.notes ? `${t.photos.notes(photo.notes)} · ${t.photos.seeIt}` : t.photos.seeIt}</Text>
+              </View>
+              {/* the print sways in 3D with the light sliding across (no finger here: a tap opens the photo) */}
+              <View style={v2.print} pointerEvents="none">
+                <TiltPhoto uri={photo.url} size={136} radius={18} max={14} touch={false} />
+              </View>
+            </PressScale>
+          ) : null}
 
           {/* What to talk about with her */}
           {senior && note ? (
@@ -358,6 +387,21 @@ const v2 = StyleSheet.create({
   noteLabel: { fontSize: 14, fontWeight: fontWeight.semibold, color: colors.muted },
   noteText: { marginTop: 6, fontSize: 22, lineHeight: 27, fontWeight: fontWeight.bold, letterSpacing: -0.5, color: colors.ink },
   pills: { marginTop: 28, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  // the photo card: black, the print leaning out over its top right corner
+  photoWrap: { marginTop: 44 },
+  photoCard: { height: 190, borderRadius: 30, padding: 20, justifyContent: 'flex-end', backgroundColor: colors.ink },
+  photoText: { maxWidth: '58%', gap: 4 },
+  photoLabel: { fontSize: 12, fontWeight: fontWeight.semibold, letterSpacing: 0.8, color: 'rgba(255,255,255,0.5)' },
+  photoCaption: { fontSize: 28, lineHeight: 29, fontWeight: fontWeight.bold, letterSpacing: -1.1, color: colors.onAccent },
+  photoMore: { marginTop: 6, fontSize: 14, fontWeight: fontWeight.semibold, color: 'rgba(255,255,255,0.7)' },
+  print: {
+    position: 'absolute',
+    top: -26,
+    right: 18,
+    width: 136,
+    height: 136,
+    transform: [{ rotate: '7deg' }],
+  },
   label: { fontSize: 14, fontWeight: fontWeight.semibold, color: colors.muted, textTransform: 'uppercase', letterSpacing: 1 },
   caps: { marginTop: 12, flexDirection: 'row', gap: 8 },
   cap: { width: 52, height: 28, borderRadius: 14 },

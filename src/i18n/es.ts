@@ -368,6 +368,11 @@ export const es = {
   },
 
   photos: {
+    // the card on Today
+    newFrom: (name: string) => `Foto nueva · ${name}`,
+    from: (name: string) => `Foto · ${name}`,
+    untitled: (name: string) => `Una foto de ${name}.`,
+    seeIt: 'verla ›',
     tab: 'Fotos',
     share: 'Compartir una foto',
     empty: (name: string) => `Aún no hay fotos. Comparte la primera: le llegará a ${name} y a toda la familia.`,
