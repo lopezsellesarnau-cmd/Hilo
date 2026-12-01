@@ -110,6 +110,8 @@ const SHAPES = {
 };
 export type BotShape = keyof typeof SHAPES;
 export const BOT_SHAPES = Object.keys(SHAPES) as BotShape[];
+/** The bodies' paths and the StackD eyes, for bots drawn elsewhere (the dotted one on the paywall). */
+export const BOT_BODIES = SHAPES;
 type Body = (typeof SHAPES)[BotShape];
 
 /** Where the face sits and how far it travels: the shape's for StackD eyes, the old fixed one for the thread. */
@@ -119,7 +121,7 @@ function frame(face: Face, body: Body) {
 }
 
 // In a 100-unit box. w/h: eye size facing straight on; spacing: from the centre to each eye.
-const FACES = {
+export const FACES = {
   // The StackD Bot's tall eyes, 1.35× bigger since the v2 redesign (25 nov 2026; were 11 × 21, 13 from the centre). A diagonal look leans them.
   stackd: { w: 14.85, h: 28.35, spacing: 15.7, tilt: true },
   // Measured from the 18 oct bot (the first logo): round eyes, radius 11.5

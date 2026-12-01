@@ -36,8 +36,10 @@ export function playSound(name: SoundName, volume = 1) {
     const player = (players[name] ??= createAudioPlayer(FILES[name]));
     player.volume = volume;
     // a new player starts at 0; a used one is at its end and has to go back first
-    if (fresh) player.play();
-    else player.seekTo(0).then(() => player.play()).catch(() => {});
+    // on the web play() returns a promise that rejects before the first tap on the page: swallow it
+    const go = () => Promise.resolve(player.play() as unknown).catch(() => {});
+    if (fresh) go();
+    else player.seekTo(0).then(go).catch(() => {});
   } catch {
     // a sound must never break a button
   }

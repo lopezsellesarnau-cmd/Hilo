@@ -711,6 +711,8 @@ export const nl: Strings = {
     basicPoints: '1 praatje per dag · De pillen · Het boek van zijn of haar leven',
     family: 'Familie',
     familyPoints: 'Tot 3 praatjes per dag · De pillen · Het boek van zijn of haar leven · De hele familie in Hilo',
+    recommended: 'Aanbevolen',
+    aboutPerMonth: (price: string) => `≈ ${price} per maand`,
     perMonth: (price: string) => `${price} per maand`,
     perYear: (price: string) => `${price} per jaar`,
     startTrial: '14 dagen gratis starten',
