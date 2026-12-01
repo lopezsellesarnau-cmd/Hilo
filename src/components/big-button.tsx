@@ -9,8 +9,8 @@ import { colors, family, fontSize, fontWeight, size } from '@/theme';
 type Props = {
   label: string;
   onPress?: () => void;
-  /** "fill": black background, white text (main action). "outline": black border on white. */
-  variant?: 'fill' | 'outline';
+  /** "fill": black background, white text (main action). "outline": black border on white. "soft": grey, no border (the second action, native look). */
+  variant?: 'fill' | 'outline' | 'soft';
   /** Small text on the right, e.g. "0 de 3" */
   detail?: string;
   /** Icon on the left (fill) or on the right (outline), as in the Figma */
@@ -22,6 +22,7 @@ type Props = {
 
 export function BigButton({ label, onPress, variant = 'fill', detail, icon, accessibilityHint, scale = 'senior' }: Props) {
   const outline = variant === 'outline';
+  const soft = variant === 'soft';
   const onBubble = useOnBubble();
   const compact = scale === 'family';
   // An outline button with nothing on the right centres its label, like a fill button
@@ -32,21 +33,21 @@ export function BigButton({ label, onPress, variant = 'fill', detail, icon, acce
       accessibilityRole="button"
       accessibilityLabel={detail ? `${label}, ${detail}` : label}
       accessibilityHint={accessibilityHint}
-      style={[styles.base, outline ? styles.outline : styles.fill, compact && styles.familyBase, compact && outline && styles.familyOutline, outline && onBubble && styles.outlineWhite]}>
+      style={[styles.base, outline ? styles.outline : soft ? styles.soft : styles.fill, compact && styles.familyBase, compact && outline && styles.familyOutline, outline && onBubble && styles.outlineWhite]}>
       {spread ? (
         <View style={styles.rowSpread}>
-          <Text style={[styles.label, !outline && styles.labelOnFill, compact && styles.familyLabel]} numberOfLines={2}>
+          <Text style={[styles.label, !outline && !soft && styles.labelOnFill, compact && styles.familyLabel]} numberOfLines={2}>
             {label}
           </Text>
           <View style={styles.right}>
-            {detail ? <Text style={[styles.detail, !outline && styles.labelOnFill]}>{detail}</Text> : null}
+            {detail ? <Text style={[styles.detail, !outline && !soft && styles.labelOnFill]}>{detail}</Text> : null}
             {icon}
           </View>
         </View>
       ) : (
         <View style={styles.rowCenter}>
           {icon}
-          <Text style={[styles.label, !outline && styles.labelOnFill, compact && styles.familyLabel]} numberOfLines={2}>
+          <Text style={[styles.label, !outline && !soft && styles.labelOnFill, compact && styles.familyLabel]} numberOfLines={2}>
             {label}
           </Text>
         </View>
@@ -76,6 +77,10 @@ const styles = StyleSheet.create({
     borderColor: colors.accent,
     paddingLeft: 24,
     paddingRight: 20,
+  },
+  soft: {
+    backgroundColor: colors.surface,
+    paddingHorizontal: 24,
   },
   // on the onboarding bubble the second button is white, without the outline
   outlineWhite: {

@@ -25,6 +25,8 @@ export const nl: Strings = {
   },
 
   welcome: {
+    /** The dots say this, then "Hilo" */
+    hi: 'Hoi!',
     tagline: 'Elke dag een praatje voor wie je het liefst hebt.',
     family: 'Ik ben familie',
     haveCode: 'Ik heb een code',

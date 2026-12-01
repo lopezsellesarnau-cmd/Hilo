@@ -21,6 +21,8 @@ export const en: Strings = {
   },
 
   welcome: {
+    /** The dots say this, then "Hilo" */
+    hi: 'Hi!',
     tagline: 'A chat a day for the person you love most.',
     family: "I'm family",
     haveCode: 'I have a code',

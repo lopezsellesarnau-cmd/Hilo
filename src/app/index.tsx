@@ -8,6 +8,7 @@ import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/big-button';
+import { DotMorph } from '@/components/dot-morph';
 import { LiveBot, useFinger } from '@/components/live-bot';
 import { WideSplit } from '@/components/wide-split';
 import { t } from '@/i18n';
@@ -17,7 +18,8 @@ import { reminderUrl } from '@/lib/reminders';
 import { colors, family, fontWeight, spacing } from '@/theme';
 
 /**
- * First screen when nobody is signed in.
+ * First screen when nobody is signed in (prototype of 1 Dec 2026): Hilo in ink dots that turns into
+ * "Hi!" and "Hilo" and back, the line in big bold, two buttons. All on one screen.
  * "Soy familiar" starts the family onboarding; "Tengo un código" is for the senior's phone.
  */
 export default function WelcomeScreen() {
@@ -69,30 +71,40 @@ export default function WelcomeScreen() {
       {/* Her side needs the phone (voice, reminders): on the web, only the family's */}
       {Platform.OS === 'web' ? null : (
         <>
-          <BigButton scale="family" variant="outline" label={t.welcome.haveCode} onPress={() => router.push('/pair-code')} />
+          <BigButton scale="family" variant="soft" label={t.welcome.haveCode} onPress={() => router.push('/pair-code')} />
           <Text style={styles.note}>{t.welcome.codeNote}</Text>
         </>
       )}
     </Animated.View>
   );
 
-  return (
-    <SafeAreaView style={styles.safe} {...handlers}>
-      <View style={[styles.screen, wide && styles.screenWide]}>
-        {wide ? (
+  if (wide) {
+    return (
+      <SafeAreaView style={styles.safe} {...handlers}>
+        <View style={[styles.screen, styles.screenWide]}>
           <WideSplit side={bot}>
             <View style={styles.center}>{words}</View>
             {buttons}
           </WideSplit>
-        ) : (
-          <>
-            <View style={styles.center}>
-              {bot}
-              {words}
-            </View>
-            {buttons}
-          </>
-        )}
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // Phone: the dots fill the width at the top, the line under them, the buttons at the bottom
+  const dotsW = Math.min(width, spacing.contentMax);
+  const dotsH = Math.min(dotsW * 0.84, height * 0.42);
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.screen}>
+        <Animated.View entering={FadeIn.duration(600)} style={styles.dots}>
+          <DotMorph width={dotsW} height={dotsH} words={[t.welcome.hi, 'Hilo']} />
+        </Animated.View>
+        <Animated.Text entering={FadeInDown.duration(500).delay(200)} style={styles.big} accessibilityRole="header">
+          {t.welcome.tagline}
+        </Animated.Text>
+        <View style={styles.flex} />
+        {buttons}
       </View>
     </SafeAreaView>
   );
@@ -114,6 +126,21 @@ const styles = StyleSheet.create({
   },
   screenWide: {
     maxWidth: spacing.wideMax,
+  },
+  dots: {
+    marginHorizontal: -spacing.screenX,
+    alignItems: 'center',
+  },
+  big: {
+    marginTop: 8,
+    fontSize: 40,
+    lineHeight: 40,
+    fontWeight: '700',
+    letterSpacing: -1.6,
+    color: colors.ink,
+  },
+  flex: {
+    flex: 1,
   },
   center: {
     flex: 1,

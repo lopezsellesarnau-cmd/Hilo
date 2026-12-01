@@ -23,6 +23,8 @@ export const es = {
   },
 
   welcome: {
+    /** The dots say this, then "Hilo" */
+    hi: '¡Hola!',
     tagline: 'Una charla al día para quien más quieres.',
     family: 'Soy familiar',
     haveCode: 'Tengo un código',
