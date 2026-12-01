@@ -45,76 +45,81 @@ export default function PairStep() {
           <BigButton scale="family" variant="outline" label={t.common.later} onPress={done} />
         </>
       }>
+      {/* The QR and the code side by side (prototype of 1 Dec 2026), so the step fits one screen */}
+      <View style={styles.row}>
+        <View style={styles.qr} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {code ? <QRCode value={pairingLink(code)} size={QR} color={colors.ink} backgroundColor="#FFFFFF" /> : null}
+        </View>
+        <View style={styles.side}>
+          <View accessible accessibilityLabel={code ? t.pair.codeA11y(code.split('').join(' ')) : t.pair.creating}>
+            <Text style={styles.code}>{code ? code.slice(0, 3) : '···'}</Text>
+            <Text style={styles.code}>{code ? code.slice(3) : '···'}</Text>
+          </View>
+          <Text style={styles.note}>{t.pair.expires}</Text>
+          <Pressable onPress={newCode} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.againText}>{t.pair.again}</Text>
+          </Pressable>
+        </View>
+      </View>
+
       <View style={styles.steps}>
         <Text style={styles.step}>{t.pair.step1}</Text>
         <Text style={styles.step}>{t.pair.step2}</Text>
         <Text style={styles.step}>{t.pair.step3}</Text>
       </View>
-
-      <View style={styles.qr} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {code ? <QRCode value={pairingLink(code)} size={176} color={colors.ink} backgroundColor={colors.background} /> : null}
-      </View>
-
-      <View style={styles.codeBox} accessible accessibilityLabel={code ? t.pair.codeA11y(code.split('').join(' ')) : t.pair.creating}>
-        <Text style={styles.code}>{code ? `${code.slice(0, 3)} ${code.slice(3)}` : '··· ···'}</Text>
-      </View>
-      <Text style={styles.note}>{t.pair.expires}</Text>
-
-      <Pressable onPress={newCode} accessibilityRole="button" hitSlop={8} style={styles.again}>
-        <Text style={styles.againText}>{t.pair.again}</Text>
-      </Pressable>
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </OnboardingStep>
   );
 }
 
+const QR = 132;
+
 const styles = StyleSheet.create({
-  steps: {
-    gap: 8,
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
   },
-  step: {
-    fontSize: family.fontSize.body,
-    lineHeight: 26,
-    color: colors.ink,
-  },
-  // Fixed size, also while the code is being created, so nothing jumps
+  // White card, fixed size also while the code is being created, so nothing jumps
   qr: {
     flexShrink: 0,
-    alignSelf: 'center',
-    width: 176,
-    height: 176,
-    marginTop: 8,
+    width: QR + 20,
+    height: QR + 20,
+    padding: 10,
+    borderRadius: 22,
+    backgroundColor: '#FFFFFF',
   },
-  codeBox: {
-    flexShrink: 0,
-    alignItems: 'center',
-    paddingVertical: 22,
-    borderRadius: 20,
-    backgroundColor: colors.accentSoft,
-    marginTop: 8,
+  side: {
+    flex: 1,
+    gap: 6,
   },
   code: {
-    fontSize: 44,
+    fontSize: 38,
+    lineHeight: 40,
     fontWeight: fontWeight.heavy,
-    letterSpacing: 6,
+    letterSpacing: 4,
     color: colors.ink,
     fontVariant: ['tabular-nums'],
   },
   note: {
-    fontSize: family.fontSize.note,
-    lineHeight: 21,
+    fontSize: 13,
+    lineHeight: 17,
     color: colors.muted,
-    textAlign: 'center',
-  },
-  again: {
-    alignSelf: 'center',
-    paddingVertical: 10,
   },
   againText: {
-    fontSize: family.fontSize.body,
+    fontSize: 14,
     fontWeight: fontWeight.semibold,
-    color: colors.muted,
+    color: colors.ink,
     textDecorationLine: 'underline',
+  },
+  steps: {
+    marginTop: 6,
+    gap: 4,
+  },
+  step: {
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.ink,
   },
   error: {
     fontSize: family.fontSize.note,
