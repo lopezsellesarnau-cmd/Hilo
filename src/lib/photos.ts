@@ -52,3 +52,48 @@ export function joinNames(names: string[], and: string) {
   if (names.length <= 1) return names[0] ?? '';
   return `${names.slice(0, -1).join(', ')} ${and} ${names[names.length - 1]}`;
 }
+
+/** One short note on a photo: who, and whether it's yours */
+export type PhotoNote = { authorId: string; name: string; senior: boolean; mine: boolean; body: string; at: string };
+/** A shared photo with its link (an hour), who shared it and the notes, oldest first */
+export type FamilyPhoto = { id: string; url: string; caption: string | null; by: string; mine: boolean; at: string; albumId: string | null; notes: PhotoNote[] };
+
+export async function loadPhoto(id: string): Promise<FamilyPhoto | null> {
+  const [{ data: photo }, { data: notes }, { data: session }] = await Promise.all([
+    supabase.from('family_photos').select('id, family_id, path, caption, added_by, album_id, created_at').eq('id', id).maybeSingle(),
+    supabase.from('photo_notes').select('author_id, body, created_at').eq('photo_id', id).order('created_at'),
+    supabase.auth.getSession(),
+  ]);
+  if (!photo) return null;
+  const [{ data: people }, { data: link }] = await Promise.all([
+    supabase.from('people').select('id, display_name, role, user_id').eq('family_id', photo.family_id),
+    supabase.storage.from(BUCKET).createSignedUrl(photo.path, 3600),
+  ]);
+  if (!link?.signedUrl) return null;
+  const me = session.session?.user.id;
+  const person = (pid: string) => people?.find((p) => p.id === pid);
+  return {
+    id: photo.id,
+    url: link.signedUrl,
+    caption: photo.caption,
+    by: person(photo.added_by)?.display_name ?? '',
+    mine: person(photo.added_by)?.user_id === me,
+    at: photo.created_at,
+    albumId: photo.album_id,
+    notes: (notes ?? []).map((n) => {
+      const p = person(n.author_id);
+      return { authorId: n.author_id, name: p?.display_name ?? '', senior: p?.role === 'senior', mine: p?.user_id === me, body: n.body, at: n.created_at };
+    }),
+  };
+}
+
+/** Your note on a photo (one each: a new one replaces yours) */
+export async function setPhotoNote(photoId: string, body: string) {
+  const { error } = await supabase.rpc('set_photo_note', { photo: photoId, note: body.trim().slice(0, 40) });
+  if (error) throw error;
+}
+
+/** You've seen the photos up to now (the card on Today goes away) */
+export async function markPhotosSeen() {
+  await supabase.rpc('mark_photos_seen');
+}

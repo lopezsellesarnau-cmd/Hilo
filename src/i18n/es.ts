@@ -367,6 +367,14 @@ export const es = {
     tooMany: 'Hoy ya habéis compartido 30 fotos. Mañana más.',
   },
 
+  photo: {
+    quick: ['¡Qué bonita!', '¡Qué guay!', '❤️', 'Os echo de menos', 'Jaja'],
+    saySomething: 'Di algo corto',
+    send: 'Enviar',
+    you: 'Tú',
+    notFound: 'Esta foto ya no está.',
+  },
+
   talks: {
     // Panel de la familia (1 dic 2026)
     dashHead: (n: number, name: string) =>

@@ -1,0 +1,96 @@
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useState } from 'react';
+import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+
+/**
+ * A photo that leans towards your finger, like a record cover you hold (prototype ?moments, made calmer after
+ * Arnau's note of 1 Dec 2026): real perspective, a spring that barely overshoots, light that slides across it
+ * and a shadow that moves the other way. Left alone it sways a little, so it never looks flat.
+ * The whole area around it listens to the finger, not just the photo.
+ */
+const SPRING = { damping: 16, stiffness: 140, mass: 1 };
+
+export function TiltPhoto({ uri, size, max = 18, radius = 22, style }: { uri: string; size: number; max?: number; radius?: number; style?: object }) {
+  const reduce = useReducedMotion();
+  const rx = useSharedValue(0);
+  const ry = useSharedValue(0);
+  const lift = useSharedValue(1);
+  const touching = useSharedValue(0);
+  const clock = useSharedValue(0);
+  const [area, setArea] = useState({ w: 0, h: 0 });
+
+  useFrameCallback((f) => {
+    clock.set(f.timeSinceFirstFrame / 1000);
+  }, !reduce);
+
+  const aim = (e: GestureResponderEvent) => {
+    if (reduce) return;
+    // where the finger is from the photo's centre, -1..1 (beyond the photo it keeps going a little)
+    const nx = Math.max(-1.3, Math.min(1.3, (e.nativeEvent.locationX - area.w / 2) / (size / 2)));
+    const ny = Math.max(-1.3, Math.min(1.3, (e.nativeEvent.locationY - area.h / 2) / (size / 2)));
+    rx.set(withSpring(-ny * max, SPRING));
+    ry.set(withSpring(nx * max, SPRING));
+  };
+  const letGo = () => {
+    rx.set(withSpring(0, SPRING));
+    ry.set(withSpring(0, SPRING));
+    lift.set(withSpring(1, SPRING));
+    touching.set(withTiming(0, { duration: 600 }));
+  };
+
+  const card = useAnimatedStyle(() => {
+    const t = clock.get();
+    const calm = 1 - touching.get();
+    const x = rx.get() + Math.sin(t * 0.8) * 4 * calm;
+    const y = ry.get() + Math.sin(t * 0.55 + 1) * 6 * calm;
+    return {
+      transform: [{ perspective: size * 2.2 }, { rotateX: `${x}deg` }, { rotateY: `${y}deg` }, { scale: lift.get() }],
+      shadowOffset: { width: -y * 0.9, height: 18 + x * 0.9 },
+    };
+  });
+  const glare = useAnimatedStyle(() => {
+    const x = rx.get();
+    const y = ry.get();
+    const amount = Math.min(1, Math.hypot(x, y) / max);
+    return {
+      opacity: 0.08 + amount * 0.3,
+      transform: [{ translateX: (y / max) * size * 0.35 }, { translateY: (-x / max) * size * 0.35 }],
+    };
+  });
+
+  return (
+    <View
+      style={[styles.area, style]}
+      onLayout={(e) => setArea({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderGrant={(e) => {
+        touching.set(withTiming(1, { duration: 150 }));
+        lift.set(withSpring(1.03, SPRING));
+        aim(e);
+      }}
+      onResponderMove={aim}
+      onResponderRelease={letGo}
+      onResponderTerminate={letGo}>
+      <Animated.View style={[styles.card, { width: size, height: size, borderRadius: radius }, card]}>
+        <View style={[styles.clip, { borderRadius: radius }]}>
+          <Image source={{ uri }} style={styles.image} contentFit="cover" transition={250} />
+          {/* the light: a soft white band that slides the other way from the tilt */}
+          <Animated.View pointerEvents="none" style={[styles.glare, { width: size * 2, height: size * 2, left: -size / 2, top: -size / 2 }, glare]}>
+            <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.9)', 'rgba(255,255,255,0)']} start={{ x: 0.2, y: 0.2 }} end={{ x: 0.8, y: 0.8 }} style={StyleSheet.absoluteFill} />
+          </Animated.View>
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  area: { alignItems: 'center', justifyContent: 'center' },
+  card: { shadowColor: '#000', shadowOpacity: 0.55, shadowRadius: 32 },
+  clip: { flex: 1, overflow: 'hidden', backgroundColor: '#1c1c1c', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(255,255,255,0.14)' },
+  image: { width: '100%', height: '100%' },
+  glare: { position: 'absolute' },
+});

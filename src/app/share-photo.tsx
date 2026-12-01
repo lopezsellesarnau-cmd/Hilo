@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
@@ -55,7 +56,8 @@ export default function SharePhotoScreen() {
     }
     setState('shared');
     playSound('success');
-    setTimeout(() => goBack('/family/today'), 900);
+    // straight to the photo, where the family's notes will float in
+    setTimeout(() => router.replace({ pathname: '/photo/[id]', params: { id } }), 700);
   };
 
   // The photo takes what's left of the screen, up to 260 pt

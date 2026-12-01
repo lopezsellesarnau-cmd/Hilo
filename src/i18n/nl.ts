@@ -364,6 +364,14 @@ export const nl: Strings = {
     tooMany: "Jullie hebben vandaag al 30 foto's gedeeld. Morgen weer.",
   },
 
+  photo: {
+    quick: ['Wat mooi!', 'Wat leuk!', '❤️', 'Ik mis jullie', 'Haha'],
+    saySomething: 'Zeg iets korts',
+    send: 'Versturen',
+    you: 'Jij',
+    notFound: 'Deze foto is er niet meer.',
+  },
+
   talks: {
     // Familiedashboard (1 dec 2026)
     dashHead: (n: number, name: string) =>

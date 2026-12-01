@@ -360,6 +360,14 @@ export const en: Strings = {
     tooMany: "You've shared 30 photos today. More tomorrow.",
   },
 
+  photo: {
+    quick: ['How lovely!', 'How cool!', '❤️', 'Miss you all', 'Haha'],
+    saySomething: 'Say something short',
+    send: 'Send',
+    you: 'You',
+    notFound: "This photo isn't here any more.",
+  },
+
   talks: {
     // Family dashboard (1 Dec 2026)
     dashHead: (n: number, name: string) =>
