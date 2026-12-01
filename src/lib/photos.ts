@@ -44,6 +44,8 @@ export async function sharePhoto(familyId: string, uri: string, mime: string, ca
     await supabase.storage.from(BUCKET).remove([path]);
     return error?.message.includes('Too many') ? 'tooMany' : null;
   }
+  // the push to the rest of the family and to her; the photo is shared even if this fails
+  supabase.functions.invoke('photo-added', { body: { photo_id: data } }).catch(() => {});
   return data as string;
 }
 

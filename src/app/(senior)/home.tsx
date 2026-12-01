@@ -13,6 +13,7 @@ import { useWide, wideBotSize } from '@/lib/layout';
 import { askForReminders, scheduleReminders } from '@/lib/reminders';
 import { loadBook } from '@/lib/book';
 import { registerSeniorCalls, ringForTest } from '@/lib/call';
+import { registerSeniorPush } from '@/lib/push';
 import { loadSeniorDay, saveFeeling, type Feeling } from '@/lib/senior-day';
 import { colors, fontSize, fontWeight, lineHeight, seniorScreen } from '@/theme';
 
@@ -36,9 +37,10 @@ export default function HomeScreen() {
   const [feeling, setFeeling] = useState<Feeling | null>(null);
   // No connection (or this phone is no longer hers): said under the greeting, like on Pills
   const [error, setError] = useState<string | null>(null);
-  // So the family can make Hilo ring on this phone
+  // So the family can make Hilo ring on this phone, and she hears when they share a photo
   useEffect(() => {
     registerSeniorCalls();
+    registerSeniorPush();
   }, []);
   useFocusEffect(
     useCallback(() => {

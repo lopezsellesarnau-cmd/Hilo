@@ -40,8 +40,9 @@ export default function WelcomeScreen() {
         router.replace(route);
         // Hilo was opened by tapping a reminder: go on to the talk or the pills
         const last = Notifications.getLastNotificationResponse();
-        const url = route === '/home' && last ? reminderUrl(last.notification) : null;
-        if (url) router.push(url);
+        const url = last ? reminderUrl(last.notification) : null;
+        // her reminders on her phone; a shared photo on any phone
+        if (url && (route === '/home' || url.startsWith('/photo/'))) router.push(url);
       })
       .catch(() => setChecking(false));
   }, []);

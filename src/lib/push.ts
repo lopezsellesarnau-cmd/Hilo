@@ -24,6 +24,22 @@ export async function registerFamilyPush() {
   }
 }
 
+/**
+ * Her phone: a token of its own (senior_push_tokens, never the family's table, which gets alerts about her),
+ * so she hears when the family shares a photo. Quiet if it can't.
+ */
+export async function registerSeniorPush() {
+  if (Platform.OS === 'web') return;
+  try {
+    if (!(await askForReminders())) return;
+    const { data: token } = await Notifications.getDevicePushTokenAsync();
+    if (typeof token !== 'string') return;
+    await supabase.rpc('save_senior_push_token', { device_token: token, phone_locale: lang });
+  } catch (e) {
+    if (__DEV__) console.warn('registerSeniorPush failed', e);
+  }
+}
+
 /** Before signing out: this phone stops getting the family's alerts. */
 export async function forgetFamilyPush() {
   if (Platform.OS === 'web') return;
