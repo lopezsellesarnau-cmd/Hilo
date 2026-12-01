@@ -98,6 +98,11 @@ export const en: Strings = {
     placeNotFound: "We couldn't find it. Try the town and the county, for example “Ilkley, Yorkshire”.",
   },
 
+  placeStep: {
+    question: (name: string) => (name ? `Where does ${name} live?` : 'Where do they live?'),
+    hint: 'So Hilo speaks their language and knows the weather there.',
+  },
+
   pillsStep: {
     question: (name: string) => (name ? `What pills does ${name} take?` : 'What pills do they take every day?'),
     hint: 'Hilo will remind them on time and let you know if they forget.',
@@ -664,6 +669,7 @@ export const en: Strings = {
   },
 
   settings: {
+    where: 'Language and town',
     hiloShape: "Hilo's shape",
     title: 'Settings',
     talk: 'The chat',

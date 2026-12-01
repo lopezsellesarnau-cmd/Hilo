@@ -102,6 +102,11 @@ export const nl: Strings = {
     placeNotFound: 'We kunnen het niet vinden. Probeer plaats en provincie, bijvoorbeeld „Zeist, Utrecht”.',
   },
 
+  placeStep: {
+    question: (name: string) => (name ? `Waar woont ${name}?` : 'Waar woont hij of zij?'),
+    hint: 'Zodat Hilo in de eigen taal praat en weet wat voor weer het daar is.',
+  },
+
   pillsStep: {
     question: (name: string) => (name ? `Welke pillen neemt ${name}?` : 'Welke pillen neemt hij of zij elke dag?'),
     hint: 'Hilo herinnert er op tijd aan en laat het je weten als een pil vergeten wordt.',
@@ -668,6 +673,7 @@ export const nl: Strings = {
   },
 
   settings: {
+    where: 'Taal en woonplaats',
     hiloShape: 'Vorm van Hilo',
     title: 'Instellingen',
     talk: 'Het praatje',

@@ -22,10 +22,8 @@ const LANGUAGE_NAMES: Record<string, string> = { es: 'Español', en: 'English', 
 
 const text = {
   ...t.settings,
-  talkValue: (time: string | null, locale: string, city: string | null) =>
-    [time ? time.slice(0, 5).replace(/^0/, '') : t.settings.noTime, LANGUAGE_NAMES[locale] ?? locale, city]
-      .filter(Boolean)
-      .join(' · '),
+  talkValue: (time: string | null) => (time ? time.slice(0, 5).replace(/^0/, '') : t.settings.noTime),
+  whereValue: (locale: string, city: string | null) => [LANGUAGE_NAMES[locale] ?? locale, city].filter(Boolean).join(' · '),
 };
 
 type Senior = {
@@ -92,7 +90,7 @@ export default function SettingsScreen() {
     load();
   }, [load]);
 
-  const edit = (pathname: '/onboarding/talk' | '/onboarding/pills' | '/memory') =>
+  const edit = (pathname: '/onboarding/talk' | '/onboarding/place' | '/onboarding/pills' | '/memory') =>
     senior && router.push({ pathname, params: { seniorId: senior.id, seniorName: senior.display_name, from: 'settings' } });
 
   const pair = () =>
@@ -154,9 +152,10 @@ export default function SettingsScreen() {
               <Text style={styles.label}>{senior.display_name.toUpperCase()}</Text>
               <ListRow
                 title={text.talk}
-                detail={text.talkValue(senior.talk_time, senior.locale, senior.city)}
+                detail={text.talkValue(senior.talk_time)}
                 onPress={() => edit('/onboarding/talk')}
               />
+              <ListRow title={text.where} detail={text.whereValue(senior.locale, senior.city)} onPress={() => edit('/onboarding/place')} />
               <ListRow
                 title={text.pills}
                 detail={text.pillsValue(senior.medications[0]?.count ?? 0)}

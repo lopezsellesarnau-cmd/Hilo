@@ -36,7 +36,7 @@ export default function PairStep() {
 
   return (
     <OnboardingStep
-      step={6}
+      step={7}
       question={t.pair.question(seniorName)}
       hint={t.pair.hint}
       footer={

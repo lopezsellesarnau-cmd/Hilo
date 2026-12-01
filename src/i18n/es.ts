@@ -102,6 +102,11 @@ export const es = {
     placeNotFound: 'No lo encontramos. Prueba con el pueblo y la provincia, por ejemplo «Alcoy, Alicante».',
   },
 
+  placeStep: {
+    question: (name: string) => (name ? `¿Dónde vive ${name}?` : '¿Dónde vive?'),
+    hint: 'Para que Hilo le hable en su idioma y sepa qué tiempo hace allí.',
+  },
+
   pillsStep: {
     question: (name: string) => `¿Qué pastillas toma ${name || 'cada día'}?`,
     hint: 'Hilo se lo recordará a su hora y te avisará si se le olvida.',
@@ -673,6 +678,7 @@ export const es = {
   },
 
   settings: {
+    where: 'Idioma y pueblo',
     hiloShape: 'Forma de Hilo',
     title: 'Ajustes',
     talk: 'La charla',

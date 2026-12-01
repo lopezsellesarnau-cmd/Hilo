@@ -12,10 +12,10 @@ import { useWide, wideBotSize } from '@/lib/layout';
 import { colors, family, fontWeight, spacing } from '@/theme';
 import { goBack } from '@/lib/nav';
 
-const TOTAL_STEPS = 6;
+const TOTAL_STEPS = 7;
 
 type Props = {
-  /** 1 to 6, shown as progress dots. Left out when the screen is opened from Ajustes to edit */
+  /** 1 to 7, shown as progress bars. Left out when the screen is opened from Ajustes to edit */
   step?: number;
   question: string;
   hint?: ReactNode;
