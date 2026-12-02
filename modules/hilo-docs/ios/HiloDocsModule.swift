@@ -1,5 +1,6 @@
 import ExpoModulesCore
 import PDFKit
+import QuickLook
 import UIKit
 import Vision
 import VisionKit
@@ -8,8 +9,11 @@ import VisionKit
 /// - recognize(uri): the text of a photo (Vision) or a PDF (its own text, or Vision on its pages if it's a scan)
 /// - scan(): the system document scanner (finds the edges, straightens the page); the pages become one PDF
 ///   in the temporary folder, and their text is read on the way
+/// - preview(uri): shows a file (a PDF) in the system's viewer, QuickLook; resolves when it's closed, so the
+///   temporary decrypted copy can be deleted then (before 2 Dec 2026 a PDF went to the share sheet instead)
 public class HiloDocsModule: Module {
   private var scanning: ScanDelegate?
+  private var previewing: PreviewSource?
 
   public func definition() -> ModuleDefinition {
     Name("HiloDocs")
@@ -39,6 +43,43 @@ public class HiloDocsModule: Module {
       camera.delegate = delegate
       top.present(camera, animated: true)
     }.runOnQueue(.main)
+
+    AsyncFunction("preview") { (uri: String, promise: Promise) in
+      guard let url = URL(string: uri), let top = self.appContext?.utilities?.currentViewController() else {
+        promise.resolve(false)
+        return
+      }
+      let source = PreviewSource(url: url) { [weak self] in
+        self?.previewing = nil
+        promise.resolve(true)
+      }
+      self.previewing = source
+      let viewer = QLPreviewController()
+      viewer.dataSource = source
+      viewer.delegate = source
+      top.present(viewer, animated: true)
+    }.runOnQueue(.main)
+  }
+}
+
+/// One file for QuickLook; tells when the viewer is closed
+final class PreviewSource: NSObject, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
+  let url: URL
+  let closed: () -> Void
+
+  init(url: URL, closed: @escaping () -> Void) {
+    self.url = url
+    self.closed = closed
+  }
+
+  func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
+
+  func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
+    url as NSURL
+  }
+
+  func previewControllerDidDismiss(_ controller: QLPreviewController) {
+    closed()
   }
 }
 

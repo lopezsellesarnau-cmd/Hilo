@@ -12,7 +12,7 @@ import {
   to_string,
 } from 'react-native-libsodium';
 
-import { recognize } from '../../modules/hilo-docs';
+import { preview, recognize } from '../../modules/hilo-docs';
 
 import { read } from '@/lib/doc-read';
 import { supabase } from '@/lib/supabase';
@@ -131,14 +131,15 @@ export async function imageUri(doc: Doc) {
   return uri;
 }
 
-/** A PDF: opened into a temporary file and shown with the system's viewer; the file is removed after */
+/** A PDF: opened into a temporary file and shown in the system's viewer (QuickLook); the file is removed after it's closed */
 export async function showPdf(doc: Doc) {
   const file = new File(Paths.cache, `${safeName(doc.meta.title)}.pdf`);
   if (file.exists) file.delete();
   file.create();
   file.write(await openBytes(doc));
   try {
-    await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
+    // the share sheet only where this build has no viewer (it shared instead of opening, until 2 Dec 2026)
+    if (!(await preview(file.uri))) await Sharing.shareAsync(file.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
   } finally {
     if (file.exists) file.delete();
   }
