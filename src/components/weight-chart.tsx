@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 
+import { onePerDay } from '@/lib/weight-days';
 import { colors, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 /**
  * Her weight over 1, 3 or 12 months: a thick line, a soft fill under it, the top and bottom
  * values and the last weighing marked. The range tabs are the StackD Elastic tabs (a pill that springs).
@@ -26,7 +28,7 @@ type Props = {
 
 export function inRange(points: WeightPoint[], range: Range) {
   const from = Date.now() - DAYS[range] * 86_400_000;
-  return points.filter((p) => Date.parse(p.at) >= from).sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  return onePerDay(points.filter((p) => Date.parse(p.at) >= from));
 }
 
 export function WeightChart({ points, range, onRange, labels, today, empty }: Props) {
