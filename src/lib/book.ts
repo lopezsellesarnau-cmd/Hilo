@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { missing } from '@/lib/found';
+import { signedUrls } from '@/lib/signed';
 import { supabase } from '@/lib/supabase';
 
 export type Chapter = {
@@ -169,8 +170,8 @@ export async function removeChapterPhoto(path: string) {
 /** Short-lived links to show the photos (private bucket) */
 export async function photoLinks(paths: string[]): Promise<Record<string, string>> {
   if (!paths.length) return {};
-  const { data } = await supabase.storage.from(PHOTOS).createSignedUrls(paths, 3600);
-  return Object.fromEntries((data ?? []).flatMap((d) => (d.signedUrl && d.path ? [[d.path, d.signedUrl] as const] : [])));
+  // reused while still good, so the image cache hits (see signed.ts)
+  return signedUrls(PHOTOS, paths);
 }
 
 /** A chapter of one of her books: up to ~1000 characters of stories, one after another */

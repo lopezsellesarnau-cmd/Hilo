@@ -129,7 +129,7 @@ export default function HomeScreen() {
   const photoCard = photo ? (
     <Animated.View entering={FadeIn.duration(700).delay(150)} style={styles.photoCard}>
       <View style={styles.photoPrint} pointerEvents="none">
-        <TiltPhoto uri={photo.url} size={photoSide} radius={20} max={12} touch={false} shadow={0.2} />
+        <TiltPhoto uri={photo.url} cacheKey={photo.path} size={photoSide} radius={20} max={12} touch={false} shadow={0.2} />
       </View>
       <Text style={styles.photoTitle}>{t.photo.sentYou(photo.by)}</Text>
       <PressScale onPress={() => router.push({ pathname: '/photo/[id]', params: { id: photo.id } })} accessibilityRole="button" containerStyle={styles.photoButtonSlot} style={styles.photoButton}>

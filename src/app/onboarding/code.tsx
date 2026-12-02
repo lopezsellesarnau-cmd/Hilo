@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
 import { OnboardingStep } from '@/components/onboarding-step';
@@ -13,6 +13,7 @@ import { isReviewEmail } from '@/lib/review';
 import { supabase } from '@/lib/supabase';
 import { colors, family, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 export default function CodeStep() {
   const { email = '' } = useLocalSearchParams<{ email: string }>();
   const [code, setCode] = useState('');

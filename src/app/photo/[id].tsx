@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -14,6 +14,7 @@ import { deletePhoto, loadPhoto, markPhotosSeen, setPhotoNote, type FamilyPhoto,
 import { playSound } from '@/lib/sounds';
 import { colors, fontSize, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.photo;
 const initial = (name: string) => name.trim().charAt(0).toUpperCase();
 
@@ -195,7 +196,7 @@ export default function PhotoScreen() {
             <Text style={styles.from}>{text.fromName(photo.by)}</Text>
             {/* the family's notes above (hers shows as picked below), the photo bigger, then her answers */}
             <Notes notes={photo.notes.filter((n) => !n.mine)} place="top" />
-            <TiltPhoto uri={photo.url} size={side} style={styles.stage} />
+            <TiltPhoto uri={photo.url} cacheKey={photo.path} size={side} style={styles.stage} />
             <SeniorAnswers mine={herNote} onPick={send} />
           </>
         ) : null}
@@ -203,7 +204,7 @@ export default function PhotoScreen() {
         {photo && !senior ? (
           <>
             <Notes notes={photo.notes} place="top" />
-            <TiltPhoto uri={photo.url} size={side} style={styles.stage} />
+            <TiltPhoto uri={photo.url} cacheKey={photo.path} size={side} style={styles.stage} />
             {/* the question to delete is taller than the note bar: the notes under the photo make room */}
             {asking ? null : <Notes notes={photo.notes} place="bottom" />}
 

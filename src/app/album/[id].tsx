@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RecordFlow, TRAY, type FlowItem } from '@/components/record-flow';
@@ -11,6 +11,7 @@ import { goBack } from '@/lib/nav';
 import { loadAlbum, type AlbumPhoto, type PhotoAlbum } from '@/lib/photos';
 import { colors, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.photos;
 
 /**
@@ -38,7 +39,7 @@ export default function AlbumScreen() {
     title: p.note ? `“${p.note.body}”` : (p.caption ?? p.by),
     // the name once: under the note or the caption, or alone as the title
     sub: p.note ? p.note.name : p.caption ? p.by : undefined,
-    cover: <Image source={{ uri: p.url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />,
+    cover: <Image source={{ uri: p.url, cacheKey: p.path }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />,
   }));
 
   return (

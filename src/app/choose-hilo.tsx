@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/big-button';
@@ -12,6 +12,7 @@ import { getHiloShape, saveHiloShape, saveMyHiloShape } from '@/lib/hilo-shape';
 import { colors, fontWeight } from '@/theme';
 import { goBack } from '@/lib/nav';
 
+import { Pressable } from '@/components/pressable';
 const text = t.chooseHilo;
 // Hexagon first: it's the app icon
 const ORDER: BotShape[] = ['hexagon', ...BOT_SHAPES.filter((s) => s !== 'hexagon')];

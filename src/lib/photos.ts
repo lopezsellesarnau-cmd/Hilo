@@ -1,3 +1,4 @@
+import { signedUrls } from '@/lib/signed';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -58,7 +59,7 @@ export function joinNames(names: string[], and: string) {
 /** One short note on a photo: who, and whether it's yours */
 export type PhotoNote = { authorId: string; name: string; senior: boolean; mine: boolean; body: string; at: string };
 /** A shared photo with its link (an hour), who shared it and the notes, oldest first */
-export type FamilyPhoto = { id: string; url: string; caption: string | null; by: string; mine: boolean; at: string; albumId: string | null; notes: PhotoNote[]; /** she is the one looking (her phone) */ seniorView: boolean };
+export type FamilyPhoto = { id: string; url: string; path: string; caption: string | null; by: string; mine: boolean; at: string; albumId: string | null; notes: PhotoNote[]; /** she is the one looking (her phone) */ seniorView: boolean };
 
 export async function loadPhoto(id: string): Promise<FamilyPhoto | null> {
   const [{ data: photo }, { data: notes }, { data: session }] = await Promise.all([
@@ -67,16 +68,18 @@ export async function loadPhoto(id: string): Promise<FamilyPhoto | null> {
     supabase.auth.getSession(),
   ]);
   if (!photo) return null;
-  const [{ data: people }, { data: link }] = await Promise.all([
+  const [{ data: people }, link] = await Promise.all([
     supabase.from('people').select('id, display_name, role, user_id').eq('family_id', photo.family_id),
-    supabase.storage.from(BUCKET).createSignedUrl(photo.path, 3600),
+    signedUrls(BUCKET, [photo.path]),
   ]);
-  if (!link?.signedUrl) return null;
+  const url = link[photo.path];
+  if (!url) return null;
   const me = session.session?.user.id;
   const person = (pid: string) => people?.find((p) => p.id === pid);
   return {
     id: photo.id,
-    url: link.signedUrl,
+    url,
+    path: photo.path,
     caption: photo.caption,
     by: person(photo.added_by)?.display_name ?? '',
     mine: person(photo.added_by)?.user_id === me,
@@ -102,7 +105,7 @@ export async function markPhotosSeen() {
 }
 
 /** A photo in the grid: its link, how many notes, and whether it's new to you (shared by someone else after you last looked) */
-export type PhotoTile = { id: string; url: string; notes: number; fresh: boolean };
+export type PhotoTile = { id: string; url: string; path: string; notes: number; fresh: boolean };
 
 /** The family's latest photos, newest first, and how many more make the next chapter */
 export async function loadPhotos(limit = 30): Promise<{ tiles: PhotoTile[]; toChapter: number }> {
@@ -115,15 +118,15 @@ export async function loadPhotos(limit = 30): Promise<{ tiles: PhotoTile[]; toCh
     supabase.from('family_photos').select('id, path, added_by, created_at, photo_notes(count)').eq('family_id', me.family_id).order('created_at', { ascending: false }).limit(limit),
     supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('family_id', me.family_id).is('album_id', null),
   ]);
-  const paths = (rows ?? []).map((r) => r.path);
-  const { data: links } = paths.length ? await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600) : { data: [] };
-  const url = (path: string) => links?.find((l) => l.path === path)?.signedUrl ?? '';
+  const links = await signedUrls(BUCKET, (rows ?? []).map((r) => r.path));
+  const url = (path: string) => links[path] ?? '';
   const seen = me.photos_seen_at ? Date.parse(me.photos_seen_at) : 0;
   return {
     tiles: (rows ?? [])
       .map((r) => ({
         id: r.id,
         url: url(r.path),
+        path: r.path,
         notes: (r.photo_notes as unknown as { count: number }[])?.[0]?.count ?? 0,
         fresh: r.added_by !== me.id && Date.parse(r.created_at) > seen,
       }))
@@ -146,7 +149,7 @@ export async function unseenPhotos(): Promise<number> {
 }
 
 /** The newest photo, for the card on Today: who shared it, the caption, the notes, and whether it's new to you */
-export type LatestPhoto = { id: string; url: string; caption: string | null; by: string; notes: number; fresh: boolean };
+export type LatestPhoto = { id: string; url: string; path: string; caption: string | null; by: string; notes: number; fresh: boolean };
 
 export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
   const {
@@ -162,14 +165,15 @@ export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
     .limit(1)
     .maybeSingle();
   if (!row) return null;
-  const [{ data: by }, { data: link }] = await Promise.all([
+  const [{ data: by }, link] = await Promise.all([
     supabase.from('people').select('display_name').eq('id', row.added_by).maybeSingle(),
-    supabase.storage.from(BUCKET).createSignedUrl(row.path, 3600),
+    signedUrls(BUCKET, [row.path]),
   ]);
-  if (!link?.signedUrl) return null;
+  if (!link[row.path]) return null;
   return {
     id: row.id,
-    url: link.signedUrl,
+    url: link[row.path],
+    path: row.path,
     caption: row.caption,
     by: by?.display_name ?? '',
     notes: (row.photo_notes as unknown as { count: number }[])?.[0]?.count ?? 0,
@@ -178,7 +182,7 @@ export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
 }
 
 /** A chapter of photos: its number, name (null = "Chapter N"), its first photo as the cover, when it was made */
-export type PhotoAlbum = { id: string; number: number; title: string | null; cover: string; at: string };
+export type PhotoAlbum = { id: string; number: number; title: string | null; cover: string; coverPath: string; at: string };
 
 /** The family's chapters of photos, oldest first (her phone or a family member's: RLS shows only that family) */
 export async function loadAlbums(): Promise<PhotoAlbum[]> {
@@ -191,18 +195,19 @@ export async function loadAlbums(): Promise<PhotoAlbum[]> {
     .order('created_at');
   const coverPath = (id: string) => firsts?.find((f) => f.album_id === id)?.path;
   const paths = albums.map((a) => coverPath(a.id)).filter((p): p is string => Boolean(p));
-  const { data: links } = paths.length ? await supabase.storage.from(BUCKET).createSignedUrls(paths, 3600) : { data: [] };
+  const links = await signedUrls(BUCKET, paths);
   return albums.map((a) => ({
     id: a.id,
     number: a.number,
     title: a.title,
-    cover: links?.find((l) => l.path === coverPath(a.id))?.signedUrl ?? '',
+    cover: links[coverPath(a.id) ?? ''] ?? '',
+    coverPath: coverPath(a.id) ?? '',
     at: a.created_at,
   }));
 }
 
 /** One photo of a chapter: its link, who shared it, and the newest note on it (the line under it in the flow) */
-export type AlbumPhoto = { id: string; url: string; by: string; caption: string | null; note: { name: string; body: string } | null };
+export type AlbumPhoto = { id: string; url: string; path: string; by: string; caption: string | null; note: { name: string; body: string } | null };
 
 export async function loadAlbum(id: string): Promise<{ album: PhotoAlbum | null; photos: AlbumPhoto[] }> {
   const [{ data: album }, { data: rows }] = await Promise.all([
@@ -210,22 +215,23 @@ export async function loadAlbum(id: string): Promise<{ album: PhotoAlbum | null;
     supabase.from('family_photos').select('id, path, caption, added_by, created_at, photo_notes(author_id, body, created_at)').eq('album_id', id).order('created_at'),
   ]);
   if (!album) return { album: null, photos: [] };
-  const [{ data: people }, { data: links }] = await Promise.all([
+  const [{ data: people }, links] = await Promise.all([
     supabase.from('people').select('id, display_name').eq('family_id', album.family_id),
-    supabase.storage.from(BUCKET).createSignedUrls((rows ?? []).map((r) => r.path), 3600),
+    signedUrls(BUCKET, (rows ?? []).map((r) => r.path)),
   ]);
   const name = (pid: string) => people?.find((p) => p.id === pid)?.display_name ?? '';
   const photos = (rows ?? []).map((r) => {
     const notes = ((r.photo_notes ?? []) as { author_id: string; body: string; created_at: string }[]).sort((a, b) => b.created_at.localeCompare(a.created_at));
     return {
       id: r.id,
-      url: links?.find((l) => l.path === r.path)?.signedUrl ?? '',
+      url: links[r.path] ?? '',
+      path: r.path,
       by: name(r.added_by),
       caption: r.caption,
       note: notes[0] ? { name: name(notes[0].author_id), body: notes[0].body } : null,
     };
   });
-  return { album: { id: album.id, number: album.number, title: album.title, cover: photos[0]?.url ?? '', at: album.created_at }, photos: photos.filter((p) => p.url) };
+  return { album: { id: album.id, number: album.number, title: album.title, cover: photos[0]?.url ?? '', coverPath: photos[0]?.path ?? '', at: album.created_at }, photos: photos.filter((p) => p.url) };
 }
 
 /** Deletes a photo you shared, for everyone (its notes go with it). Only yours: the database refuses the rest. */

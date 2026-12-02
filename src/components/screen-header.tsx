@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { colors, fontSize, fontWeight, lineHeight } from '@/theme';
 import { goBack } from '@/lib/nav';
 
+import { Pressable } from '@/components/pressable';
 type Props = {
   /** Without a title only the back button shows (the talk) */
   title?: string;

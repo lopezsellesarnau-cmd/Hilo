@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressScale } from '@/components/press-scale';
@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { colors, fontWeight } from '@/theme';
 import { goBack } from '@/lib/nav';
 
+import { Pressable } from '@/components/pressable';
 type Senior = { id: string; family_id: string };
 
 /**

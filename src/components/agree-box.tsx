@@ -1,10 +1,11 @@
 import * as WebBrowser from 'expo-web-browser';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { t } from '@/i18n';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { colors, family, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 type Props = {
   checked: boolean;
   onChange: (checked: boolean) => void;

@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { cachedBook, loadBook, photoLinks } from '@/lib/book';
 import { goBack } from '@/lib/nav';
 import { colors, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.book;
 const names = t.familyBook;
 
@@ -58,7 +59,7 @@ export default function HerVolumeScreen() {
           {volume ? (
             <>
               <Animated.View entering={reduce ? undefined : FadeInDown.springify().damping(16)} style={styles.thumb}>
-                <ChapterCover index={volume.number - 1} photo={firstPhoto ? cover : undefined} size={64} />
+                <ChapterCover index={volume.number - 1} photo={firstPhoto ? cover : undefined} cacheKey={firstPhoto} size={64} />
               </Animated.View>
               <Text style={styles.meta}>{[names.bookN(volume.number), names.stories(volume.stories)].join(' · ')}</Text>
               <Animated.Text entering={reduce ? undefined : FadeInDown.delay(60).springify().damping(16)} style={styles.title} accessibilityRole="header">

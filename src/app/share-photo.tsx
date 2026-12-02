@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -15,6 +15,7 @@ import { joinNames, loadShareContext, sharePhoto, type ShareContext } from '@/li
 import { playSound } from '@/lib/sounds';
 import { colors, family, fontWeight, spacing } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.sharePhoto;
 
 /**

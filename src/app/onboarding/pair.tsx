@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { BigButton } from '@/components/big-button';
@@ -10,6 +10,7 @@ import { pairingLink } from '@/lib/pairing';
 import { supabase } from '@/lib/supabase';
 import { colors, family, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 export default function PairStep() {
   const { seniorId = '', seniorName = '' } = useLocalSearchParams<{ seniorId: string; seniorName: string }>();
   const [code, setCode] = useState<string | null>(null);

@@ -67,7 +67,7 @@ export default function FamilyBookScreen() {
           title: b.title ?? text.bookN(b.number),
           sub: [text.chapters(b.chapters.length), text.stories(b.stories), b.years].filter(Boolean).join(' · '),
           badge: b.waiting ? t.familyBook.newBadge : undefined,
-          cover: <ChapterCover index={b.number - 1} photo={photo ? covers[photo] : undefined} />,
+          cover: <ChapterCover index={b.number - 1} photo={photo ? covers[photo] : undefined} cacheKey={photo} />,
         };
       });
 

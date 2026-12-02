@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SideCover } from '@/components/book-cover';
@@ -15,6 +15,7 @@ import { cachedBook, loadBook } from '@/lib/book';
 import { colors, fontSize, fontWeight, serif, spacing } from '@/theme';
 import { goBack } from '@/lib/nav';
 
+import { Pressable } from '@/components/pressable';
 const text = t.chapter;
 
 export default function ChapterScreen() {

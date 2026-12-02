@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { cachedDoc, deleteDocument, docKind, imageUri, renameDocument, showPdf }
 import { colors, fontWeight } from '@/theme';
 import { goBack } from '@/lib/nav';
 
+import { Pressable } from '@/components/pressable';
 const text = t.docs;
 
 /**

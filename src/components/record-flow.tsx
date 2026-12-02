@@ -18,6 +18,7 @@ import Animated, {
   type SharedValue,
 } from "react-native-reanimated";
 
+import { playSound } from "@/lib/sounds";
 import { colors, fontWeight } from "@/theme";
 
 /**
@@ -60,6 +61,8 @@ export function RecordFlow({ items, start, onOpen, label }: Props) {
     () => Math.round(clamp(pos.value, 0, n - 1)),
     (f, prev) => {
       if (f !== prev) runOnJS(setFront)(f);
+      // a tick each time a card reaches the middle (not on the first render)
+      if (prev !== null && f !== prev) runOnJS(playSound)("tick");
     },
   );
 
@@ -110,8 +113,10 @@ export function RecordFlow({ items, start, onOpen, label }: Props) {
           const y = ev.nativeEvent.locationY;
           const mid = boxH.current / 2;
           const off = (y - mid) / (e.S * 0.66);
-          if (Math.abs(off) < 0.5) e.onOpen(e.front);
-          else
+          if (Math.abs(off) < 0.5) {
+            playSound("tap");
+            e.onOpen(e.front);
+          } else
             glide(
               pos.value +
                 Math.sign(off) * Math.min(2, Math.round(Math.abs(off) + 0.2)),

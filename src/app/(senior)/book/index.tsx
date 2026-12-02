@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChapterCover } from '@/components/chapter-cover';
@@ -11,6 +11,7 @@ import { cachedBook, loadBook, photoLinks, type HerBook } from '@/lib/book';
 import { goBack } from '@/lib/nav';
 import { colors, fontSize, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.book;
 const names = t.familyBook;
 
@@ -57,7 +58,7 @@ export default function BookScreen() {
       id: b.id,
       title: b.title ?? names.bookN(b.number),
       sub: names.stories(b.stories),
-      cover: <ChapterCover index={b.number - 1} photo={photo ? covers[photo] : undefined} />,
+      cover: <ChapterCover index={b.number - 1} photo={photo ? covers[photo] : undefined} cacheKey={photo} />,
     };
   });
 

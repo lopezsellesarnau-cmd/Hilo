@@ -91,7 +91,7 @@ export default function PhotosScreen() {
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.albums} style={styles.albumsRow}>
                 {[...albums].reverse().map((a) => (
                   <PressScale key={a.id} onPress={() => router.push({ pathname: '/album/[id]', params: { id: a.id } })} accessibilityRole="button" style={styles.album}>
-                    <Image source={{ uri: a.cover }} style={styles.image} contentFit="cover" transition={200} />
+                    <Image source={{ uri: a.cover, cacheKey: a.coverPath }} style={styles.image} contentFit="cover" transition={200} />
                     <View style={styles.albumLabel}>
                       <Text style={styles.albumTitle} numberOfLines={1}>
                         {a.title ?? text.chapterN(a.number)}
@@ -112,7 +112,7 @@ export default function PhotosScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={`${p.fresh ? `${text.fresh}. ` : ''}${text.notes(p.notes)}`}
                 style={[styles.tile, { width: side, height: side }]}>
-                <Image source={{ uri: p.url }} style={styles.image} contentFit="cover" transition={200} />
+                <Image source={{ uri: p.url, cacheKey: p.path }} style={styles.image} contentFit="cover" transition={200} />
                 {p.fresh ? (
                   <View style={styles.fresh}>
                     <Text style={styles.freshText}>{text.fresh}</Text>

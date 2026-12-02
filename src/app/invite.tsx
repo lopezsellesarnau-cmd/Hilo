@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { BigButton } from '@/components/big-button';
@@ -10,6 +10,7 @@ import { createInvite, inviteLink, showInviteCode } from '@/lib/invite';
 import { supabase } from '@/lib/supabase';
 import { colors, family, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.invite;
 
 /**

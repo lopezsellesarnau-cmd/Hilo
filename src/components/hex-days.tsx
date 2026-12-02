@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
@@ -7,6 +7,7 @@ import { playSound } from '@/lib/sounds';
 import type { ContactDay } from '@/lib/calls';
 import { colors, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 /** From nobody to three or more of the family: Hilo's greys, darker = more of you (the StackD Hex performance, in grey) */
 const TONES = { none: 'rgba(17,17,17,0.06)', hilo: '#ECEBE8', one: '#CFCBC2', two: '#8E8A80', many: colors.ink };
 export const toneOf = (d: ContactDay) => (d.family >= 3 ? TONES.many : d.family === 2 ? TONES.two : d.family === 1 ? TONES.one : d.hilo ? TONES.hilo : TONES.none);
@@ -67,7 +68,7 @@ export function HexDays({ days, columns, width, onPick }: { days: ContactDay[]; 
 
   return (
     <Animated.View key={`${columns}-${days.length}`} entering={reduce ? undefined : FadeIn.duration(400)}>
-      <Pressable onPress={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)} accessibilityRole="image">
+      <Pressable sound={false} onPress={(e) => pick(e.nativeEvent.locationX, e.nativeEvent.locationY)} accessibilityRole="image">
         <Svg width={width} height={height} pointerEvents="none">
           {days.map((d, i) => {
             const c = centre(i);

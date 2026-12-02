@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -13,6 +13,7 @@ import { loadFamilyBooks, photoLinks, type LifeBook } from '@/lib/book';
 import { colors, fontWeight } from '@/theme';
 import { goBack } from '@/lib/nav';
 
+import { Pressable } from '@/components/pressable';
 const text = t.familyBook;
 
 /**
@@ -69,7 +70,7 @@ export default function HerBookScreen() {
 
           <Animated.View entering={reduce ? undefined : FadeInDown.springify().damping(16)} style={styles.headRow}>
             <View style={styles.thumb}>
-              <ChapterCover index={(book?.number ?? 1) - 1} photo={firstPhoto ? cover : undefined} size={48} />
+              <ChapterCover index={(book?.number ?? 1) - 1} photo={firstPhoto ? cover : undefined} cacheKey={firstPhoto} size={48} />
             </View>
             {book ? (
               <Text style={styles.meta}>

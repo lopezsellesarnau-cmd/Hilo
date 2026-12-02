@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -19,6 +19,7 @@ import Animated, {
 import { LiveBot } from '@/components/live-bot';
 import { colors, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 /**
  * File drop (StackD Kit 13) in React Native: the pieces shared by story photos and documents.
  * A dashed zone with her Bot (the shape she chose) in the middle; what you add goes into its mouth,

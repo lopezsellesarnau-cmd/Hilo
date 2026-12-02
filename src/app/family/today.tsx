@@ -1,7 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayDot } from '@/components/day-dot';
@@ -22,6 +22,7 @@ import { flapText, loadVisits, type Visit } from '@/lib/visits';
 import { SplitFlap } from '@/components/split-flap';
 import { colors, family, fontWeight, spacing } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 type Senior = { id: string; display_name: string; talk_time: string | null; user_id: string | null; timezone: string };
 
 type Talk = { started_at: string; ended_at: string | null; family_note: string | null };
@@ -256,7 +257,7 @@ export default function TodayScreen() {
               </View>
               {/* the print sways in 3D with the light sliding across (no finger here: a tap opens the photo) */}
               <View style={v2.print} pointerEvents="none">
-                <TiltPhoto uri={photo.url} size={136} radius={18} max={14} touch={false} />
+                <TiltPhoto uri={photo.url} cacheKey={photo.path} size={136} radius={18} max={14} touch={false} />
               </View>
             </PressScale>
           ) : null}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LiveBot } from '@/components/live-bot';
 import { colors, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 /**
  * Toast (StackD Kit 23, calmer): the Bot drops in like a drop of ink, lands with a squash and unrolls into
  * a white pill with the message. Failed: it turns red and the pill shakes once. Leaving, the pill rolls

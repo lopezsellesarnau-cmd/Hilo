@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import type { PurchasesPackage } from 'react-native-purchases';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,6 +16,7 @@ import { buy, loadPackages, myFamilyId, packageId, restore, type Period, type Pl
 import { playSound } from '@/lib/sounds';
 import { colors, family, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.paywall;
 
 // Left to right as the cards sit; the family one starts in the middle. Each plan has its own Hilo

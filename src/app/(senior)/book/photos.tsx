@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { RecordFlow, TRAY, type FlowItem } from '@/components/record-flow';
@@ -11,6 +11,7 @@ import { goBack } from '@/lib/nav';
 import { loadAlbums, type PhotoAlbum } from '@/lib/photos';
 import { colors, fontSize, fontWeight } from '@/theme';
 
+import { Pressable } from '@/components/pressable';
 const text = t.photos;
 
 /** Her shelf of the family's photos, in her book: the chapters of 10 as records, the newest in the middle. */
@@ -31,7 +32,7 @@ export default function HerPhotosScreen() {
     id: a.id,
     title: a.title ?? text.chapterN(a.number),
     sub: text.count(10),
-    cover: <Image source={{ uri: a.cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />,
+    cover: <Image source={{ uri: a.cover, cacheKey: a.coverPath }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />,
   }));
 
   return (
