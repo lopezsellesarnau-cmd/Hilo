@@ -1,4 +1,5 @@
 import { dateLocale, lang } from '@/i18n';
+import { enoughClues, hasWord } from '@/lib/doc-words';
 
 /**
  * Making sense of a document's text, on the phone (phase C of vault Senior-App/11-documentos-cifrados-plan).
@@ -148,7 +149,7 @@ export function findDate(raw: string): string | undefined {
   return undefined;
 }
 
-const has = (hay: string, word: string) => (word.length <= 3 ? new RegExp(`(^|[^a-z0-9])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(hay) : hay.includes(word));
+const has = hasWord;
 
 export type Reading = { kind?: string; tags: string[]; date?: string; title?: string };
 
@@ -169,8 +170,10 @@ export function read(raw: string): Reading {
   const scored = SPECIALTIES.map((g) => ({ g, hits: g.words.filter((w) => has(text, w)).length }))
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits);
-  const specialty = scored[0]?.g;
   const date = findDate(raw);
+  // one stray word (a CV that says "reported") is not a medical paper: no label, it keeps its own name
+  if (!enoughClues(best, scored[0]?.hits ?? 0)) return { tags: [], date };
+  const specialty = scored[0]?.g;
   const l = lang as Lang;
   const title = kind
     ? specialty
