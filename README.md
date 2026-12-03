@@ -2,7 +2,7 @@
 
 Hilo is an app for older people who live alone. Every day it asks them how they are, reminds them about their pills and asks them one question about their life. Over time, their answers become a book of their life for the family. And it brings the family closer: it tells them when nobody has called in a while, and gives them something to talk about.
 
-> Status: in development. The daily talk works end to end with voice, the pills are asked inside the talk, and each talk becomes a story the family reviews for the book. The whole family can join with a code, and the family side also runs in the browser: [hilo-app-beta.vercel.app](https://hilo-app-beta.vercel.app). It is on TestFlight (iPhone and iPad). Next: a first test with a real person. See [Progress](#progress).
+> Status: live on the App Store, iPhone and iPad: [Hilo on the App Store](https://apps.apple.com/app/id6822277860). The daily talk works end to end with voice, the pills are asked inside the talk, and each talk becomes a story the family reviews for the book. The whole family can join with a code, and the family side also runs in the browser: [hilo-app-beta.vercel.app](https://hilo-app-beta.vercel.app). Next: a first test with a real person. See [Progress](#progress).
 
 ## Why I'm building it
 
@@ -71,7 +71,7 @@ She is not the only one. In Europe there are millions of people over 65 living a
 - The family web app: same screens, the iPad layout on a computer and the phone layout in a mobile browser
 - Spanish, English and Dutch
 - iPad: the same screens centred upright, and two halves on its side. iPhone stays portrait
-- TestFlight builds for iPhone and iPad
+- On the App Store for iPhone and iPad (1.0.0 on 1 December 2026)
 - Landing page with a waitlist: [hilo-web.vercel.app](https://hilo-web.vercel.app) (separate repo)
 
 **Next**
