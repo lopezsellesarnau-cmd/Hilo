@@ -70,13 +70,16 @@ export function NewBookSheet({ open, onClose, onCreate }: { open: boolean; onClo
         <Pressable style={StyleSheet.absoluteFill} onPress={hide} accessibilityLabel={t.common.back} />
       </Animated.View>
       <SafeAreaView edges={['bottom']} style={styles.flex} pointerEvents="box-none">
-        <KeyboardLift style={styles.area}>
+        <KeyboardLift style={styles.area} passThrough>
           <Animated.View style={[styles.wrap, bubble]}>
             <View style={styles.bot} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <LiveBot size={64} mood={busy ? 'thinking' : 'idle'} />
             </View>
             <View style={styles.bubble}>
               <View style={styles.tail} />
+              <Pressable onPress={hide} accessibilityRole="button" accessibilityLabel={t.familySwitch.close} hitSlop={10} style={styles.close}>
+                <Text style={styles.closeText}>✕</Text>
+              </Pressable>
               <Text style={styles.title} accessibilityRole="header">
                 {text.nameTitle}
               </Text>
@@ -110,7 +113,9 @@ const styles = StyleSheet.create({
   bot: { paddingLeft: 22, marginBottom: 8 },
   bubble: { gap: 14, borderRadius: 34, padding: 24, backgroundColor: colors.surface },
   tail: { position: 'absolute', top: -9, left: 44, width: 22, height: 22, borderRadius: 5, transform: [{ rotate: '45deg' }], backgroundColor: colors.surface },
-  title: { fontSize: family.fontSize.question, fontWeight: fontWeight.heavy, letterSpacing: -0.6, color: colors.ink },
+  close: { position: 'absolute', top: 16, right: 16, zIndex: 1, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  closeText: { fontSize: 14, fontWeight: fontWeight.bold, color: colors.muted },
+  title: { paddingRight: 40, fontSize: family.fontSize.question, fontWeight: fontWeight.heavy, letterSpacing: -0.6, color: colors.ink },
   hint: { fontSize: family.fontSize.note, lineHeight: 21, color: colors.muted },
   input: { height: 60, paddingHorizontal: 20, borderRadius: 30, backgroundColor: colors.background, fontSize: 19, color: colors.ink },
 });

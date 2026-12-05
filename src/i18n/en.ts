@@ -73,6 +73,8 @@ export const en: Strings = {
   },
 
   albumBook: {
+    photoLabel: 'Photo',
+    bookLabel: 'Book',
     newPhoto: '+ Photo',
     newBook: '+ Book',
     nameTitle: "What's the book called?",

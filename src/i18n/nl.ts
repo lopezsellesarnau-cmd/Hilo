@@ -77,6 +77,8 @@ export const nl: Strings = {
   },
 
   albumBook: {
+    photoLabel: 'Foto',
+    bookLabel: 'Boek',
     newPhoto: '+ Foto',
     newBook: '+ Boek',
     nameTitle: 'Hoe heet het boek?',

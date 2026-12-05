@@ -108,18 +108,21 @@ export default function PhotosScreen() {
           </View>
 
           {/* A grandparent looks and leaves notes; sharing photos is the family's for now (members-only upload) */}
+          {/* Two big halves: a photo, or a new book */}
           <View style={styles.actions}>
             {grandparent ? null : (
-              <PressScale onPress={() => router.push('/share-photo')} accessibilityRole="button" accessibilityLabel={text.share} style={[styles.share, styles.flex]}>
-                <Text style={styles.shareText} numberOfLines={1}>
-                  {t.albumBook.newPhoto}
+              <PressScale onPress={() => router.push('/share-photo')} accessibilityRole="button" accessibilityLabel={text.share} style={[styles.action, { height: Math.round(side * 0.62) }]}>
+                <Text style={styles.actionPlus}>+</Text>
+                <Text style={styles.actionText} numberOfLines={1}>
+                  {t.albumBook.photoLabel}
                 </Text>
               </PressScale>
             )}
             {/* a new book with its name: it shows in the grid as a card, like the photos */}
-            <PressScale onPress={() => setNaming(true)} accessibilityRole="button" style={[styles.share, styles.flex]}>
-              <Text style={styles.shareText} numberOfLines={1}>
-                {t.albumBook.newBook}
+            <PressScale onPress={() => setNaming(true)} accessibilityRole="button" style={[styles.action, { height: Math.round(side * 0.62) }]}>
+              <Text style={styles.actionPlus}>+</Text>
+              <Text style={styles.actionText} numberOfLines={1}>
+                {t.albumBook.bookLabel}
               </Text>
             </PressScale>
           </View>
@@ -212,7 +215,10 @@ const styles = StyleSheet.create({
   dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2.5, borderColor: 'rgba(17,17,17,0.15)' },
   dotOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   chapterText: { flexShrink: 1, fontSize: 14, fontWeight: fontWeight.bold, color: colors.ink, textAlign: 'right' },
-  actions: { flexDirection: 'row', gap: 10 },
+  actions: { flexDirection: 'row', gap: GAP },
+  action: { flex: 1, borderRadius: 28, padding: 18, justifyContent: 'space-between', backgroundColor: colors.ink },
+  actionPlus: { fontSize: 40, lineHeight: 42, fontWeight: fontWeight.bold, color: colors.onAccent },
+  actionText: { fontSize: 22, fontWeight: fontWeight.heavy, letterSpacing: -0.4, color: colors.onAccent },
   flex: { flex: 1 },
   bookTile: { padding: 16, backgroundColor: colors.paper, borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)' },
   bookLabel: { fontSize: 11, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },

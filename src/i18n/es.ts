@@ -77,6 +77,8 @@ export const es = {
   },
 
   albumBook: {
+    photoLabel: 'Foto',
+    bookLabel: 'Libro',
     newPhoto: '+ Foto',
     newBook: '+ Libro',
     nameTitle: '¿Cómo se llama el libro?',
