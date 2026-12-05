@@ -425,6 +425,11 @@ export const es = {
     // v2 (25 nov 2026): the big bold line at the top of Hoy
     headTalked: (time: string) => `Habló\na las ${time}.`,
     headNotYet: 'Aún sin\ncharla.',
+    headPhoto: (by: string) => `Foto nueva\nde ${by}.`,
+    subPhoto: 'Abajo, con sus notas.',
+    headQuiet: (days: number) => `${days} días\nsin llamar.`,
+    subQuiet: (name: string) => `Nadie ha llamado ni visitado a ${name}. Cuando lo hagáis, marcadlo aquí.`,
+    headCalled: (who: string) => `${who === 'Tú' ? 'Has' : `${who} ha`} llamado\nhoy.`,
     subNotYet: (time: string) => `Su charla es a las ${time}`,
     call: 'Llamar',
     // The day in one sentence at the top of Hoy: [before, bold (with an icon), after] per part
@@ -448,11 +453,11 @@ export const es = {
       name ? `Va en cabeza ${name}, con ${calls} este mes` : `Vas en cabeza, con ${calls} este mes`,
     firstDay: 'Para empezar',
     stepAccount: 'Tu cuenta',
-    stepPhone: (name: string) => `Conectar el móvil de ${name}`,
+    stepPhone: (name: string) => `Dar a ${name} su código para entrar en Hilo`,
     stepPills: 'Sus pastillas',
     stepFamily: 'Invitar a la familia',
     optional: 'Opcional',
-    firstDayHint: (name: string) => `En cuanto ${name} tenga su primera charla, aquí verás cómo va su día.`,
+    firstDayHint: (name: string) => `Cuando ${name} entre y tenga su primera charla, aquí verás cómo va su día.`,
     toDo: 'Para hacer',
     callKicker: 'Llamada',
     callDue: (name: string) => `Hace días que nadie habla con ${name}`,
@@ -479,9 +484,9 @@ export const es = {
     review: 'Revisar',
     phone: 'Su móvil',
     phoneOk: 'Conectado. Hilo ya puede avisarle.',
-    phoneMissing: 'Falta conectar su móvil',
-    phoneMissingBody: (name: string) => `Sin esto, Hilo no puede hablar con ${name}.`,
-    connect: 'Conectar su móvil',
+    phoneMissing: 'Aún no ha entrado en Hilo',
+    phoneMissingBody: (name: string) => `Dale a ${name} su código: en su móvil, Hilo → «Tengo un código». Así podrá charlar con Hilo y ver a la familia.`,
+    connect: 'Ver su código',
   },
 
   // Charlas: her talks and the family's calls

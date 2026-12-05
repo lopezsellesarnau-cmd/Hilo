@@ -423,6 +423,11 @@ export const nl: Strings = {
     // v2 (25 nov 2026): the big bold line at the top of Hoy
     headTalked: (time: string) => `Sprak\nom ${time}.`,
     headNotYet: 'Nog geen\ngesprek.',
+    headPhoto: (by: string) => `Nieuwe foto\nvan ${by}.`,
+    subPhoto: 'Hieronder, met de reacties.',
+    headQuiet: (days: number) => `${days} dagen\nniet gebeld.`,
+    subQuiet: (name: string) => `Niemand heeft ${name} gebeld of bezocht. Als je het doet, zet het hier.`,
+    headCalled: (who: string) => `${who}\nheeft vandaag gebeld.`,
     subNotYet: (time: string) => `Het gesprek is om ${time}`,
     call: 'Bellen',
     // De dag in één zin bovenaan Vandaag: [voor, vet (met een icoon), na] per deel
@@ -446,11 +451,11 @@ export const nl: Strings = {
       name ? `${name} staat bovenaan met ${calls} deze maand` : `Jij staat bovenaan met ${calls} deze maand`,
     firstDay: 'Om te beginnen',
     stepAccount: 'Je account',
-    stepPhone: (name: string) => `De telefoon van ${name} koppelen`,
+    stepPhone: (name: string) => `${name} de code geven om in Hilo te komen`,
     stepPills: 'De pillen',
     stepFamily: 'Familie uitnodigen',
     optional: 'Optioneel',
-    firstDayHint: (name: string) => `Zodra ${name} het eerste gesprek heeft gehad, zie je hier hoe de dag gaat.`,
+    firstDayHint: (name: string) => `Zodra ${name} erin zit en het eerste gesprek heeft gehad, zie je hier hoe de dag gaat.`,
     toDo: 'Te doen',
     callKicker: 'Bellen',
     callDue: (name: string) => `Al dagen heeft niemand met ${name} gesproken`,
@@ -477,9 +482,9 @@ export const nl: Strings = {
     review: 'Nakijken',
     phone: 'Zijn of haar telefoon',
     phoneOk: 'Verbonden. Hilo kan nu herinneringen sturen.',
-    phoneMissing: 'Telefoon nog niet verbonden',
-    phoneMissingBody: (name: string) => `Zonder dit kan Hilo niet met ${name} praten.`,
-    connect: 'Telefoon verbinden',
+    phoneMissing: 'Nog niet in Hilo',
+    phoneMissingBody: (name: string) => `Geef ${name} de code: op de eigen telefoon, Hilo → "Ik heb een code". Dan kan ${name} met Hilo praten en de familie zien.`,
+    connect: 'Code bekijken',
   },
 
   sharePhoto: {

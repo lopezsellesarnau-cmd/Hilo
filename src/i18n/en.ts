@@ -419,6 +419,11 @@ export const en: Strings = {
     // v2 (25 nov 2026): the big bold line at the top of Hoy
     headTalked: (time: string) => `Talked\nat ${time}.`,
     headNotYet: 'No chat\nyet.',
+    headPhoto: (by: string) => `New photo\nfrom ${by}.`,
+    subPhoto: 'Below, with its notes.',
+    headQuiet: (days: number) => `${days} days\nwithout a call.`,
+    subQuiet: (name: string) => `Nobody has called or visited ${name}. When you do, mark it here.`,
+    headCalled: (who: string) => `${who}\ncalled today.`,
     subNotYet: (time: string) => `Their chat is at ${time}`,
     call: 'Call',
     // The day in one sentence at the top of Today: [before, bold (with an icon), after] per part
@@ -442,11 +447,11 @@ export const en: Strings = {
       name ? `${name} leads with ${calls} this month` : `You lead with ${calls} this month`,
     firstDay: 'Getting started',
     stepAccount: 'Your account',
-    stepPhone: (name: string) => `Connect ${name}'s phone`,
+    stepPhone: (name: string) => `Give ${name} their code to join Hilo`,
     stepPills: 'Their pills',
     stepFamily: 'Invite the family',
     optional: 'Optional',
-    firstDayHint: (name: string) => `As soon as ${name} has their first chat, you'll see here how their day is going.`,
+    firstDayHint: (name: string) => `Once ${name} joins and has their first chat, you'll see here how their day is going.`,
     toDo: 'To do',
     callKicker: 'Call',
     callDue: (name: string) => `Nobody has talked with ${name} for days`,
@@ -473,9 +478,9 @@ export const en: Strings = {
     review: 'Review',
     phone: 'Their phone',
     phoneOk: 'Connected. Hilo can now remind them.',
-    phoneMissing: 'Their phone is not connected yet',
-    phoneMissingBody: (name: string) => `Without this, Hilo can't talk with ${name}.`,
-    connect: 'Connect their phone',
+    phoneMissing: "They haven't joined Hilo yet",
+    phoneMissingBody: (name: string) => `Give ${name} their code: on their phone, Hilo → "I have a code". Then they can chat with Hilo and see the family.`,
+    connect: 'See their code',
   },
 
   sharePhoto: {

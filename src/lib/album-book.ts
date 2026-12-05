@@ -81,13 +81,17 @@ export async function hiloWrites(albumId: string, said: string): Promise<{ page:
 export async function myTurns(): Promise<{ albumId: string; title: string }[]> {
   const me = await loadMe();
   if (!me) return [];
-  const { data } = await supabase
-    .from('album_turns')
-    .select('album_id, photo_albums(number, title)')
-    .eq('person_id', me.personId)
-    .order('asked_at', { ascending: false });
-  return (data ?? []).map((r) => {
-    const a = r.photo_albums as unknown as { number: number; title: string | null } | null;
+  // two plain reads (no embed: the album's key is composite, and a failed embed hid the card)
+  const { data, error } = await supabase.from('album_turns').select('album_id, asked_at').eq('person_id', me.personId).order('asked_at', { ascending: false });
+  if (error) {
+    if (__DEV__) console.warn('myTurns', error.message);
+    return [];
+  }
+  if (!data?.length) return [];
+  const { data: albums } = await supabase.from('photo_albums').select('id, number, title').in('id', data.map((r) => r.album_id));
+  const byId = new Map((albums ?? []).map((a) => [a.id, a]));
+  return data.map((r) => {
+    const a = byId.get(r.album_id);
     return { albumId: r.album_id, title: a?.title ?? t.photos.chapterN(a?.number ?? 1) };
   });
 }

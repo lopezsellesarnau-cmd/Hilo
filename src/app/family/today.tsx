@@ -18,7 +18,7 @@ import { TiltPhoto } from '@/components/tilt-photo';
 import { loadTodayDoses, TodayPills } from '@/components/today-pills';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
-import { loadMonth, type MemberCalls } from '@/lib/calls';
+import { iCalled, iVisited, loadCalls, loadMonth, type Call, type MemberCalls } from '@/lib/calls';
 import { useMe } from '@/lib/me';
 import { loadLatestPhoto, type LatestPhoto } from '@/lib/photos';
 import { registerFamilyPush } from '@/lib/push';
@@ -31,11 +31,14 @@ import { SplitFlap } from '@/components/split-flap';
 import { colors, family, fontWeight, spacing } from '@/theme';
 
 import { Pressable } from '@/components/pressable';
+import { toast } from '@/components/toast';
 type Senior = { id: string; display_name: string; talk_time: string | null; user_id: string | null; timezone: string };
 
 type Talk = { started_at: string; ended_at: string | null; family_note: string | null };
 
 /** "De qué hablar con ella" is fresh for this long, then it's old news (as it was in Charlas) */
+/** Days without a call or visit before Hoy says so (the evening nudge uses the same) */
+const NUDGE_DAYS = 3;
 const NOTE_MS = 3 * 86_400_000;
 
 const text = t.today;
@@ -70,6 +73,9 @@ export default function TodayScreen() {
   // Her next medical visit, if it's within two weeks: the split-flap board
   const [visit, setVisit] = useState<Visit | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The last time someone in the family called or visited (null: never)
+  const [lastCall, setLastCall] = useState<Call | null | undefined>(undefined);
+  const [quiet, setQuiet] = useState(0);
   // Talk to Hilo, open
   const [chatOpen, setChatOpen] = useState(false);
   // "Llamar ahora": what happened when it was pressed (the Edge Function ring makes her phone ring)
@@ -102,7 +108,7 @@ export default function TodayScreen() {
     setSenior(data as Senior | null);
     if (!data) return;
     const { data: session } = await supabase.auth.getSession();
-    const [{ data: rows }, { data: stories }, { count: everTalked }, { count: meds }, { count: members }, { data: mine }, doses, monthCalls] =
+    const [{ data: rows }, { data: stories }, calls, { count: everTalked }, { count: meds }, { count: members }, { data: mine }, doses, monthCalls] =
       await Promise.all([
         // Enough to cover today even with several talks
         supabase
@@ -117,6 +123,7 @@ export default function TodayScreen() {
           .eq('person_id', data.id)
           .eq('status', 'draft')
           .order('created_at', { ascending: false }),
+        loadCalls(data.id, 1).catch(() => null),
         supabase.from('talk_sessions').select('id', { count: 'exact', head: true }).eq('person_id', data.id),
         supabase.from('medications').select('id', { count: 'exact', head: true }).eq('person_id', data.id).eq('active', true),
         supabase.from('people').select('id', { count: 'exact', head: true }).eq('role', 'member').eq('family_id', data.family_id),
@@ -140,6 +147,9 @@ export default function TodayScreen() {
     setMonth(monthCalls);
     setNote((rows ?? []).find((r) => r.family_note && Date.now() - Date.parse(r.started_at) < NOTE_MS)?.family_note ?? null);
     setDrafts(stories ?? []);
+    setLastCall(calls ? (calls[0] ?? null) : undefined);
+    // whole days since someone called or visited (never: as many as the nudge)
+    setQuiet(!calls ? 0 : calls[0] ? Math.floor((Date.now() - Date.parse(calls[0].at)) / 86_400_000) : NUDGE_DAYS);
     // Same rule as the evening nudge: 3 days since the last call (or since her phone was connected)
     setFirstDay(everTalked ? null : { pills: Boolean(meds), family: (members ?? 0) > 1 });
   }, []);
@@ -181,6 +191,31 @@ export default function TodayScreen() {
   // The grandparent on their own phone: no "call her" for themselves
   const me = useMe();
   const self = Boolean(senior && me && me.personId === senior.id);
+
+  // The title says what matters in the family today, in this order: a new photo; nobody has called or visited
+  // for days (mark it here); then their chat with Hilo
+  const quietDays = firstDay ? 0 : quiet;
+  const head: { big: string; sub: string | null; mark: boolean } =
+    photo?.fresh
+      ? { big: text.headPhoto(photo.by), sub: photo.caption ?? text.subPhoto, mark: false }
+      : senior && !self && quietDays >= NUDGE_DAYS
+        ? { big: text.headQuiet(quietDays), sub: text.subQuiet(senior.display_name), mark: true }
+        : talkedAt
+          ? { big: text.headTalked(talkedAt), sub: null, mark: false }
+          : lastCall && quietDays === 0
+            ? { big: text.headCalled(lastCall.mine ? t.photo.you : lastCall.name), sub: senior?.talk_time ? text.subNotYet(showTime(senior.talk_time)) : null, mark: false }
+            : { big: text.headNotYet, sub: senior?.talk_time ? text.subNotYet(showTime(senior.talk_time)) : null, mark: false };
+
+  const mark = async (kind: 'call' | 'visit') => {
+    if (!senior) return;
+    try {
+      await (kind === 'call' ? iCalled(senior.id) : iVisited(senior.id));
+      toast(t.talks.calledNoted);
+    } catch {
+      toast.error(t.common.saveFailed);
+    }
+    load();
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']} {...handlers}>
@@ -239,9 +274,20 @@ export default function TodayScreen() {
           {senior ? (
             <>
               <Text style={v2.big} accessibilityRole="header" adjustsFontSizeToFit numberOfLines={2}>
-                {talkedAt ? text.headTalked(talkedAt) : text.headNotYet}
+                {head.big}
               </Text>
-              {!talkedAt && senior.talk_time ? <Text style={v2.sub}>{text.subNotYet(showTime(senior.talk_time))}</Text> : null}
+              {head.sub ? <Text style={v2.sub}>{head.sub}</Text> : null}
+              {/* Nobody called or visited lately: mark it here once you have */}
+              {head.mark ? (
+                <View style={v2.marks}>
+                  <PressScale onPress={() => mark('call')} accessibilityRole="button" style={v2.mark}>
+                    <Text style={v2.markText}>{t.talks.iCalled}</Text>
+                  </PressScale>
+                  <PressScale onPress={() => mark('visit')} accessibilityRole="button" style={v2.mark}>
+                    <Text style={v2.markText}>{t.talks.iVisited}</Text>
+                  </PressScale>
+                </View>
+              ) : null}
             </>
           ) : null}
           {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -404,6 +450,9 @@ const v2 = StyleSheet.create({
   callText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
   hiloNow: { alignSelf: 'flex-end', marginTop: 8 },
   hiloNowText: { fontSize: 14, fontWeight: fontWeight.semibold, color: colors.muted, textDecorationLine: 'underline' },
+  marks: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  mark: { height: 44, paddingHorizontal: 18, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.ink },
+  markText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.onAccent },
   ringNote: { marginTop: 10, fontSize: 15, fontWeight: fontWeight.semibold, color: colors.ink, textAlign: 'right' },
   bot: { marginTop: 28, alignItems: 'flex-start' },
   big: { marginTop: 20, fontSize: 64, lineHeight: 62, fontWeight: fontWeight.bold, letterSpacing: -3, color: colors.ink },
