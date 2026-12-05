@@ -43,7 +43,8 @@ export async function payForPrint(orderId: string, name: string): Promise<'paid'
   const { error: initError } = await s.initPaymentSheet({
     merchantDisplayName: 'Hilo',
     paymentIntentClientSecret: data.client_secret,
-    applePay: { merchantCountryCode: 'NL' },
+    // the Stripe account's country: Spain for now (Arnau's ES account), NL once the KVK is done
+    applePay: { merchantCountryCode: 'ES' },
     returnURL: 'hilo://stripe-redirect',
     defaultBillingDetails: { name },
     appearance: {
