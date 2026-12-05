@@ -10,17 +10,18 @@ import { colors } from '@/theme';
  * Hilo drawn in ink dots, like the StackD paywall's bot: a hex grid of dots filling the body, the two eyes left empty.
  * A new shape springs in over the old one.
  */
-export function DotBot({ shape, size }: { shape: BotShape; size: number }) {
+/** `color`: the dots (ink by default); `eyes`: what shows through the eyes (the background behind it) */
+export function DotBot({ shape, size, color = colors.ink, eyes = colors.background }: { shape: BotShape; size: number; color?: string; eyes?: string }) {
   return (
     <View style={{ width: size, height: size }} accessible={false}>
       <Animated.View key={shape} entering={ZoomIn.springify().damping(12)} exiting={ZoomOut.duration(160)} style={{ position: 'absolute', inset: 0 }}>
-        <Dots shape={shape} size={size} />
+        <Dots shape={shape} size={size} color={color} eyes={eyes} />
       </Animated.View>
     </View>
   );
 }
 
-function Dots({ shape, size }: { shape: BotShape; size: number }) {
+function Dots({ shape, size, color, eyes }: { shape: BotShape; size: number; color: string; eyes: string }) {
   const id = `dots${useId().replace(/:/g, '')}`;
   const body = BOT_BODIES[shape];
   const { w, h, spacing } = FACES.stackd;
@@ -31,14 +32,14 @@ function Dots({ shape, size }: { shape: BotShape; size: number }) {
     <Svg width={size} height={size} viewBox="0 0 100 100">
       <Defs>
         <Pattern id={id} patternUnits="userSpaceOnUse" width={G} height={T}>
-          <Circle cx={G / 2} cy={T / 4} r={1.55} fill={colors.ink} />
-          <Circle cx={0} cy={(T * 3) / 4} r={1.55} fill={colors.ink} />
-          <Circle cx={G} cy={(T * 3) / 4} r={1.55} fill={colors.ink} />
+          <Circle cx={G / 2} cy={T / 4} r={1.55} fill={color} />
+          <Circle cx={0} cy={(T * 3) / 4} r={1.55} fill={color} />
+          <Circle cx={G} cy={(T * 3) / 4} r={1.55} fill={color} />
         </Pattern>
       </Defs>
       <Path d={body.d} fill={`url(#${id})`} />
       {[-1, 1].map((side) => (
-        <Rect key={side} x={body.cx + side * spacing - w / 2} y={body.cy - h / 2} width={w} height={h} rx={w / 2} fill={colors.background} />
+        <Rect key={side} x={body.cx + side * spacing - w / 2} y={body.cy - h / 2} width={w} height={h} rx={w / 2} fill={eyes} />
       ))}
     </Svg>
   );

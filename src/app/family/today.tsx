@@ -204,7 +204,7 @@ export default function TodayScreen() {
               {/* Talk to Hilo: a small bubble opens from here (the family's own call is gone) */}
               {senior && !self ? (
                 <PressScale onPress={() => setChatOpen(true)} accessibilityRole="button" accessibilityLabel={t.hiloChat.hint} style={v2.call}>
-                  <DotBot shape="circle" size={20} />
+                  <DotBot shape="circle" size={22} color={colors.onAccent} eyes={colors.ink} />
                   <Text style={v2.callText}>{t.hiloChat.button}</Text>
                 </PressScale>
               ) : null}

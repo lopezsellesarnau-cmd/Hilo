@@ -30,6 +30,8 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
   const [line, setLine] = useState('');
   const [heard, setHeard] = useState('');
   const [failed, setFailed] = useState(false);
+  // development only: why the last turn failed
+  const [why, setWhy] = useState('');
   const history = useRef<Msg[]>([]);
   const listening = useRef(false);
   const heardRef = useRef('');
@@ -73,8 +75,10 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
     const { data, error } = await supabase.functions.invoke('family-talk', { body: { senior_id: seniorId, today, lang, ...body } });
     if (!alive.current) return;
     if (error || !data?.reply) {
+      const why = __DEV__ ? await (error as { context?: Response } | null)?.context?.text?.().catch(() => '') : '';
       setMood('idle');
       setFailed(true);
+      if (__DEV__) setWhy(`server: ${error?.message ?? 'no reply'} ${why ?? ''}`);
       return;
     }
     say(data.reply as string, (data.audio as string | null) ?? null);
@@ -126,6 +130,7 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
     heardRef.current = '';
     setHeard('');
     setFailed(false);
+    setWhy('');
     setMood('listening');
     ExpoSpeechRecognitionModule.start({
       lang: dateLocale,
@@ -166,6 +171,7 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
     listening.current = false;
     setMood('idle');
     if (e.error === 'not-allowed') setLine(text.noMic);
+    else if (__DEV__) setWhy(`mic: ${e.error} ${e.message}`);
   });
 
   const cta = mood === 'listening' ? text.done : mood === 'idle' ? text.talk : null;
@@ -174,9 +180,6 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
     <Modal visible={open} transparent animationType="none" onShow={onShow} onRequestClose={close} statusBarTranslucent>
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close} />
       <Animated.View style={[styles.bubble, { top: insets.top + 62, transformOrigin: 'top right' }, bubble]} accessibilityViewIsModal>
-        <PressScale onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close} hitSlop={10} style={styles.x}>
-          <Text style={styles.xText}>✕</Text>
-        </PressScale>
         {/* Hilo itself: tap it to talk, like the daily talk */}
         <Pressable onPress={listen} accessibilityRole="button" accessibilityLabel={cta ?? text.hint}>
           <LiveBot size={104} mood={mood} />
@@ -184,13 +187,19 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
         <Text style={[styles.line, mood === 'listening' && styles.heard]} numberOfLines={4} accessibilityLiveRegion="polite">
           {failed ? text.failed : mood === 'listening' ? heard || text.listening : line}
         </Text>
-        {cta ? (
-          <PressScale onPress={listen} accessibilityRole="button" style={[styles.talk, mood === 'listening' && styles.talkOn]}>
-            <Text style={[styles.talkText, mood === 'listening' && styles.talkTextOn]}>{cta}</Text>
+        {why ? <Text style={styles.why}>{why}</Text> : null}
+        <View style={styles.row}>
+          {cta ? (
+            <PressScale onPress={listen} accessibilityRole="button" style={[styles.talk, mood === 'listening' && styles.talkOn]}>
+              <Text style={[styles.talkText, mood === 'listening' && styles.talkTextOn]}>{cta}</Text>
+            </PressScale>
+          ) : (
+            <View style={styles.talkSpace} />
+          )}
+          <PressScale onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close} hitSlop={8} style={styles.x}>
+            <Text style={styles.xText}>✕</Text>
           </PressScale>
-        ) : (
-          <View style={styles.talkSpace} />
-        )}
+        </View>
       </Animated.View>
     </Modal>
   );
@@ -203,7 +212,7 @@ const styles = StyleSheet.create({
     width: 230,
     alignItems: 'center',
     gap: 10,
-    paddingTop: 18,
+    paddingTop: 16,
     paddingBottom: 16,
     paddingHorizontal: 16,
     borderRadius: 32,
@@ -214,13 +223,15 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
   },
-  x: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, zIndex: 1 },
-  xText: { fontSize: 13, fontWeight: fontWeight.bold, color: colors.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'stretch' },
+  x: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  xText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
   line: { minHeight: 44, fontSize: 15, lineHeight: 20, textAlign: 'center', color: colors.muted },
   heard: { color: colors.ink },
-  talk: { height: 46, minWidth: 140, paddingHorizontal: 22, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  why: { fontSize: 11, color: colors.error, textAlign: 'center' },
+  talk: { flex: 1, height: 46, paddingHorizontal: 18, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   talkOn: { backgroundColor: colors.surface },
   talkText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
   talkTextOn: { color: colors.ink },
-  talkSpace: { height: 46 },
+  talkSpace: { flex: 1, height: 46 },
 });
