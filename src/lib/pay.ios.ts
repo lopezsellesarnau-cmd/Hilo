@@ -16,9 +16,14 @@ const sdk = (): StripeSdk | null => (stripeInBuild ? (require('@stripe/stripe-re
 /** Why the last payment failed (shown in development builds) */
 export let payError = '';
 
-let ready: Promise<void> | null = null;
-const init = (s: StripeSdk) =>
-  (ready ??= s.initStripe({ publishableKey: process.env.EXPO_PUBLIC_STRIPE_KEY!, merchantIdentifier: 'merchant.com.arnolop.hilo' }));
+/** The key the server gives (test or live, set in Supabase); the build's own only as a fallback */
+let initedWith: string | null = null;
+const init = async (s: StripeSdk, key?: string | null) => {
+  const publishableKey = key || initedWith || process.env.EXPO_PUBLIC_STRIPE_KEY!;
+  if (publishableKey === initedWith) return;
+  await s.initStripe({ publishableKey, merchantIdentifier: 'merchant.com.arnolop.hilo' });
+  initedWith = publishableKey;
+};
 
 /** The payment sheet works whenever Stripe is in the build (cards always; Apple Pay if the iPhone has it) */
 export async function canPay(): Promise<boolean> {
@@ -40,6 +45,7 @@ export async function payForPrint(orderId: string, name: string): Promise<'paid'
     payError = `server: ${error?.message ?? 'no client secret'} ${body ?? ''}`;
     return 'failed';
   }
+  await init(s, data.publishable_key as string | null);
   const { error: initError } = await s.initPaymentSheet({
     merchantDisplayName: 'Hilo',
     paymentIntentClientSecret: data.client_secret,

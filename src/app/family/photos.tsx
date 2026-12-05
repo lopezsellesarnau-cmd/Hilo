@@ -14,6 +14,7 @@ import { BOOK_SIZE, bookToPrint, createBook, currentBook, loadAlbumBook, type Al
 import { seniorId } from '@/lib/grandparents';
 import { isGrandparent, useMe } from '@/lib/me';
 import { loadAlbum, type AlbumPhoto } from '@/lib/photos';
+import { printEnabled } from '@/lib/print';
 import { colors, fontWeight, spacing } from '@/theme';
 
 const text = t.photos;
@@ -35,12 +36,15 @@ export default function PhotosScreen() {
   const [items, setItems] = useState<Item[]>([]);
   const [printable, setPrintable] = useState<{ id: string; title: string } | null>(null);
   const [naming, setNaming] = useState(false);
+  // printing switched on from the server (app_settings): off until Stripe is live
+  const [printOn, setPrintOn] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    const [b, ready] = await Promise.all([currentBook(), bookToPrint().catch(() => null)]);
+    const [b, ready, on] = await Promise.all([currentBook(), bookToPrint().catch(() => null), printEnabled().catch(() => false)]);
     setCurrent(b);
     setPrintable(ready);
+    setPrintOn(on);
     if (!b) return setItems([]);
     const [{ photos }, { pages }] = await Promise.all([loadAlbum(b.id), loadAlbumBook(b.id, b.familyId)]);
     // photos and pages together, newest first
@@ -162,7 +166,7 @@ export default function PhotosScreen() {
           ) : null}
 
           {/* The printed album: black for a full book (30) waiting to be printed, grey and locked otherwise */}
-          {grandparent ? null : printable ? (
+          {grandparent || !printOn ? null : printable ? (
             <PressScale onPress={() => router.push({ pathname: '/print', params: { book: printable.id } })} accessibilityRole="button" style={styles.print}>
               <Text style={styles.printText} numberOfLines={1}>
                 {book.printBook(printable.title)}

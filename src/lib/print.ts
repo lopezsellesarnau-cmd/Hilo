@@ -72,3 +72,9 @@ export async function orderBookPrint(bookId: string, d: Pick<PrintDraft, 'title'
 export async function dropUnpaid(orderId: string) {
   await supabase.rpc('drop_unpaid_print', { order_id: orderId });
 }
+
+/** Printing on? (app_settings.print_enabled, switched on by Arnau once Stripe is live) */
+export async function printEnabled(): Promise<boolean> {
+  const { data } = await supabase.from('app_settings').select('value').eq('key', 'print_enabled').maybeSingle();
+  return data?.value === true;
+}
