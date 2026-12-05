@@ -1,130 +1,212 @@
-import { useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
-import Animated, { FadeIn, useAnimatedKeyboard, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
+import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LiveBot, type BotMood } from '@/components/live-bot';
 import { PressScale } from '@/components/press-scale';
-import { t } from '@/i18n';
+import { dateLocale, lang, t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
 import { colors, fontWeight } from '@/theme';
 
 const text = t.hiloChat;
 type Msg = { role: 'user' | 'assistant'; content: string };
+/** Their turn ends after this much quiet */
+const PAUSE_MS = 2200;
+const FIRST_WORDS_MS = 7000;
 
 /**
- * "Talk to Hilo" (plan step 6): a small bubble from the top right of Hoy, not a full screen. Hilo, small, says hi
- * and asks how they're doing; it knows the grandparent's day (`today`). Nothing is kept: closing it ends the chat.
+ * "Talk to Hilo" (plan step 6): a small bubble from the top right of Hoy with only Hilo in it, talking out loud like
+ * the daily talk. Hilo says hi; a tap and they answer by voice; Hilo answers back. It knows the grandparent's day
+ * (`today`). Nothing is kept: closing it ends the talk.
  */
-export function HiloChat({ open, onClose, seniorId, me, today }: { open: boolean; onClose: () => void; seniorId: string; me: string; today: string }) {
+export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; onClose: () => void; seniorId: string; today: string }) {
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
-  const keyboard = useAnimatedKeyboard();
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [draft, setDraft] = useState('');
-  const [mood, setMood] = useState<BotMood>('idle');
+  const player = useAudioPlayer();
+  const [mood, setMood] = useState<BotMood>('thinking');
+  // what Hilo just said (shown small, in case the sound is off), or what they're saying
+  const [line, setLine] = useState('');
+  const [heard, setHeard] = useState('');
   const [failed, setFailed] = useState(false);
-  const scroll = useRef<ScrollView>(null);
+  const history = useRef<Msg[]>([]);
+  const listening = useRef(false);
+  const heardRef = useRef('');
+  const earlier = useRef('');
+  const pause = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const speakTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const alive = useRef(false);
   const pop = useSharedValue(0);
 
-  const top = insets.top + 64;
-  const cardW = Math.min(width - 32, 360);
-  const maxH = Math.min(480, height - top - 24);
-  // Spongy from the top right (where its button is), and shorter when the keyboard is up
-  const card = useAnimatedStyle(() => ({
-    opacity: Math.min(1, pop.value * 1.5),
-    transform: [{ scale: 0.6 + 0.4 * pop.value }],
-    height: Math.max(220, Math.min(maxH, height - top - keyboard.height.value - 16)),
-  }));
+  const bubble = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.value * 1.5), transform: [{ scale: 0.5 + 0.5 * pop.value }] }));
 
-  const onShow = () => {
-    pop.value = 0;
-    pop.value = withSpring(1, { damping: 13, stiffness: 180 });
-    // a fresh hello each time it opens
-    setMsgs([{ role: 'assistant', content: text.hello(me) }]);
-    setFailed(false);
+  // When the voice ends, it's their turn
+  useEffect(() => {
+    const sub = player.addListener('playbackStatusUpdate', (s) => {
+      if (s.didJustFinish) {
+        if (speakTimer.current) clearTimeout(speakTimer.current);
+        setMood('idle');
+      }
+    });
+    return () => sub.remove();
+  }, [player]);
+
+  const say = async (reply: string, audio: string | null) => {
+    if (!alive.current) return;
+    history.current = [...history.current, { role: 'assistant', content: reply }];
+    setLine(reply);
+    setHeard('');
     setMood('speaking');
-    setTimeout(() => setMood('idle'), 1200);
-  };
-  const close = () => {
-    pop.value = withTiming(0, { duration: 140 });
-    setTimeout(onClose, 140);
+    if (speakTimer.current) clearTimeout(speakTimer.current);
+    speakTimer.current = setTimeout(() => setMood('idle'), Math.max(2400, reply.length * (audio ? 120 : 55)));
+    if (!audio) return;
+    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false, interruptionMode: 'duckOthers' });
+    if (!alive.current) return;
+    player.replace({ uri: `data:audio/mpeg;base64,${audio}` });
+    player.play();
   };
 
-  const send = async () => {
-    const said = draft.trim();
-    if (!said || mood === 'thinking') return;
-    const next: Msg[] = [...msgs, { role: 'user', content: said }];
-    setMsgs(next);
-    setDraft('');
-    setFailed(false);
+  const ask = async (body: Record<string, unknown>) => {
     setMood('thinking');
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
-    const { data, error } = await supabase.functions.invoke('family-talk', { body: { senior_id: seniorId, messages: next, today } });
+    setFailed(false);
+    const { data, error } = await supabase.functions.invoke('family-talk', { body: { senior_id: seniorId, today, lang, ...body } });
+    if (!alive.current) return;
     if (error || !data?.reply) {
       setMood('idle');
       setFailed(true);
       return;
     }
-    setMsgs((m) => [...m, { role: 'assistant', content: data.reply as string }]);
-    setMood('speaking');
-    setTimeout(() => setMood('idle'), 1500);
-    setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
+    say(data.reply as string, (data.audio as string | null) ?? null);
   };
+
+  const onShow = () => {
+    alive.current = true;
+    history.current = [];
+    setLine('');
+    setHeard('');
+    pop.value = 0;
+    pop.value = withSpring(1, { damping: 12, stiffness: 190 });
+    ask({ start: true });
+  };
+
+  const stopAll = () => {
+    alive.current = false;
+    if (pause.current) clearTimeout(pause.current);
+    if (speakTimer.current) clearTimeout(speakTimer.current);
+    if (listening.current) ExpoSpeechRecognitionModule.abort();
+    listening.current = false;
+    player.pause();
+  };
+  const close = () => {
+    stopAll();
+    pop.value = withTiming(0, { duration: 140 });
+    setTimeout(onClose, 140);
+  };
+
+  // ── Their turn, by voice ──
+  const finish = () => {
+    if (!listening.current) return;
+    listening.current = false;
+    if (pause.current) clearTimeout(pause.current);
+    ExpoSpeechRecognitionModule.stop();
+  };
+  const waitForPause = (ms: number) => {
+    if (pause.current) clearTimeout(pause.current);
+    pause.current = setTimeout(finish, ms);
+  };
+  const listen = async () => {
+    if (mood === 'listening') return finish();
+    if (mood !== 'idle') return;
+    const { granted } = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
+    if (!granted) return setLine(text.noMic);
+    player.pause();
+    listening.current = true;
+    earlier.current = '';
+    heardRef.current = '';
+    setHeard('');
+    setFailed(false);
+    setMood('listening');
+    ExpoSpeechRecognitionModule.start({
+      lang: dateLocale,
+      interimResults: true,
+      continuous: true,
+      addsPunctuation: true,
+      requiresOnDeviceRecognition: ExpoSpeechRecognitionModule.supportsOnDeviceRecognition(),
+      iosTaskHint: 'dictation',
+      iosCategory: { category: 'playAndRecord', categoryOptions: ['defaultToSpeaker', 'allowBluetooth'], mode: 'default' },
+    });
+    waitForPause(FIRST_WORDS_MS);
+  };
+
+  useSpeechRecognitionEvent('result', (e) => {
+    if (!listening.current) return;
+    const part = (e.results[0]?.transcript ?? '').trim();
+    if (!part && heardRef.current) return;
+    if (e.isFinal && earlier.current.endsWith(part)) return;
+    const said = [earlier.current, part].filter(Boolean).join(' ');
+    heardRef.current = said;
+    setHeard(said);
+    if (e.isFinal) earlier.current = said;
+    waitForPause(said ? PAUSE_MS : FIRST_WORDS_MS);
+  });
+  useSpeechRecognitionEvent('end', () => {
+    if (!alive.current || mood !== 'listening') return;
+    listening.current = false;
+    const said = heardRef.current.trim();
+    if (!said) {
+      setMood('idle');
+      return;
+    }
+    history.current = [...history.current, { role: 'user', content: said }];
+    ask({ messages: history.current });
+  });
+  useSpeechRecognitionEvent('error', (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    listening.current = false;
+    setMood('idle');
+    if (e.error === 'not-allowed') setLine(text.noMic);
+  });
+
+  const cta = mood === 'listening' ? text.done : mood === 'idle' ? text.talk : null;
 
   return (
     <Modal visible={open} transparent animationType="none" onShow={onShow} onRequestClose={close} statusBarTranslucent>
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close} />
-      <Animated.View style={[styles.card, { top, width: cardW, transformOrigin: 'top right' }, card]} accessibilityViewIsModal>
-        <View style={styles.head}>
-          <LiveBot size={44} mood={mood} look="left" />
-          <Text style={styles.name}>Hilo</Text>
-          <PressScale onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close} hitSlop={10} style={styles.x}>
-            <Text style={styles.xText}>✕</Text>
+      <Animated.View style={[styles.bubble, { top: insets.top + 62, transformOrigin: 'top right' }, bubble]} accessibilityViewIsModal>
+        <PressScale onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close} hitSlop={10} style={styles.x}>
+          <Text style={styles.xText}>✕</Text>
+        </PressScale>
+        {/* Hilo itself: tap it to talk, like the daily talk */}
+        <Pressable onPress={listen} accessibilityRole="button" accessibilityLabel={cta ?? text.hint}>
+          <LiveBot size={104} mood={mood} />
+        </Pressable>
+        <Text style={[styles.line, mood === 'listening' && styles.heard]} numberOfLines={4} accessibilityLiveRegion="polite">
+          {failed ? text.failed : mood === 'listening' ? heard || text.listening : line}
+        </Text>
+        {cta ? (
+          <PressScale onPress={listen} accessibilityRole="button" style={[styles.talk, mood === 'listening' && styles.talkOn]}>
+            <Text style={[styles.talkText, mood === 'listening' && styles.talkTextOn]}>{cta}</Text>
           </PressScale>
-        </View>
-
-        <ScrollView ref={scroll} style={styles.flex} contentContainerStyle={styles.msgs} keyboardShouldPersistTaps="handled" onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}>
-          {msgs.map((m, i) => (
-            <Animated.View key={i} entering={FadeIn.duration(220)} style={[styles.bubble, m.role === 'user' ? styles.mine : styles.hilo]}>
-              <Text style={[styles.msg, m.role === 'user' && styles.mineText]}>{m.content}</Text>
-            </Animated.View>
-          ))}
-          {mood === 'thinking' ? (
-            <View style={[styles.bubble, styles.hilo]}>
-              <Text style={styles.msg}>…</Text>
-            </View>
-          ) : null}
-          {failed ? <Text style={styles.failed}>{text.failed}</Text> : null}
-        </ScrollView>
-
-        <View style={styles.inputRow}>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder={text.placeholder}
-            placeholderTextColor={colors.muted}
-            style={styles.input}
-            multiline
-            maxLength={1500}
-            accessibilityLabel={text.placeholder}
-          />
-          <PressScale onPress={send} accessibilityRole="button" accessibilityLabel={text.send} style={[styles.send, !draft.trim() && styles.sendOff]}>
-            <Text style={styles.sendText}>↑</Text>
-          </PressScale>
-        </View>
+        ) : (
+          <View style={styles.talkSpace} />
+        )}
       </Animated.View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
-  card: {
+  bubble: {
     position: 'absolute',
     right: 16,
-    borderRadius: 30,
-    padding: 14,
+    width: 230,
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 18,
+    paddingBottom: 16,
+    paddingHorizontal: 16,
+    borderRadius: 32,
     backgroundColor: colors.paper,
     shadowColor: '#000',
     shadowOpacity: 0.14,
@@ -132,20 +214,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 12,
   },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingBottom: 8 },
-  name: { flex: 1, fontSize: 20, fontWeight: fontWeight.heavy, letterSpacing: -0.4, color: colors.ink },
-  x: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
-  xText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
-  msgs: { gap: 8, paddingVertical: 6 },
-  bubble: { maxWidth: '86%', paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20 },
-  hilo: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderBottomLeftRadius: 6 },
-  mine: { alignSelf: 'flex-end', backgroundColor: colors.ink, borderBottomRightRadius: 6 },
-  msg: { fontSize: 16, lineHeight: 22, color: colors.ink },
-  mineText: { color: colors.onAccent },
-  failed: { fontSize: 14, color: colors.error, paddingHorizontal: 4 },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingTop: 8 },
-  input: { flex: 1, minHeight: 46, maxHeight: 110, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, borderRadius: 23, fontSize: 16, color: colors.ink, backgroundColor: colors.surface },
-  send: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
-  sendOff: { opacity: 0.3 },
-  sendText: { fontSize: 22, fontWeight: fontWeight.heavy, color: colors.onAccent },
+  x: { position: 'absolute', top: 10, right: 10, width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface, zIndex: 1 },
+  xText: { fontSize: 13, fontWeight: fontWeight.bold, color: colors.ink },
+  line: { minHeight: 44, fontSize: 15, lineHeight: 20, textAlign: 'center', color: colors.muted },
+  heard: { color: colors.ink },
+  talk: { height: 46, minWidth: 140, paddingHorizontal: 22, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  talkOn: { backgroundColor: colors.surface },
+  talkText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
+  talkTextOn: { color: colors.ink },
+  talkSpace: { height: 46 },
 });

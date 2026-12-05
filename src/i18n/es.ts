@@ -79,9 +79,10 @@ export const es = {
   hiloChat: {
     button: 'Hilo',
     hint: 'Habla con Hilo',
-    hello: (name: string) => `¡Hola, ${name}! ¿Qué tal estáis hoy?`,
-    placeholder: 'Escribe a Hilo',
-    send: 'Enviar',
+    talk: 'Hablar',
+    done: 'He terminado',
+    listening: 'Te escucho…',
+    noMic: 'Para hablar con Hilo, deja usar el micrófono en Ajustes.',
     failed: 'No ha llegado. Vuelve a probar.',
   },
 

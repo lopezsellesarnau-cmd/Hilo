@@ -377,7 +377,6 @@ export default function TodayScreen() {
           open={chatOpen}
           onClose={() => setChatOpen(false)}
           seniorId={senior.id}
-          me={me?.name ?? ''}
           today={[
             talks.length ? `${senior.display_name} talked with Hilo today.` : `${senior.display_name} hasn't talked with Hilo yet today.`,
             note ? `Hilo's note from the talk: ${note}` : '',

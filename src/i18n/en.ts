@@ -75,9 +75,10 @@ export const en: Strings = {
   hiloChat: {
     button: 'Hilo',
     hint: 'Talk to Hilo',
-    hello: (name: string) => `Hi ${name}! How are you all doing today?`,
-    placeholder: 'Write to Hilo',
-    send: 'Send',
+    talk: 'Talk',
+    done: "I'm done",
+    listening: "I'm listening…",
+    noMic: 'To talk with Hilo, allow the microphone in Settings.',
     failed: "It didn't go through. Try again.",
   },
 
