@@ -77,9 +77,9 @@ export const nl: Strings = {
   },
 
   print: {
-    cartLabel: (title: string) => `Album "${title}", inclusief verzending`,
     payFailed: 'De betaling is niet gelukt. Er is niets afgeschreven. Probeer het opnieuw.',
-    noApplePay: 'Om het album te betalen heb je Apple Pay nodig op deze iPhone (Wallet).',
+    pay: (price: string) => `Betalen · ${price}`,
+    noPay: 'Betalen kan vanaf de volgende versie van de app.',
     pickCover: 'Kies de omslagfoto',
     changeCover: 'Andere foto',
     coverFailed: 'De foto kon niet worden geüpload. Probeer het opnieuw.',

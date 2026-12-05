@@ -73,9 +73,9 @@ export const en: Strings = {
   },
 
   print: {
-    cartLabel: (title: string) => `Album "${title}", shipping included`,
     payFailed: "The payment didn't go through. You haven't been charged. Try again.",
-    noApplePay: 'To pay for the album you need Apple Pay on this iPhone (Wallet).',
+    pay: (price: string) => `Pay · ${price}`,
+    noPay: 'Payment comes with the next version of the app.',
     pickCover: 'Choose the cover photo',
     changeCover: 'Change the photo',
     coverFailed: "We couldn't upload the photo. Try again.",

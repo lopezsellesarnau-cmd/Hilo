@@ -1,6 +1,6 @@
 // Hilo: the printed album's payment (plan: vault Senior-App/18-una-app-plan, step 5). Called by the app right after
 // ordering (print_orders, 'requested'), by a member of that family. The price is set here, never by the app. Makes a
-// Stripe PaymentIntent for Apple Pay and returns its client secret; stripe-webhook marks the order paid.
+// Stripe PaymentIntent for the payment sheet (Apple Pay, card, iDEAL) and returns its client secret; stripe-webhook marks the order paid.
 // Secrets: STRIPE_SECRET_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
@@ -39,7 +39,8 @@ Deno.serve(async (req) => {
     {
       amount: PRICE_CENTS,
       currency: 'eur',
-      payment_method_types: ['card'],
+      // Apple Pay, cards and iDEAL: whatever is on in Stripe's payment methods
+      automatic_payment_methods: { enabled: true },
       description: `Hilo album: ${order.title}`,
       metadata: { order_id: order.id, family_id: order.family_id },
     },

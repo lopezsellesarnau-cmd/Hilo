@@ -4,7 +4,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { ApplePayButton } from '@/components/apple-pay-button';
 import { BigButton } from '@/components/big-button';
 import { DotBot } from '@/components/dot-bot';
 import { OnboardingStep } from '@/components/onboarding-step';
@@ -14,7 +13,7 @@ import { toast } from '@/components/toast';
 import { t } from '@/i18n';
 import { currentBook, loadAlbumBook, setBookCover } from '@/lib/album-book';
 import { goBack } from '@/lib/nav';
-import { canApplePay, payForPrint } from '@/lib/pay';
+import { canPay, payForPrint } from '@/lib/pay';
 import { loadAlbum, type AlbumPhoto } from '@/lib/photos';
 import { dropUnpaid, emptyAddress, orderBookPrint, PRINT_PRICE, type Address, type PrintDraft } from '@/lib/print';
 import { colors, fontWeight } from '@/theme';
@@ -60,7 +59,7 @@ export default function PrintFlow() {
   const [pageW, setPageW] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [applePay, setApplePay] = useState(false);
+  const [payable, setPayable] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -80,8 +79,8 @@ export default function PrintFlow() {
   }, [bookParam]);
 
   useEffect(() => {
-    canApplePay()
-      .then(setApplePay)
+    canPay()
+      .then(setPayable)
       .catch(() => {});
   }, []);
 
@@ -108,8 +107,8 @@ export default function PrintFlow() {
       setSaving(false);
       return setError(e instanceof Error && e.message === 'cover' ? text.coverFailed : t.common.saveFailed);
     }
-    // Apple's sheet; closed or failed, the unpaid order goes away again
-    const paid = await payForPrint(orderId, text.cartLabel(draft.title)).catch(() => 'failed' as const);
+    // Stripe's sheet (Apple Pay, card, iDEAL); closed or failed, the unpaid order goes away again
+    const paid = await payForPrint(orderId, draft.address.name).catch(() => 'failed' as const);
     if (paid !== 'paid') {
       await dropUnpaid(orderId).catch(() => {});
       setSaving(false);
@@ -221,7 +220,7 @@ export default function PrintFlow() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
       ),
-      footer: applePay ? <ApplePayButton onPress={order} disabled={saving} /> : <Text style={styles.error}>{text.noApplePay}</Text>,
+      footer: payable ? <BigButton scale="family" label={saving ? t.common.saving : text.pay(PRINT_PRICE)} onPress={order} /> : <Text style={styles.error}>{text.noPay}</Text>,
     },
   };
 

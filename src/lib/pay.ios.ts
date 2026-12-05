@@ -17,28 +17,36 @@ let ready: Promise<void> | null = null;
 const init = (s: StripeSdk) =>
   (ready ??= s.initStripe({ publishableKey: process.env.EXPO_PUBLIC_STRIPE_KEY!, merchantIdentifier: 'merchant.com.arnolop.hilo' }));
 
-export async function canApplePay(): Promise<boolean> {
-  const s = sdk();
-  if (!s) return false;
-  await init(s);
-  return s.isPlatformPaySupported();
+/** The payment sheet works whenever Stripe is in the build (cards always; Apple Pay if the iPhone has it) */
+export async function canPay(): Promise<boolean> {
+  return stripeInBuild;
 }
 
-/** 'paid', 'cancelled' (sheet closed) or 'failed' */
-export async function payForPrint(orderId: string, label: string): Promise<'paid' | 'cancelled' | 'failed'> {
+/**
+ * Stripe's payment sheet in Hilo's style: Apple Pay first, then a card typed by hand, or iDEAL.
+ * 'paid', 'cancelled' (sheet closed) or 'failed'
+ */
+export async function payForPrint(orderId: string, name: string): Promise<'paid' | 'cancelled' | 'failed'> {
   const s = sdk();
   if (!s) return 'failed';
   await init(s);
   const { data, error } = await supabase.functions.invoke('create-print-payment', { body: { order_id: orderId } });
   if (error || !data?.client_secret) return 'failed';
-  const amount = (data.amount / 100).toFixed(2);
-  const res = await s.confirmPlatformPayPayment(data.client_secret, {
-    applePay: {
-      cartItems: [{ label, amount, paymentType: s.PlatformPay.PaymentType.Immediate }],
-      merchantCountryCode: 'NL',
-      currencyCode: 'EUR',
+  const { error: initError } = await s.initPaymentSheet({
+    merchantDisplayName: 'Hilo',
+    paymentIntentClientSecret: data.client_secret,
+    applePay: { merchantCountryCode: 'NL' },
+    returnURL: 'hilo://stripe-redirect',
+    defaultBillingDetails: { name },
+    appearance: {
+      font: { scale: 1.05 },
+      shapes: { borderRadius: 18, borderWidth: 0 },
+      colors: { primary: '#111111', background: '#FFFFFF', componentBackground: '#F2F1EE', componentText: '#111111', primaryText: '#111111', secondaryText: '#8A8A8A', placeholderText: '#A8A8A8', icon: '#111111' },
+      primaryButton: { shapes: { borderRadius: 32, height: 60 }, colors: { background: '#111111', text: '#FFFFFF' } },
     },
   });
+  if (initError) return 'failed';
+  const res = await s.presentPaymentSheet();
   if (!res.error) return 'paid';
   return res.error.code === 'Canceled' ? 'cancelled' : 'failed';
 }

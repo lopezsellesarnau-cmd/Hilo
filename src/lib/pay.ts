@@ -1,9 +1,9 @@
-/** Apple Pay only on the iPhone (see pay.ios.ts); elsewhere the album can't be paid yet */
-export async function canApplePay(): Promise<boolean> {
+/** Paying only on the iPhone (see pay.ios.ts); elsewhere the album can't be paid yet */
+export async function canPay(): Promise<boolean> {
   return false;
 }
 
-export async function payForPrint(_orderId: string, _label: string): Promise<'paid' | 'cancelled' | 'failed'> {
+export async function payForPrint(_orderId: string, _name: string): Promise<'paid' | 'cancelled' | 'failed'> {
   return 'failed';
 }
 
