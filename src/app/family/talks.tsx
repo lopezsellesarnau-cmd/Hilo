@@ -5,7 +5,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HEX_TONES, HexDays, HexLegend } from '@/components/hex-days';
 import { LiveBot } from '@/components/live-bot';
-import { ListRow } from '@/components/list-row';
 import { PressScale } from '@/components/press-scale';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
@@ -148,6 +147,15 @@ export default function FamilyScreen() {
                 <Text style={styles.faceAt}>{c.at ?? '–'}</Text>
               </View>
             ))}
+            {/* + : someone new in the family (their invite code) */}
+            <PressScale onPress={() => router.push('/invite')} accessibilityRole="button" accessibilityLabel={t.settings.invite} style={styles.face}>
+              <View style={[styles.faceDot, styles.addDot]}>
+                <Text style={styles.addPlus}>+</Text>
+              </View>
+              <Text style={styles.faceName} numberOfLines={1}>
+                {text.add}
+              </Text>
+            </PressScale>
           </ScrollView>
 
           {/* What you did today, in one tap each (a visit counts like a call) */}
@@ -252,7 +260,6 @@ export default function FamilyScreen() {
             <Text style={styles.note}>{text.callsHint}</Text>
           </View>
 
-          <ListRow title={t.settings.invite} onPress={() => router.push('/invite')} />
         </ScrollView>
       </WideFrame>
     </SafeAreaView>
@@ -293,6 +300,8 @@ const styles = StyleSheet.create({
   face: { width: 64, alignItems: 'center', gap: 4 },
   faceDot: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   faceOn: { backgroundColor: colors.ink },
+  addDot: { backgroundColor: colors.background, borderWidth: 2, borderColor: colors.ink, borderStyle: 'dashed' },
+  addPlus: { fontSize: 28, lineHeight: 30, fontWeight: fontWeight.bold, color: colors.ink },
   faceInitial: { fontSize: 20, fontWeight: fontWeight.bold, color: '#b0b0ae' },
   faceName: { fontSize: 14, fontWeight: fontWeight.semibold, color: colors.ink },
   faceAt: { marginTop: -2, fontSize: 13, color: colors.muted, fontVariant: ['tabular-nums'] },

@@ -11,6 +11,7 @@ import { t } from '@/i18n';
 import { seniorId as seniorIdNow } from '@/lib/grandparents';
 import { goBack } from '@/lib/nav';
 import { groupMeds, groupName, USUAL_TIMES } from '@/lib/pill-groups';
+import { nextFamilyRoute } from '@/lib/onboarding';
 import { supabase } from '@/lib/supabase';
 import { showTime } from '@/lib/time';
 import { colors, family, fontWeight } from '@/theme';
@@ -142,9 +143,13 @@ export default function PillsStep() {
     setWheels(false);
   };
 
-  const next = () => {
+  // The last step: their code waits on Hoy ("Bring them into Hilo"), new family members from the + in Charlas
+  const next = async () => {
     if (from) return goBack('/family/today');
-    router.push({ pathname: '/onboarding/pair', params: { seniorId, seniorName } });
+    const { data } = await supabase.auth.getUser();
+    const after = data.user ? await nextFamilyRoute(data.user.id).catch(() => null) : null;
+    router.dismissAll();
+    router.replace(after ?? '/family/today');
   };
 
   const usual = USUAL_TIMES.filter((x) => !groups.some((g) => g.time === x));

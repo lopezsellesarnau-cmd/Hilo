@@ -547,6 +547,7 @@ export const nl: Strings = {
   },
 
   talks: {
+    add: 'Toevoegen',
     // Familiedashboard (1 dec 2026)
     dashHead: (n: number, name: string) =>
       n === 0 ? `Nog niemand heeft vandaag met ${name} gepraat.` : n === 1 ? `Eén van jullie heeft vandaag met ${name} gepraat.` : `${n} van jullie hebben vandaag met ${name} gepraat.`,

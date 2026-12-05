@@ -550,6 +550,7 @@ export const es = {
   },
 
   talks: {
+    add: 'Añadir',
     // Panel de la familia (1 dic 2026)
     dashHead: (n: number, name: string) =>
       n === 0 ? `Nadie ha hablado hoy con ${name}.` : n === 1 ? `Uno de vosotros ha hablado hoy con ${name}.` : `${n} de vosotros habéis hablado hoy con ${name}.`,

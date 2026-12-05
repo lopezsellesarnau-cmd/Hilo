@@ -543,6 +543,7 @@ export const en: Strings = {
   },
 
   talks: {
+    add: 'Add',
     // Family dashboard (1 Dec 2026)
     dashHead: (n: number, name: string) =>
       n === 0 ? `Nobody has talked with ${name} yet today.` : n === 1 ? `One of you talked with ${name} today.` : `${n} of you talked with ${name} today.`,
