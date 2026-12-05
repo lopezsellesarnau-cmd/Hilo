@@ -12,7 +12,7 @@ import { t } from '@/i18n';
 import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '@/lib/legal';
 import { useHiloShape } from '@/lib/hilo-shape';
 import { forgetFamilyPush } from '@/lib/push';
-import { selectedSenior } from '@/lib/grandparents';
+import { MAX_GRANDPARENTS, selectedSenior, useGrandparents } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { forgetVault } from '@/lib/vault';
 import { colors, family, fontWeight, spacing } from '@/theme';
@@ -70,6 +70,7 @@ export default function SettingsScreen() {
   // would undo the pairing (it's an account with no email), and their settings are the family's to change.
   const me = useMe();
   const grandparent = isGrandparent(me);
+  const grandparents = useGrandparents();
   const [members, setMembers] = useState(0);
   const [relinking, setRelinking] = useState(false);
   const [relinkError, setRelinkError] = useState<string | null>(null);
@@ -196,6 +197,10 @@ export default function SettingsScreen() {
               <View style={styles.section}>
                 <Text style={styles.label}>{text.familyLabel}</Text>
                 <ListRow title={text.invite} detail={text.membersValue(members)} onPress={() => router.push('/invite')} />
+                {/* a family side has up to two grandparents (more sides: another family) */}
+                {grandparents.list.length > 0 && grandparents.list.length < MAX_GRANDPARENTS ? (
+                  <ListRow title={text.addGrandparent} onPress={() => router.push({ pathname: '/onboarding/senior', params: { add: '1' } })} />
+                ) : null}
               </View>
 
               <View style={styles.section}>

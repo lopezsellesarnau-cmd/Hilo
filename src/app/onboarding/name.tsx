@@ -15,7 +15,7 @@ export default function NameStep() {
     if (!ready) return;
     // They came from an invite QR: joining their family, not starting a new one
     if (getPendingInvite()) return join();
-    router.push({ pathname: '/onboarding/senior', params: { memberName: name.trim() } });
+    router.push({ pathname: '/onboarding/family', params: { memberName: name.trim() } });
   };
 
   // Someone else in the family already set Hilo up and sent them a code

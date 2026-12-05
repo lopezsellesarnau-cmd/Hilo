@@ -7,6 +7,7 @@ import { BigButton } from '@/components/big-button';
 import { OnboardingStep } from '@/components/onboarding-step';
 import { t } from '@/i18n';
 import { pairingLink } from '@/lib/pairing';
+import { nextFamilyRoute } from '@/lib/onboarding';
 import { supabase } from '@/lib/supabase';
 import { colors, family, fontWeight } from '@/theme';
 
@@ -29,15 +30,18 @@ export default function PairStep() {
 
   useEffect(newCode, [newCode]);
 
-  const done = () => {
-    // The onboarding is finished (or this came from Hoy): clear it so "Atrás" cannot go back into it
+  const done = async () => {
+    // The other grandparent still to set up (talk, pills, phone)? Then theirs; otherwise the family app.
+    // Cleared first either way, so "Atrás" cannot go back into this one's steps.
+    const { data } = await supabase.auth.getUser();
+    const next = data.user ? await nextFamilyRoute(data.user.id).catch(() => null) : null;
     router.dismissAll();
-    router.replace('/family/today');
+    router.replace(next ?? '/family/today');
   };
 
   return (
     <OnboardingStep
-      step={7}
+      step={8}
       question={t.pair.question(seniorName)}
       hint={t.pair.hint}
       footer={

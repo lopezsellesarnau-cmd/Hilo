@@ -13,7 +13,7 @@ import { colors, family, fontWeight, spacing } from '@/theme';
 import { goBack } from '@/lib/nav';
 
 import { Pressable } from '@/components/pressable';
-const TOTAL_STEPS = 7;
+const TOTAL_STEPS = 8;
 
 type Props = {
   /** 1 to 7, shown as progress bars. Left out when the screen is opened from Ajustes to edit */

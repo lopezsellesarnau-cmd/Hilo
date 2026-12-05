@@ -119,7 +119,7 @@ export default function PlaceStep() {
 
   return (
     <OnboardingStep
-      step={editing ? undefined : 5}
+      step={editing ? undefined : 6}
       mood={saving || placeState === 'searching' ? 'thinking' : 'idle'}
       question={t.placeStep.question(seniorName)}
       hint={t.placeStep.hint}

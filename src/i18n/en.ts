@@ -72,11 +72,24 @@ export const en: Strings = {
     placeholder: 'Laura',
   },
 
+  familyStep: {
+    question: "What's your family called?",
+    hint: 'The way you say it at home: "The Lopezes", "The Smith family"… That\'s how you\'ll see it in Hilo.',
+    label: 'Family name',
+    placeholder: 'The Lopezes',
+  },
+
   senior: {
-    question: 'Who is Hilo for?',
-    hint: 'Write their name the way you say it at home. Hilo will call them that every day.',
+    question: 'Who are the grandparents?',
+    hint: 'Write their names the way you say them at home. You can add one or both.',
+    addQuestion: 'Who else is in the family?',
+    addHint: 'The other grandparent. Write their name the way you say it at home.',
     label: 'Their name',
     placeholder: 'Carmen',
+    secondLabel: 'Their name',
+    secondPlaceholder: 'Manolo',
+    addAnother: '+ Add the other grandparent',
+    removeSecond: 'Remove',
     familyName: (name: string) => `${name}'s family`,
   },
 
@@ -780,6 +793,7 @@ export const en: Strings = {
     memoryValue: (has: boolean) => (has ? 'See and correct' : 'Nothing yet'),
     familyLabel: 'YOUR FAMILY',
     invite: 'Invite the family',
+    addGrandparent: 'Add the other grandparent',
     membersValue: (n: number) => (n > 1 ? `${n} on Hilo` : 'Just you'),
   },
 

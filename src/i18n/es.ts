@@ -76,11 +76,24 @@ export const es = {
     placeholder: 'Laura',
   },
 
+  familyStep: {
+    question: '¿Cómo se llama tu familia?',
+    hint: 'Como la llamáis en casa: «Los López», «Familia Sellés»… Así la verás en Hilo.',
+    label: 'Nombre de la familia',
+    placeholder: 'Los López',
+  },
+
   senior: {
-    question: '¿Para quién es Hilo?',
-    hint: 'Escribe su nombre como lo decís en casa. Hilo le hablará así cada día.',
+    question: '¿Quiénes son los abuelos?',
+    hint: 'Escribe sus nombres como los decís en casa. Puedes poner a uno o a los dos.',
+    addQuestion: '¿Quién más es de la familia?',
+    addHint: 'El otro abuelo o abuela. Escribe su nombre como lo decís en casa.',
     label: 'Su nombre',
     placeholder: 'Carmen',
+    secondLabel: 'Su nombre',
+    secondPlaceholder: 'Manolo',
+    addAnother: '+ Añadir al otro abuelo',
+    removeSecond: 'Quitar',
     familyName: (name: string) => `Familia de ${name}`,
   },
 
@@ -789,6 +802,7 @@ export const es = {
     memoryValue: (has: boolean): string => (has ? 'Ver y corregir' : 'Aún nada'),
     familyLabel: 'TU FAMILIA',
     invite: 'Invitar a la familia',
+    addGrandparent: 'Añadir al otro abuelo',
     membersValue: (n: number): string => (n > 1 ? `${n} en Hilo` : 'Solo tú'),
   },
 

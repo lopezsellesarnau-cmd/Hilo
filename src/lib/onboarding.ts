@@ -22,17 +22,18 @@ export async function nextFamilyRoute(userId: string): Promise<Href> {
   const me = found.data;
   if (!me) return '/family/today';
 
-  const { data: senior, error } = await supabase
+  // Every grandparent goes through talk, place, pills and phone in turn: the first one not done yet
+  const { data: seniors, error } = await supabase
     .from('people')
     .select('id, display_name, talk_time')
     .eq('family_id', me.family_id)
     .eq('role', 'senior')
-    .limit(1)
-    .maybeSingle();
+    .order('created_at');
   if (error) return '/family/today';
-  if (!senior) return { pathname: '/onboarding/senior', params: { memberName: me.display_name } };
-  if (!senior.talk_time) {
-    return { pathname: '/onboarding/talk', params: { seniorId: senior.id, seniorName: senior.display_name } };
+  if (!seniors?.length) return { pathname: '/onboarding/senior', params: { memberName: me.display_name } };
+  const todo = seniors.find((s) => !s.talk_time);
+  if (todo) {
+    return { pathname: '/onboarding/talk', params: { seniorId: todo.id, seniorName: todo.display_name } };
   }
 
   return '/family/today';

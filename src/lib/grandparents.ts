@@ -16,6 +16,9 @@ import { supabase } from '@/lib/supabase';
 
 const KEY = 'hilo:grandparent';
 
+/** One family side: up to two grandparents. More sides are more families (the Family plan). */
+export const MAX_GRANDPARENTS = 2;
+
 export type Grandparent = { id: string; familyId: string; name: string; userId: string | null; shape: string | null };
 
 let chosen: string | null = null;

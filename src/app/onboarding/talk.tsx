@@ -83,7 +83,7 @@ export default function TalkStep() {
 
   return (
     <OnboardingStep
-      step={editing ? undefined : 4}
+      step={editing ? undefined : 5}
       mood={saving ? 'thinking' : 'idle'}
       question={t.talkStep.question(seniorName)}
       hint={t.talkStep.hint}

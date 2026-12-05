@@ -76,11 +76,24 @@ export const nl: Strings = {
     placeholder: 'Laura',
   },
 
+  familyStep: {
+    question: 'Hoe heet je familie?',
+    hint: 'Zoals jullie hem thuis noemen: "De Jansens", "Familie de Vries"… Zo zie je hem in Hilo.',
+    label: 'Naam van de familie',
+    placeholder: 'De Jansens',
+  },
+
   senior: {
-    question: 'Voor wie is Hilo?',
-    hint: 'Schrijf de naam zoals jullie die thuis zeggen. Zo spreekt Hilo hem of haar elke dag aan.',
+    question: 'Wie zijn de grootouders?',
+    hint: 'Schrijf hun namen zoals jullie die thuis zeggen. Je kunt er een of twee toevoegen.',
+    addQuestion: 'Wie hoort er nog bij de familie?',
+    addHint: 'De andere opa of oma. Schrijf de naam zoals jullie die thuis zeggen.',
     label: 'Naam',
     placeholder: 'Carmen',
+    secondLabel: 'Naam',
+    secondPlaceholder: 'Jan',
+    addAnother: '+ De andere opa of oma toevoegen',
+    removeSecond: 'Weghalen',
     familyName: (name: string) => `Familie van ${name}`,
   },
 
@@ -784,6 +797,7 @@ export const nl: Strings = {
     memoryValue: (has: boolean) => (has ? 'Bekijken en verbeteren' : 'Nog niets'),
     familyLabel: 'JE FAMILIE',
     invite: 'Familie uitnodigen',
+    addGrandparent: 'De andere opa of oma toevoegen',
     membersValue: (n: number) => (n > 1 ? `${n} op Hilo` : 'Alleen jij'),
   },
 

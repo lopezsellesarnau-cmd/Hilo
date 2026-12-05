@@ -1,133 +1,138 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
 import { OnboardingStep } from '@/components/onboarding-step';
 import { TextField } from '@/components/text-field';
 import { t } from '@/i18n';
-import { TERMS_VERSION } from '@/lib/legal';
+import { chooseGrandparent, MAX_GRANDPARENTS } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
-import { colors, family } from '@/theme';
+import { colors, family, fontWeight } from '@/theme';
 
 /**
- * Creates the family (or reuses it if the user came back with "Atrás")
- * and adds the senior. The senior has no user_id until they pair their phone.
+ * Adds the family's grandparents (the family was made on the step before, onboarding/family).
+ * Coming back with "Atrás", the ones already added are renamed instead of added twice.
+ * A grandparent has no user_id until they enter their code on their own phone.
+ * With add=1 (from Ajustes): one more grandparent in a family that already has one.
  */
-async function saveFamily(memberName: string, seniorName: string) {
+async function saveGrandparents(names: string[], adding: boolean) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) throw new Error('Not signed in');
-
   const { data: me, error: meError } = await supabase
     .from('people')
     .select('family_id')
     .eq('user_id', user.id)
     .eq('role', 'member')
     .limit(1)
-    .maybeSingle();
+    .single();
   if (meError) throw meError;
 
-  let familyId: string | undefined = me?.family_id;
-  if (!familyId) {
-    const { data, error } = await supabase.rpc('create_family', {
-      family_name: t.senior.familyName(seniorName),
-      member_name: memberName,
-    });
-    if (error) throw error;
-    familyId = data as string;
-
-    // The terms were accepted on the email step; keep a record of it
-    const { data: member, error: memberError } = await supabase
-      .from('people')
-      .select('id')
-      .eq('family_id', familyId)
-      .eq('user_id', user.id)
-      .single();
-    if (memberError) throw memberError;
-    const { error: termsError } = await supabase
-      .from('consents')
-      .insert({ family_id: familyId, person_id: member.id, kind: 'terms', version: TERMS_VERSION });
-    if (termsError) throw termsError;
-  }
-
-  const { data: senior, error: seniorError } = await supabase
+  const { data: existing, error: listError } = await supabase
     .from('people')
     .select('id')
-    .eq('family_id', familyId)
+    .eq('family_id', me.family_id)
     .eq('role', 'senior')
-    .limit(1)
-    .maybeSingle();
-  if (seniorError) throw seniorError;
+    .order('created_at');
+  if (listError) throw listError;
+  if (adding && (existing ?? []).length >= MAX_GRANDPARENTS) throw new Error('full');
 
-  if (senior) {
-    const { error } = await supabase.from('people').update({ display_name: seniorName }).eq('id', senior.id);
+  const ids: string[] = [];
+  for (const [i, name] of names.entries()) {
+    const old = adding ? undefined : existing?.[i];
+    if (old) {
+      const { error } = await supabase.from('people').update({ display_name: name }).eq('id', old.id);
+      if (error) throw error;
+      ids.push(old.id);
+      continue;
+    }
+    const { data: added, error } = await supabase
+      .from('people')
+      .insert({ family_id: me.family_id, role: 'senior', display_name: name })
+      .select('id')
+      .single();
     if (error) throw error;
-    return senior.id as string;
+    ids.push(added.id);
   }
-  const { data: added, error } = await supabase
-    .from('people')
-    .insert({ family_id: familyId, role: 'senior', display_name: seniorName })
-    .select('id')
-    .single();
-  if (error) throw error;
-  return added.id as string;
+  return ids;
 }
 
 export default function SeniorStep() {
-  const { memberName = '' } = useLocalSearchParams<{ memberName: string }>();
-  const [name, setName] = useState('');
+  const { add } = useLocalSearchParams<{ memberName?: string; add?: string }>();
+  const adding = add === '1';
+  const [names, setNames] = useState<string[]>(['']);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = name.trim().length > 0 && !saving;
+  const filled = names.map((n) => n.trim()).filter(Boolean);
+  const ready = filled.length > 0 && !saving;
+  const text = t.senior;
 
   const next = async () => {
     if (!ready) return;
     setSaving(true);
     setError(null);
-    let seniorId: string;
+    let ids: string[];
     try {
-      seniorId = await saveFamily(memberName, name.trim());
+      ids = await saveGrandparents(filled, adding);
     } catch (e) {
-      if (__DEV__) console.warn('saveFamily failed', e);
+      if (__DEV__) console.warn('saveGrandparents failed', e);
       setSaving(false);
-      const detail = __DEV__ ? `\n\n[dev] ${e instanceof Error ? e.message : JSON.stringify(e)}` : '';
-      setError(`${t.common.saveFailed}${detail}`);
+      setError(t.common.saveFailed);
       return;
     }
     setSaving(false);
-    router.push({ pathname: '/onboarding/talk', params: { seniorId, seniorName: name.trim() } });
+    // the screens show the first one now; the other's talk, pills and phone come after (lib/onboarding)
+    await chooseGrandparent(ids[0]);
+    router.push({ pathname: '/onboarding/talk', params: { seniorId: ids[0], seniorName: filled[0] } });
+  };
+
+  const set = (i: number, v: string) => {
+    setNames((all) => all.map((n, j) => (j === i ? v : n)));
+    setError(null);
   };
 
   return (
     <OnboardingStep
-      step={3}
+      step={adding ? undefined : 4}
       mood={saving ? 'thinking' : 'idle'}
-      question={t.senior.question}
-      hint={t.senior.hint}
+      question={adding ? text.addQuestion : text.question}
+      hint={adding ? text.addHint : text.hint}
       footer={<BigButton scale="family" label={saving ? t.common.saving : t.common.continue} onPress={ready ? next : undefined} />}>
-      <TextField
-        label={t.senior.label}
-        value={name}
-        onChangeText={(v) => {
-          setName(v);
-          setError(null);
-        }}
-        placeholder={t.senior.placeholder}
-        autoCapitalize="words"
-        autoCorrect={false}
-        maxLength={60}
-        returnKeyType="next"
-        onSubmitEditing={next}
-        autoFocus
-      />
+      {names.map((value, i) => (
+        <TextField
+          key={i}
+          label={i ? text.secondLabel : text.label}
+          value={value}
+          onChangeText={(v) => set(i, v)}
+          placeholder={i ? text.secondPlaceholder : text.placeholder}
+          autoCapitalize="words"
+          autoCorrect={false}
+          maxLength={60}
+          returnKeyType={i === names.length - 1 ? 'done' : 'next'}
+          onSubmitEditing={i === names.length - 1 ? next : undefined}
+          autoFocus={i === names.length - 1}
+        />
+      ))}
+      {adding ? null : names.length < MAX_GRANDPARENTS ? (
+        <Pressable onPress={() => setNames((all) => [...all, ''])} accessibilityRole="button" hitSlop={8} style={styles.link}>
+          <Text style={styles.linkText}>{text.addAnother}</Text>
+        </Pressable>
+      ) : (
+        <Pressable onPress={() => setNames((all) => all.slice(0, 1))} accessibilityRole="button" hitSlop={8} style={styles.link}>
+          <Text style={styles.linkMuted}>{text.removeSecond}</Text>
+        </Pressable>
+      )}
       {error ? <Text style={styles.error}>{error}</Text> : null}
     </OnboardingStep>
   );
 }
 
 const styles = StyleSheet.create({
+  link: { alignSelf: 'flex-start', paddingVertical: 4 },
+  linkText: { fontSize: family.fontSize.note, fontWeight: fontWeight.semibold, color: colors.ink },
+  linkMuted: { fontSize: family.fontSize.note, fontWeight: fontWeight.semibold, color: colors.muted },
   error: {
     fontSize: family.fontSize.note,
     lineHeight: 21,
