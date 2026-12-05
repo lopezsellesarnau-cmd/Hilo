@@ -9,7 +9,7 @@ import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
 import { isGrandparent, useMe } from '@/lib/me';
 import { loadAlbums, loadPhotos, type PhotoAlbum, type PhotoTile } from '@/lib/photos';
-import { supabase } from '@/lib/supabase';
+import { selectedSenior } from '@/lib/grandparents';
 import { colors, fontWeight, spacing } from '@/theme';
 
 const text = t.photos;
@@ -31,7 +31,7 @@ export default function PhotosScreen() {
   const load = useCallback(async () => {
     const [{ tiles: list, toChapter: left }, { data: senior }, chapters] = await Promise.all([
       loadPhotos(),
-      supabase.from('people').select('display_name').eq('role', 'senior').limit(1).maybeSingle(),
+      selectedSenior('display_name'),
       loadAlbums().catch(() => []),
     ]);
     setAlbums(chapters);

@@ -12,7 +12,7 @@ import { dateLocale, t } from '@/i18n';
 import { dayLabel, iCalled, iVisited, loadContacts, loadMonth, type ContactDay, type MemberCalls, type TodayContact } from '@/lib/calls';
 import { loadMessages, markMessagesRead, type FamilyMessage } from '@/lib/messages';
 import { playSound } from '@/lib/sounds';
-import { supabase } from '@/lib/supabase';
+import { selectedSenior } from '@/lib/grandparents';
 import { colors, family, fontWeight, spacing } from '@/theme';
 
 const text = t.talks;
@@ -47,12 +47,7 @@ export default function FamilyScreen() {
 
   const load = useCallback(
     () =>
-      supabase
-        .from('people')
-        .select('id, display_name, timezone')
-        .eq('role', 'senior')
-        .limit(1)
-        .maybeSingle()
+      selectedSenior('id, display_name, timezone')
         .then(async ({ data, error: e }) => {
           if (e) return setError(t.common.loadFailed);
           setError(null);

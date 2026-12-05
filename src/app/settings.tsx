@@ -12,6 +12,7 @@ import { t } from '@/i18n';
 import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '@/lib/legal';
 import { useHiloShape } from '@/lib/hilo-shape';
 import { forgetFamilyPush } from '@/lib/push';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { forgetVault } from '@/lib/vault';
 import { colors, family, fontWeight, spacing } from '@/theme';
@@ -75,12 +76,7 @@ export default function SettingsScreen() {
 
   // Again when coming back from editing the talk, the pills or the phone
   const load = useCallback(() => {
-    supabase
-      .from('people')
-      .select('id, display_name, talk_time, locale, city, memory, user_id, medications(count)')
-      .eq('role', 'senior')
-      .limit(1)
-      .maybeSingle()
+    selectedSenior('id, display_name, talk_time, locale, city, memory, user_id, medications(count)')
       .then(({ data }) => setSenior(data as Senior | null));
     supabase
       .from('people')

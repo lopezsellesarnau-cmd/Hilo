@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { missing } from '@/lib/found';
 import { signedUrls } from '@/lib/signed';
+import { selectedSenior, seniorId } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 
 export type Chapter = {
@@ -98,7 +99,7 @@ export async function setChapterPart(id: string, part: Part) {
 
 /** The family's view of the book: every chapter of their senior, drafts included (RLS), newest first */
 export async function loadFamilyBook(): Promise<{ name: string; chapters: Draft[] } | { error: string }> {
-  const { data: senior } = await supabase.from('people').select('id, display_name').eq('role', 'senior').limit(1).maybeSingle();
+  const { data: senior } = await selectedSenior('id, display_name');
   if (!senior) return { error: t.common.loadFailed };
 
   const { data, error } = await supabase
@@ -195,9 +196,11 @@ const yearSpan = (stories: Draft[]) => {
 export async function loadFamilyBooks(): Promise<{ name: string; books: LifeBook[]; stories: Draft[] } | { error: string }> {
   const book = await loadFamilyBook();
   if ('error' in book) return book;
+  // only the grandparent shown: with two in the family, each has their own books
+  const who = (await seniorId()) ?? '';
   const [{ data: books, error: e1 }, { data: chapters, error: e2 }] = await Promise.all([
-    supabase.from('books').select('id, number, title').order('number'),
-    supabase.from('book_chapters').select('id, book_id, number, title').order('number'),
+    supabase.from('books').select('id, number, title').eq('person_id', who).order('number'),
+    supabase.from('book_chapters').select('id, book_id, number, title').eq('person_id', who).order('number'),
   ]);
   if (e1 || e2) return { error: t.common.loadFailed };
 

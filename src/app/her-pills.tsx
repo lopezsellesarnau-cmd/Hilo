@@ -9,6 +9,7 @@ import { PressScale } from '@/components/press-scale';
 import { toast } from '@/components/toast';
 import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { localNow, showTime, type Dose } from '@/lib/time';
 import { colors, fontWeight } from '@/theme';
@@ -34,7 +35,7 @@ export default function HerPillsScreen() {
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
-    const { data: s } = await supabase.from('people').select('id, family_id, timezone, display_name').eq('role', 'senior').limit(1).maybeSingle();
+    const { data: s } = await selectedSenior('id, family_id, timezone, display_name');
     if (!s) return;
     setSenior(s as Senior);
     setNow(localNow(s.timezone).time);

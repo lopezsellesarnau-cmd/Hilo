@@ -9,6 +9,7 @@ import { toast } from '@/components/toast';
 import { WheelPicker } from '@/components/wheel-picker';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { addVisit, deleteVisit, loadVisits, visitWhen, zonedIso, type Visit } from '@/lib/visits';
 import { colors, fontWeight } from '@/theme';
@@ -49,7 +50,7 @@ export default function VisitsScreen() {
   const [sure, setSure] = useState<string | null>(null); // a visit whose ✕ was tapped once
 
   const load = useCallback(async () => {
-    const { data: s } = await supabase.from('people').select('id, family_id, timezone').eq('role', 'senior').limit(1).maybeSingle();
+    const { data: s } = await selectedSenior('id, family_id, timezone');
     if (!s) return;
     setSenior(s as Senior);
     setDay((d) => d || new Date().toLocaleDateString('en-CA', { timeZone: s.timezone }));

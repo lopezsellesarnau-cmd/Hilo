@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 import type { BotShape } from '@/components/live-bot';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -30,8 +31,9 @@ export function useHiloShape() {
 
 /** Loads it once signed in: hers on her phone, the senior's on the family's (RLS shows only their family) */
 export async function loadHiloShape() {
-  const { data } = await supabase.from('people').select('bot_shape').eq('role', 'senior').limit(1).maybeSingle();
-  if (data?.bot_shape) setHiloShape(data.bot_shape as BotShape);
+  const { data } = await selectedSenior('bot_shape');
+  // the hexagon (the app icon) until they choose: also when switching to a grandparent who hasn't
+  if (data) setHiloShape(((data as { bot_shape: string | null }).bot_shape ?? 'hexagon') as BotShape);
 }
 
 /** She chose it on her phone */

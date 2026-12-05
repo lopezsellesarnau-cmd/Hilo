@@ -11,6 +11,7 @@ import { TRAY } from '@/components/record-flow';
 import { t } from '@/i18n';
 import { iCalled } from '@/lib/calls';
 import { goBack } from '@/lib/nav';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { connectRoom, endCall, leaveRoom, otherLevel, setMuted, setSpeaker, startCall, type Room } from '@/lib/voice-room';
 import { colors, fontWeight } from '@/theme';
@@ -67,7 +68,7 @@ export default function CallScreen() {
     const channel = { current: null as ReturnType<typeof supabase.channel> | null };
 
     (async () => {
-      const { data: s } = await supabase.from('people').select('id, display_name').eq('role', 'senior').limit(1).maybeSingle();
+      const { data: s } = await selectedSenior('id, display_name');
       if (s) {
         setName(s.display_name);
         setSeniorId(s.id);

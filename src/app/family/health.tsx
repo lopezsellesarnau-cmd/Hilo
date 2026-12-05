@@ -13,6 +13,7 @@ import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { cachedDocs } from '@/lib/documents';
 import { isGrandparent, useMe } from '@/lib/me';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { showTime, type Dose } from '@/lib/time';
 import { loadVisitNotes, type VisitNotes } from '@/lib/visit-notes';
@@ -77,7 +78,7 @@ export default function HealthScreen() {
   const [open, setOpen] = useState<BlockId | null>(null);
 
   const load = useCallback(async () => {
-    const { data: s } = await supabase.from('people').select('id, family_id, timezone, display_name').eq('role', 'senior').limit(1).maybeSingle();
+    const { data: s } = await selectedSenior('id, family_id, timezone, display_name');
     if (!s) return;
     setSenior(s as Senior);
     setTz(s.timezone);

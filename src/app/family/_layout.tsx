@@ -13,6 +13,7 @@ import { familyHasAccess, myFamilyId } from '@/lib/purchases';
 import { registerSeniorPush } from '@/lib/push';
 import { askForReminders, registerPillActions, scheduleReminders } from '@/lib/reminders';
 import { loadSeniorDay } from '@/lib/senior-day';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
 
@@ -21,7 +22,7 @@ const CALL_DAYS = 3;
 
 /** What the tab badges show: new photos in Fotos; stories waiting in Libro; her new messages, or a call that is due, in Familia */
 async function loadBadges(): Promise<{ stories: number; callDue: boolean; messages: number; photos: number }> {
-  const { data: senior } = await supabase.from('people').select('id, user_id').eq('role', 'senior').limit(1).maybeSingle();
+  const { data: senior } = await selectedSenior('id, user_id');
   if (!senior) return { stories: 0, callDue: false, messages: 0, photos: 0 };
   const [{ count }, calls, messages, photos] = await Promise.all([
     supabase.from('chapters').select('id', { count: 'exact', head: true }).eq('person_id', senior.id).eq('status', 'draft'),

@@ -9,6 +9,7 @@ import { inRange, WeightChart, type Range, type WeightPoint } from '@/components
 import { WeightTape } from '@/components/weight-tape';
 import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
+import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { colors, fontWeight } from '@/theme';
 import { goBack } from '@/lib/nav';
@@ -31,7 +32,7 @@ export default function WeightScreen() {
   useFocusEffect(
     useCallback(() => {
       (async () => {
-        const { data: s } = await supabase.from('people').select('id, family_id').eq('role', 'senior').limit(1).maybeSingle();
+        const { data: s } = await selectedSenior('id, family_id');
         if (!s) return;
         setSenior(s as Senior);
         const { data: w } = await supabase.from('weights').select('kg, measured_at').eq('person_id', s.id).order('measured_at', { ascending: false }).limit(400);

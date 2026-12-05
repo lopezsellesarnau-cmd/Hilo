@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayDot } from '@/components/day-dot';
+import { GrandparentRow } from '@/components/grandparent-row';
 import { LiveBot, useFinger } from '@/components/live-bot';
 import { GearIcon, PhoneIcon } from '@/components/icons';
 import { ListRow } from '@/components/list-row';
@@ -17,6 +18,8 @@ import { loadCalls, loadMonth, type MemberCalls } from '@/lib/calls';
 import { useMe } from '@/lib/me';
 import { loadLatestPhoto, type LatestPhoto } from '@/lib/photos';
 import { registerFamilyPush } from '@/lib/push';
+import { onGrandparentChange, selectedSenior } from '@/lib/grandparents';
+import { loadHiloShape } from '@/lib/hilo-shape';
 import { supabase } from '@/lib/supabase';
 import { localNow, showTime } from '@/lib/time';
 import { flapText, loadVisits, type Visit } from '@/lib/visits';
@@ -90,12 +93,7 @@ export default function TodayScreen() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const load = useCallback(async () => {
-    const { data, error: e } = await supabase
-      .from('people')
-      .select('id, display_name, talk_time, user_id, timezone')
-      .eq('role', 'senior')
-      .limit(1)
-      .maybeSingle();
+    const { data, error: e } = await selectedSenior('id, display_name, talk_time, user_id, timezone');
     if (e) return setError(t.common.loadFailed);
     setError(null);
     setSenior(data as Senior | null);
@@ -146,6 +144,12 @@ export default function TodayScreen() {
   }, []);
 
   // Reload when coming back to the tab, e.g. after pairing their phone
+  // Another grandparent picked in the row: their day, and their Hilo's shape
+  useEffect(() => onGrandparentChange(() => {
+    load();
+    loadHiloShape().catch(() => {});
+  }), [load]);
+
   useFocusEffect(
     useCallback(() => {
       load();
@@ -213,6 +217,8 @@ export default function TodayScreen() {
               </PressScale>
             </View>
           </View>
+          {/* Two grandparents or more: which one Hoy (and every tab) is about */}
+          <GrandparentRow />
           {ring ? (
             <Text style={v2.ringNote} accessibilityLiveRegion="polite">
               {ringNote[ring]}
