@@ -247,8 +247,6 @@ export default function TodayScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           {/* The family's newest photo, first: the print leans out of the card; tap to see it and its notes */}
-          {/* Someone passed you the pen in an album's book */}
-          <TurnCard />
 
           {senior && photo ? (
             <PressScale
@@ -270,6 +268,9 @@ export default function TodayScreen() {
               </View>
             </PressScale>
           ) : null}
+
+          {/* Someone passed you the pen: your turn to go on with the book (under the photo) */}
+          <TurnCard />
 
           {/* What to talk about with her */}
           {senior && note ? (
