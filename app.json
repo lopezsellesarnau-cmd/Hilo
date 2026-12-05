@@ -23,7 +23,7 @@
         "NSPhotoLibraryUsageDescription": "Para compartir fotos con tu familia y añadirlas a las historias de su libro. Solo las ve tu familia."
       },
       "requireFullScreen": true,
-      "buildNumber": "30"
+      "buildNumber": "31"
     },
     "android": {
       "package": "com.arnolop.hilo",

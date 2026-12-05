@@ -1,4 +1,3 @@
-import { FunctionsHttpError } from '@supabase/supabase-js';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -30,7 +29,6 @@ import { flapText, loadVisits, type Visit } from '@/lib/visits';
 import { SplitFlap } from '@/components/split-flap';
 import { colors, family, fontWeight, spacing } from '@/theme';
 
-import { Pressable } from '@/components/pressable';
 import { toast } from '@/components/toast';
 type Senior = { id: string; display_name: string; talk_time: string | null; user_id: string | null; timezone: string };
 
@@ -78,17 +76,6 @@ export default function TodayScreen() {
   const [quiet, setQuiet] = useState(0);
   // Talk to Hilo, open
   const [chatOpen, setChatOpen] = useState(false);
-  // "Llamar ahora": what happened when it was pressed (the Edge Function ring makes her phone ring)
-  const [ring, setRing] = useState<'ringing' | 'tooSoon' | 'noPhone' | 'failed' | null>(null);
-  const ringNote = { ringing: text.ringing, tooSoon: text.ringTooSoon, noPhone: text.ringNoPhone, failed: text.ringFailed };
-  const callNow = async () => {
-    setRing('ringing');
-    const { error: e } = await supabase.functions.invoke('ring');
-    // It rang: after the ring time, the same note the server gives for the next half hour
-    if (!e) return void setTimeout(() => setRing('tooSoon'), 30000);
-    const status = e instanceof FunctionsHttpError ? e.context.status : 0;
-    setRing(status === 429 ? 'tooSoon' : status === 409 ? 'noPhone' : 'failed');
-  };
 
   // So the server can tell this phone when she hasn't talked in 2 days
   useEffect(() => {
@@ -181,13 +168,11 @@ export default function TodayScreen() {
   // The day in one sentence: talked (or not yet), pills, new stories, joined like a person would say it
   const now = new Date();
   const weekday = now.toLocaleDateString(dateLocale, { weekday: 'short' }).replace('.', '');
-  const ringing = ring === 'ringing' || ring === 'tooSoon';
   const addPills = () =>
     senior &&
     router.push({ pathname: '/onboarding/pills', params: { seniorId: senior.id, seniorName: senior.display_name, from: 'today' } });
 
   const talkedAt = lastTalk ? localNow(senior?.timezone ?? 'UTC', new Date(lastTalk.started_at)).time.replace(/^0/, '') : null;
-  const canCall = Boolean(senior?.user_id);
   // The grandparent on their own phone: no "call her" for themselves
   const me = useMe();
   const self = Boolean(senior && me && me.personId === senior.id);
@@ -252,17 +237,6 @@ export default function TodayScreen() {
           <FamilySwitcher />
           {/* Two grandparents or more: which one Hoy (and every tab) is about */}
           <GrandparentRow />
-          {ring ? (
-            <Text style={v2.ringNote} accessibilityLiveRegion="polite">
-              {ringNote[ring]}
-            </Text>
-          ) : null}
-          {/* Hilo rings her for a chat (not the family's own call) */}
-          {senior && canCall && !ringing && !self ? (
-            <Pressable onPress={callNow} accessibilityRole="button" hitSlop={8} style={v2.hiloNow}>
-              <Text style={v2.hiloNowText}>{t.voiceCall.hiloNow}</Text>
-            </Pressable>
-          ) : null}
 
           {/* Her Bot: big, its eyes follow your finger on the screen */}
           {senior ? (
@@ -448,12 +422,9 @@ const v2 = StyleSheet.create({
   call: { height: 44, borderRadius: 22, paddingLeft: 10, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.ink },
   callOff: { opacity: 0.4 },
   callText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
-  hiloNow: { alignSelf: 'flex-end', marginTop: 8 },
-  hiloNowText: { fontSize: 14, fontWeight: fontWeight.semibold, color: colors.muted, textDecorationLine: 'underline' },
   marks: { flexDirection: 'row', gap: 8, marginTop: 12 },
   mark: { height: 44, paddingHorizontal: 18, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.ink },
   markText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.onAccent },
-  ringNote: { marginTop: 10, fontSize: 15, fontWeight: fontWeight.semibold, color: colors.ink, textAlign: 'right' },
   bot: { marginTop: 28, alignItems: 'flex-start' },
   big: { marginTop: 20, fontSize: 64, lineHeight: 62, fontWeight: fontWeight.bold, letterSpacing: -3, color: colors.ink },
   sub: { marginTop: 10, fontSize: 18, fontWeight: fontWeight.semibold, color: colors.muted },
