@@ -201,18 +201,18 @@ export default function WritePage() {
 
           {/* Hilo writes it from what they say */}
           {readOnly ? null : (
-            <Animated.View style={breathing}>
+            <Animated.View style={[breathing, mode !== 'idle' && styles.right]}>
               <PressScale
                 onPress={mode === 'listening' ? stop : mode === 'idle' ? listen : undefined}
                 accessibilityRole="button"
                 accessibilityLabel={mode === 'listening' ? text.listening : mode === 'idle' ? text.hiloWrite : text.hiloWriting}
-                style={[styles.hilo, mode === 'listening' && styles.hiloOn]}>
+                style={mode === 'idle' ? styles.hilo : styles.hiloBot}>
                 {/* the bot is the button: listening, then thinking while Hilo writes; words only when it's waiting */}
                 <LiveBot
                   size={mode === 'idle' ? 32 : 44}
                   mood={mode === 'listening' ? 'listening' : mode === 'idle' ? 'idle' : 'thinking'}
-                  color={mode === 'listening' ? colors.ink : colors.onAccent}
-                  eyeColor={mode === 'listening' ? colors.onAccent : colors.ink}
+                  color={mode === 'idle' ? colors.onAccent : colors.ink}
+                  eyeColor={mode === 'idle' ? colors.ink : colors.onAccent}
                 />
                 {mode === 'idle' ? <Text style={styles.hiloText}>{text.hiloWrite}</Text> : null}
               </PressScale>
@@ -304,7 +304,9 @@ const styles = StyleSheet.create({
   backText: { fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
   label: { fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
   hilo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, paddingHorizontal: 20, borderRadius: 28, backgroundColor: colors.ink },
-  hiloOn: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.ink },
+  // listening or writing: just the bot, on the right, no pill
+  hiloBot: { padding: 4 },
+  right: { alignSelf: 'flex-end' },
   hiloText: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.onAccent },
   note: { aspectRatio: 1, borderRadius: 28, backgroundColor: colors.paper, padding: 22, paddingTop: 22, overflow: 'hidden' },
   rule: { position: 'absolute', left: 22, right: 22, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(0,0,0,0.12)' },
