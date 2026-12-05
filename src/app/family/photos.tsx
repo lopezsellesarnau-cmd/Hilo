@@ -3,13 +3,14 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
+import { NewBookSheet } from '@/components/new-book-sheet';
 import { PressScale } from '@/components/press-scale';
 import { toast } from '@/components/toast';
 import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
-import { openChapterBook, recentPages, type PageTile } from '@/lib/album-book';
+import { createBook, loadBooks, type BookCard } from '@/lib/album-book';
 import { isGrandparent, useMe } from '@/lib/me';
 import { loadAlbums, loadPhotos, type PhotoAlbum, type PhotoTile } from '@/lib/photos';
 import { selectedSenior, seniorId } from '@/lib/grandparents';
@@ -29,7 +30,9 @@ export default function PhotosScreen() {
   const [toChapter, setToChapter] = useState(10);
   const [her, setHer] = useState('');
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
-  const [pages, setPages] = useState<PageTile[]>([]);
+  const [books, setBooks] = useState<BookCard[]>([]);
+  const [naming, setNaming] = useState(false);
+  const reduce = useReducedMotion();
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -40,9 +43,9 @@ export default function PhotosScreen() {
     ]);
     setAlbums(chapters);
     setTiles(list);
-    recentPages()
-      .then(setPages)
-      .catch(() => setPages([]));
+    loadBooks()
+      .then(setBooks)
+      .catch(() => setBooks([]));
     setToChapter(left);
     setHer(senior?.display_name ?? '');
   }, []);
@@ -54,19 +57,22 @@ export default function PhotosScreen() {
     }, [load]),
   );
 
-  // photos and pages together, newest first
-  const grid: (PhotoTile | PageTile)[] = [...(tiles ?? []), ...pages].sort((a, b) => b.at.localeCompare(a.at));
+  // photos and books together, newest first
+  const grid: (PhotoTile | BookCard)[] = [...(tiles ?? []), ...books].sort((a, b) => b.at.localeCompare(a.at));
 
-  // "Libro": the book of the chapter in progress for the grandparent shown
-  const openBook = async () => {
+  // "+ Libro": the book is made for the grandparent shown, and its card appears in the grid
+  const makeBook = async (title: string) => {
     const who = await seniorId();
-    if (!who) return;
+    if (!who) return false;
     try {
-      const album = await openChapterBook(who);
-      router.push({ pathname: '/album/[id]', params: { id: album, show: 'book' } });
+      await createBook(who, title);
     } catch {
-      toast.error(t.common.loadFailed);
+      toast.error(t.common.saveFailed);
+      return false;
     }
+    toast(t.albumBook.created);
+    setBooks(await loadBooks().catch(() => books));
+    return true;
   };
 
   const refresh = async () => {
@@ -104,20 +110,20 @@ export default function PhotosScreen() {
           {/* A grandparent looks and leaves notes; sharing photos is the family's for now (members-only upload) */}
           <View style={styles.actions}>
             {grandparent ? null : (
-              <PressScale onPress={() => router.push('/share-photo')} accessibilityRole="button" style={[styles.share, styles.flex]}>
-                <Text style={styles.sharePlus}>+</Text>
-                <Text style={styles.shareText}>{text.share}</Text>
+              <PressScale onPress={() => router.push('/share-photo')} accessibilityRole="button" accessibilityLabel={text.share} style={[styles.share, styles.flex]}>
+                <Text style={styles.shareText} numberOfLines={1}>
+                  {t.albumBook.newPhoto}
+                </Text>
               </PressScale>
             )}
-            {/* The book of the chapter filling up now: it can be written from the first photo */}
-            <PressScale onPress={openBook} accessibilityRole="button" style={[styles.bookButton, grandparent && styles.flex]}>
-              <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={colors.ink} strokeWidth={2.2} strokeLinejoin="round">
-                <Path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" />
-                <Path d="M4 21V5M8 7h7" />
-              </Svg>
-              <Text style={styles.bookText}>{t.albumBook.book}</Text>
+            {/* a new book with its name: it shows in the grid as a card, like the photos */}
+            <PressScale onPress={() => setNaming(true)} accessibilityRole="button" style={[styles.share, styles.flex]}>
+              <Text style={styles.shareText} numberOfLines={1}>
+                {t.albumBook.newBook}
+              </Text>
             </PressScale>
           </View>
+          <NewBookSheet open={naming} onClose={() => setNaming(false)} onCreate={makeBook} />
 
           {tiles && !tiles.length ? <Text style={styles.empty}>{text.empty(her)}</Text> : null}
 
@@ -143,22 +149,24 @@ export default function PhotosScreen() {
 
           <View style={styles.grid}>
             {grid.map((p) =>
-              'body' in p ? (
-                // a page of the book, as white paper among the photos
-                <PressScale
-                  key={p.id}
-                  onPress={() => router.push({ pathname: '/album/[id]', params: { id: p.albumId, show: 'book' } })}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t.albumBook.book}. ${p.author}`}
-                  style={[styles.tile, styles.pageTile, { width: side, height: side }]}>
-                  <Text style={styles.pageLabel}>{t.albumBook.book.toUpperCase()}</Text>
-                  <Text style={styles.pageText} numberOfLines={5}>
-                    {p.body}
-                  </Text>
-                  <Text style={styles.pageBy} numberOfLines={1}>
-                    {p.author}
-                  </Text>
-                </PressScale>
+              'pages' in p ? (
+                // a book, as a paper card among the photos; a new one pops in
+                <Animated.View key={p.id} entering={reduce ? undefined : ZoomIn.springify().damping(13)}>
+                  <PressScale
+                    onPress={() => router.push({ pathname: '/album/[id]', params: { id: p.id, show: 'book' } })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${t.albumBook.book}: ${p.title}`}
+                    style={[styles.tile, styles.bookTile, { width: side, height: side }]}>
+                    <Text style={styles.bookLabel}>{t.albumBook.book.toUpperCase()}</Text>
+                    <Text style={styles.bookTitle} numberOfLines={2}>
+                      {p.title}
+                    </Text>
+                    <Text style={styles.bookFirst} numberOfLines={3}>
+                      {p.first ?? ''}
+                    </Text>
+                    <Text style={styles.bookPages}>{t.albumBook.pages(p.pages)}</Text>
+                  </PressScale>
+                </Animated.View>
               ) : (
               <PressScale
                 key={p.id}
@@ -206,14 +214,12 @@ const styles = StyleSheet.create({
   chapterText: { flexShrink: 1, fontSize: 14, fontWeight: fontWeight.bold, color: colors.ink, textAlign: 'right' },
   actions: { flexDirection: 'row', gap: 10 },
   flex: { flex: 1 },
-  bookButton: { height: 60, paddingHorizontal: 22, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 3, borderColor: colors.ink, backgroundColor: colors.background },
-  bookText: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.ink },
-  pageTile: { padding: 16, justifyContent: 'space-between', backgroundColor: colors.paper, borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)' },
-  pageLabel: { fontSize: 11, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
-  pageText: { flex: 1, marginTop: 8, fontSize: 15, lineHeight: 20, color: colors.ink },
-  pageBy: { fontSize: 13, fontWeight: fontWeight.semibold, color: colors.muted },
+  bookTile: { padding: 16, backgroundColor: colors.paper, borderWidth: 1, borderColor: 'rgba(0,0,0,0.06)' },
+  bookLabel: { fontSize: 11, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
+  bookTitle: { marginTop: 6, fontSize: 20, lineHeight: 23, fontWeight: fontWeight.heavy, letterSpacing: -0.4, color: colors.ink },
+  bookFirst: { flex: 1, marginTop: 6, fontSize: 13, lineHeight: 17, color: colors.muted },
+  bookPages: { fontSize: 13, fontWeight: fontWeight.semibold, color: colors.ink },
   share: { height: 60, borderRadius: 30, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: colors.ink },
-  sharePlus: { fontSize: 26, lineHeight: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
   shareText: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
   empty: { fontSize: 16, lineHeight: 22, color: colors.muted, paddingHorizontal: 4 },
   label: { marginTop: 4, fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 0.6, color: colors.muted },

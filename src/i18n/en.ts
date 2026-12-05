@@ -73,6 +73,13 @@ export const en: Strings = {
   },
 
   albumBook: {
+    newPhoto: '+ Photo',
+    newBook: '+ Book',
+    nameTitle: "What's the book called?",
+    nameHint: "A name for what you'll tell: a summer, a wedding, the village house…",
+    namePlaceholder: 'Summer in Alcoy',
+    create: 'Create book',
+    created: 'Book created',
     pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
     photos: 'Photos',
     book: 'Book',

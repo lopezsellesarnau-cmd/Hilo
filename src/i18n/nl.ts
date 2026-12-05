@@ -77,6 +77,13 @@ export const nl: Strings = {
   },
 
   albumBook: {
+    newPhoto: '+ Foto',
+    newBook: '+ Boek',
+    nameTitle: 'Hoe heet het boek?',
+    nameHint: 'Een naam voor wat jullie gaan vertellen: een zomer, een bruiloft, het huis in het dorp…',
+    namePlaceholder: 'Zomer in Alcoy',
+    create: 'Boek maken',
+    created: 'Boek gemaakt',
     pages: (n: number) => (n === 1 ? '1 bladzijde' : `${n} bladzijden`),
     photos: "Foto's",
     book: 'Boek',

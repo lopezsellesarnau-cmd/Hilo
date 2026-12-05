@@ -91,28 +91,42 @@ export async function myTurns(): Promise<{ albumId: string; title: string }[]> {
   });
 }
 
-/** The book of the chapter still filling up for this grandparent: its album, made if it isn't there yet */
-export async function openChapterBook(seniorId: string): Promise<string> {
-  const { data, error } = await supabase.rpc('open_chapter_album', { senior: seniorId });
-  if (error || !data) throw error ?? new Error('open_chapter_album');
+/** "+ Libro": a new book with its name, for this grandparent. Returns its id. */
+export async function createBook(seniorId: string, title: string): Promise<string> {
+  const { data, error } = await supabase.rpc('create_book', { senior: seniorId, book_title: title });
+  if (error || !data) throw error ?? new Error('create_book');
   return data as string;
 }
 
-export type PageTile = { id: string; albumId: string; body: string; author: string; at: string };
+export type BookCard = { id: string; title: string; pages: number; first: string | null; at: string };
 
-/** The family's latest pages, for the Fotos grid next to the photos */
-export async function recentPages(limit = 12): Promise<PageTile[]> {
+/**
+ * The family's books for the Fotos grid: the ones made with "+ Libro" (no photos yet) and any album whose book
+ * has pages, newest first.
+ */
+export async function loadBooks(): Promise<BookCard[]> {
   const me = await loadMe();
   if (!me) return [];
-  const [{ data: pages }, { data: people }] = await Promise.all([
-    supabase.from('album_pages').select('id, album_id, body, author_id, created_at').eq('family_id', me.familyId).order('created_at', { ascending: false }).limit(limit),
-    supabase.from('people').select('id, display_name').eq('family_id', me.familyId),
+  const [{ data: albums, error }, { data: pages }, { data: photos }] = await Promise.all([
+    supabase.from('photo_albums').select('id, number, title, created_at').eq('family_id', me.familyId),
+    supabase.from('album_pages').select('album_id, body, created_at').eq('family_id', me.familyId).order('created_at'),
+    supabase.from('family_photos').select('album_id').eq('family_id', me.familyId).not('album_id', 'is', null),
   ]);
-  return (pages ?? []).map((p) => ({
-    id: p.id,
-    albumId: p.album_id,
-    body: p.body,
-    author: people?.find((x) => x.id === p.author_id)?.display_name ?? '',
-    at: p.created_at,
-  }));
+  if (error) throw error;
+  return (albums ?? [])
+    .map((a) => {
+      const mine = (pages ?? []).filter((p) => p.album_id === a.id);
+      const last = mine[mine.length - 1];
+      return {
+        id: a.id,
+        title: a.title ?? t.photos.chapterN(a.number),
+        pages: mine.length,
+        first: mine[0]?.body ?? null,
+        // where it sits in the grid: its newest page, or when it was made
+        at: last?.created_at ?? a.created_at,
+        photos: (photos ?? []).filter((p) => p.album_id === a.id).length,
+      };
+    })
+    .filter((b) => b.pages > 0 || b.photos === 0)
+    .map(({ photos: _photos, ...b }) => b);
 }

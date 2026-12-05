@@ -77,6 +77,13 @@ export const es = {
   },
 
   albumBook: {
+    newPhoto: '+ Foto',
+    newBook: '+ Libro',
+    nameTitle: '¿Cómo se llama el libro?',
+    nameHint: 'Un nombre para lo que vais a contar: un verano, una boda, la casa del pueblo…',
+    namePlaceholder: 'El verano en Alcoy',
+    create: 'Crear libro',
+    created: 'Libro creado',
     pages: (n: number) => (n === 1 ? '1 página' : `${n} páginas`),
     photos: 'Fotos',
     book: 'Libro',
