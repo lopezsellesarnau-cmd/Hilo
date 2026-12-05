@@ -23,7 +23,7 @@ export const en: Strings = {
   welcome: {
     /** The dots say this, then "Hilo" */
     hi: 'Hi!',
-    tagline: 'A chat a day for the person you love most.',
+    tagline: 'The whole family, around the grandparents.',
     family: 'Start a family',
     haveCode: 'I have a code',
     codeNote: 'If someone in your family already uses Hilo, they will have sent you a code.',
@@ -913,9 +913,9 @@ export const en: Strings = {
     annual: 'Yearly · 2 months free',
     periodA11y: 'How often you pay',
     basic: 'Basic',
-    basicPoints: '1 chat a day · Their pills · The book of their life',
+    basicPoints: '1 chat a day · Their pills · Their life story and your family books · 1 family, up to 2 grandparents',
     family: 'Family',
-    familyPoints: 'Up to 3 chats a day · Their pills · The book of their life · The whole family in Hilo',
+    familyPoints: 'Up to 3 chats a day · Their pills · Their life story and your family books · Several families, up to 2 grandparents each',
     recommended: 'Recommended',
     aboutPerMonth: (price: string) => `≈ ${price} a month`,
     perMonth: (price: string) => `${price} a month`,

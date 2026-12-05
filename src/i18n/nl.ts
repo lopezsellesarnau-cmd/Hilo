@@ -27,7 +27,7 @@ export const nl: Strings = {
   welcome: {
     /** The dots say this, then "Hilo" */
     hi: 'Hoi!',
-    tagline: 'Elke dag een praatje voor wie je het liefst hebt.',
+    tagline: 'De hele familie, rond opa en oma.',
     family: 'Een familie maken',
     haveCode: 'Ik heb een code',
     codeNote: 'Gebruikt iemand in je familie Hilo al? Dan heeft die je een code gestuurd.',
@@ -917,9 +917,9 @@ export const nl: Strings = {
     annual: 'Per jaar · 2 maanden gratis',
     periodA11y: 'Hoe vaak je betaalt',
     basic: 'Basis',
-    basicPoints: '1 praatje per dag · De pillen · Het boek van zijn of haar leven',
+    basicPoints: '1 praatje per dag · De pillen · Hun levensverhaal en jullie familieboeken · 1 familie, tot 2 grootouders',
     family: 'Familie',
-    familyPoints: 'Tot 3 praatjes per dag · De pillen · Het boek van zijn of haar leven · De hele familie in Hilo',
+    familyPoints: 'Tot 3 praatjes per dag · De pillen · Hun levensverhaal en jullie familieboeken · Meerdere families, tot 2 grootouders per familie',
     recommended: 'Aanbevolen',
     aboutPerMonth: (price: string) => `≈ ${price} per maand`,
     perMonth: (price: string) => `${price} per maand`,

@@ -25,7 +25,7 @@ export const es = {
   welcome: {
     /** The dots say this, then "Hilo" */
     hi: '¡Hola!',
-    tagline: 'Una charla al día para quien más quieres.',
+    tagline: 'Toda la familia, alrededor de los abuelos.',
     family: 'Crear una familia',
     haveCode: 'Tengo un código',
     codeNote: 'Si alguien de tu familia ya usa Hilo, te habrá mandado un código.',
@@ -922,9 +922,9 @@ export const es = {
     annual: 'Anual · 2 meses gratis',
     periodA11y: 'Cada cuánto pagas',
     basic: 'Básico',
-    basicPoints: '1 charla al día · Sus pastillas · El libro de su vida',
+    basicPoints: '1 charla al día · Sus pastillas · Su historia y los libros de la familia · 1 familia, hasta 2 abuelos',
     family: 'Familia',
-    familyPoints: 'Hasta 3 charlas al día · Sus pastillas · El libro de su vida · Toda la familia en Hilo',
+    familyPoints: 'Hasta 3 charlas al día · Sus pastillas · Su historia y los libros de la familia · Varias familias, hasta 2 abuelos en cada una',
     recommended: 'Recomendado',
     aboutPerMonth: (price: string) => `≈ ${price} al mes`,
     perMonth: (price: string) => `${price} al mes`,
