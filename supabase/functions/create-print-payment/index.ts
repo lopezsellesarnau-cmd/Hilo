@@ -1,8 +1,7 @@
 // Hilo: the printed album's payment (plan: vault Senior-App/18-una-app-plan, step 5). Called by the app right after
 // ordering (print_orders, 'requested'), by a member of that family. The price is set here, never by the app. Makes a
 // Stripe PaymentIntent for the payment sheet (Apple Pay, card, iDEAL) and returns its client secret; stripe-webhook marks the order paid.
-// Secrets: STRIPE_SECRET_KEY and STRIPE_PUBLISHABLE_KEY (the app uses the one it gets back here, so going live
-// is only a change of secrets, never a new build).
+// Secrets: STRIPE_SECRET_KEY.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.117.3';
 import Stripe from 'npm:stripe@17.7.0';
@@ -34,7 +33,7 @@ Deno.serve(async (req) => {
   // asked again (Apple Pay closed and opened): the same payment
   if (order.payment_intent) {
     const pi = await stripe.paymentIntents.retrieve(order.payment_intent);
-    if (pi.status !== 'canceled') return json({ client_secret: pi.client_secret, amount: PRICE_CENTS, publishable_key: Deno.env.get('STRIPE_PUBLISHABLE_KEY') ?? null });
+    if (pi.status !== 'canceled') return json({ client_secret: pi.client_secret, amount: PRICE_CENTS });
   }
   const pi = await stripe.paymentIntents.create(
     {
@@ -48,5 +47,5 @@ Deno.serve(async (req) => {
     { idempotencyKey: `print-${order.id}` },
   );
   await admin.from('print_orders').update({ payment_intent: pi.id, price_cents: PRICE_CENTS, updated_at: new Date().toISOString() }).eq('id', order.id);
-  return json({ client_secret: pi.client_secret, amount: PRICE_CENTS, publishable_key: Deno.env.get('STRIPE_PUBLISHABLE_KEY') ?? null });
+  return json({ client_secret: pi.client_secret, amount: PRICE_CENTS });
 });
