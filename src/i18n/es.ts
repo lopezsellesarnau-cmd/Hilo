@@ -129,9 +129,24 @@ export const es = {
     hint: 'Para que Hilo le hable en su idioma y sepa qué tiempo hace allí.',
   },
 
+  pillGroups: {
+    meals: { breakfast: 'Desayuno', lunch: 'Comida', snack: 'Merienda', dinner: 'Cena', night: 'Noche' },
+    and: 'y',
+    count: (n: number) => (n === 1 ? '1 pastilla' : `${n} pastillas`),
+    takenAt: (n: number, time: string) => (n === 1 ? `Tomada a las ${time}` : `Tomadas a las ${time}`),
+    some: (taken: number, total: number) => `${taken} de ${total} tomadas`,
+    missed: (time: string) => `Eran a las ${time}. Aún no las ha marcado.`,
+    at: (time: string) => `A las ${time}`,
+  },
+
   pillsStep: {
     question: (name: string) => `¿Qué pastillas toma ${name || 'cada día'}?`,
-    hint: 'Hilo se lo recordará a su hora y te avisará si se le olvida.',
+    hint: 'Por horas: en cada hora, las que toma juntas. Hilo le avisa una vez con todas y te avisa si se le olvida.',
+    addTimeButton: '+ Añadir una hora',
+    pickTime: '¿A qué hora?',
+    groupEmpty: 'Escribe la primera pastilla de esta hora.',
+    pillPlaceholder: 'Añadir pastilla',
+    removeGroup: (name: string) => `Quitar ${name.toLowerCase()}`,
     nameLabel: 'Nombre de la pastilla',
     namePlaceholder: 'La de la tensión',
     timeLabel: 'A QUÉ HORA',
@@ -285,6 +300,8 @@ export const es = {
     /** The button on the pill alert */
     taken: 'Ya me la he tomado',
     takenSaved: (name: string) => `Apuntado: ${name.toLowerCase()}.`,
+    takenAll: 'Ya me las he tomado',
+    group: (meal: string, names: string) => `${meal}: ${names}.`,
   },
 
   book: {
@@ -554,6 +571,10 @@ export const es = {
     marked: (name: string) => `${name}: marcada como tomada`,
     next: 'Siguiente',
     allDone: 'Todas tomadas hoy.',
+    markAll: 'Marcar todas',
+    takenAll: 'Tomadas',
+    markedGroup: (meal: string) => `${meal}: marcadas como tomadas`,
+    markAllA11y: (meal: string, time: string) => `Marcar las pastillas de ${meal.toLowerCase()}, a las ${time}, como tomadas`,
   },
   voiceCall: {
     calling: 'Llamando…',

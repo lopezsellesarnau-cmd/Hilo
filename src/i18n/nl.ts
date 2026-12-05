@@ -129,9 +129,24 @@ export const nl: Strings = {
     hint: 'Zodat Hilo in de eigen taal praat en weet wat voor weer het daar is.',
   },
 
+  pillGroups: {
+    meals: { breakfast: 'Ontbijt', lunch: 'Lunch', snack: 'Middag', dinner: 'Avondeten', night: 'Nacht' },
+    and: 'en',
+    count: (n: number) => (n === 1 ? '1 pil' : `${n} pillen`),
+    takenAt: (_n: number, time: string) => `Ingenomen om ${time}`,
+    some: (taken: number, total: number) => `${taken} van ${total} ingenomen`,
+    missed: (time: string) => `Ze waren om ${time}. Nog niet afgevinkt.`,
+    at: (time: string) => `Om ${time}`,
+  },
+
   pillsStep: {
+    addTimeButton: '+ Een tijd toevoegen',
+    pickTime: 'Hoe laat?',
+    groupEmpty: 'Schrijf de eerste pil voor deze tijd.',
+    pillPlaceholder: 'Pil toevoegen',
+    removeGroup: (name: string) => `${name} weghalen`,
     question: (name: string) => (name ? `Welke pillen neemt ${name}?` : 'Welke pillen neemt hij of zij elke dag?'),
-    hint: 'Hilo herinnert er op tijd aan en laat het je weten als een pil vergeten wordt.',
+    hint: 'Per tijdstip: op elk tijdstip de pillen die samen worden genomen. Hilo herinnert er één keer aan voor allemaal en laat het je weten als ze vergeten worden.',
     nameLabel: 'Naam van de pil',
     namePlaceholder: 'Die voor de bloeddruk',
     timeLabel: 'HOE LAAT',
@@ -283,6 +298,8 @@ export const nl: Strings = {
     /** The button on the pill alert */
     taken: 'Ingenomen',
     takenSaved: (name: string) => `Genoteerd: ${name}.`,
+    takenAll: 'Allemaal ingenomen',
+    group: (meal: string, names: string) => `${meal}: ${names}.`,
   },
 
   book: {
@@ -551,6 +568,10 @@ export const nl: Strings = {
     marked: (name: string) => `${name}: als genomen afgevinkt`,
     next: 'Volgende',
     allDone: 'Vandaag alles genomen.',
+    markAll: 'Alles afvinken',
+    takenAll: 'Ingenomen',
+    markedGroup: (meal: string) => `${meal}: afgevinkt als ingenomen`,
+    markAllA11y: (meal: string, time: string) => `De pillen van ${meal.toLowerCase()}, om ${time}, afvinken als ingenomen`,
   },
   voiceCall: {
     calling: 'Bellen…',

@@ -125,9 +125,24 @@ export const en: Strings = {
     hint: 'So Hilo speaks their language and knows the weather there.',
   },
 
+  pillGroups: {
+    meals: { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Afternoon', dinner: 'Dinner', night: 'Night' },
+    and: 'and',
+    count: (n: number) => (n === 1 ? '1 pill' : `${n} pills`),
+    takenAt: (_n: number, time: string) => `Taken at ${time}`,
+    some: (taken: number, total: number) => `${taken} of ${total} taken`,
+    missed: (time: string) => `They were at ${time}. Not marked yet.`,
+    at: (time: string) => `At ${time}`,
+  },
+
   pillsStep: {
+    addTimeButton: '+ Add a time',
+    pickTime: 'What time?',
+    groupEmpty: 'Write the first pill for this time.',
+    pillPlaceholder: 'Add a pill',
+    removeGroup: (name: string) => `Remove ${name.toLowerCase()}`,
     question: (name: string) => (name ? `What pills does ${name} take?` : 'What pills do they take every day?'),
-    hint: 'Hilo will remind them on time and let you know if they forget.',
+    hint: 'By time of day: at each time, the pills they take together. Hilo reminds them once for all of them and tells you if they forget.',
     nameLabel: 'Name of the pill',
     namePlaceholder: 'Blood pressure',
     timeLabel: 'WHAT TIME',
@@ -279,6 +294,8 @@ export const en: Strings = {
     /** The button on the pill alert */
     taken: 'I took it',
     takenSaved: (name: string) => `Noted: ${name}.`,
+    takenAll: 'I took them all',
+    group: (meal: string, names: string) => `${meal}: ${names}.`,
   },
 
   book: {
@@ -547,6 +564,10 @@ export const en: Strings = {
     marked: (name: string) => `${name}: marked as taken`,
     next: 'Next',
     allDone: 'All taken today.',
+    markAll: 'Mark all',
+    takenAll: 'Taken',
+    markedGroup: (meal: string) => `${meal}: marked as taken`,
+    markAllA11y: (meal: string, time: string) => `Mark the ${meal.toLowerCase()} pills, at ${time}, as taken`,
   },
   voiceCall: {
     calling: 'Calling…',

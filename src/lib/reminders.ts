@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { t } from '@/i18n';
 import { loadMe } from '@/lib/me';
+import { groupName, listNames } from '@/lib/pill-groups';
 import { SNOOZE, toReplace } from '@/lib/reminder-plan';
 import { supabase } from '@/lib/supabase';
 import { localNow } from '@/lib/time';
@@ -11,16 +12,17 @@ import { localNow } from '@/lib/time';
  * Each pill alert has a button, "Ya me la he tomado", that notes it like her pills screen does.
  */
 
-/** The pill alerts' category: the "taken" button */
+/** The pill alerts' categories: the "taken" button, for one pill or for the whole group */
 const PILL = 'pill';
+const PILLS = 'pills';
 const TAKEN = 'taken';
 
 /** Once per launch, before scheduling: the button on the pill alerts */
 export async function registerPillActions() {
-  await Notifications.setNotificationCategoryAsync(PILL, [
-    // It opens Hilo for a moment: without that, iOS drops the tap when Hilo was closed
-    { identifier: TAKEN, buttonTitle: t.reminders.taken, options: { opensAppToForeground: true } },
-  ]);
+  // It opens Hilo for a moment: without that, iOS drops the tap when Hilo was closed
+  const opens = { opensAppToForeground: true };
+  await Notifications.setNotificationCategoryAsync(PILL, [{ identifier: TAKEN, buttonTitle: t.reminders.taken, options: opens }]);
+  await Notifications.setNotificationCategoryAsync(PILLS, [{ identifier: TAKEN, buttonTitle: t.reminders.takenAll, options: opens }]);
 }
 
 // Shown even when Hilo is open
@@ -36,7 +38,7 @@ Notifications.setNotificationHandler({
 /** Where a tapped reminder (or the family's alert) should open */
 export function reminderUrl(n: Notifications.Notification) {
   const url = n.request.content.data?.url;
-  if (url === '/talk' || url === '/pills' || url === '/family/today' || url === '/family/talks') return url;
+  if (url === '/talk' || url === '/pills' || url === '/her-pills' || url === '/family/today' || url === '/family/talks') return url;
   // a photo the family shared (photo-added)
   return typeof url === 'string' && /^\/photo\/[0-9a-f-]{36}$/.test(url) ? (url as `/photo/${string}`) : null;
 }
@@ -70,29 +72,34 @@ export async function scheduleReminders(talkTime: string | null, meds: Medicatio
     });
   }
 
-  for (const med of meds) {
-    for (const time of med.times) {
-      // which pill and which dose, for the "taken" button
-      const content = {
-        title: 'Hilo',
-        body: t.reminders.pill(med.name),
-        categoryIdentifier: PILL,
-        data: { url: '/pills', medicationId: med.id, time, name: med.name },
-      };
-      if (med.weekdays.length === 7) {
-        await Notifications.scheduleNotificationAsync({
-          content,
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, ...parts(time) },
-        });
-        continue;
-      }
-      // ISO weekday (1 = Monday) → iOS calendar weekday (1 = Sunday)
-      for (const day of med.weekdays) {
-        await Notifications.scheduleNotificationAsync({
-          content,
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: (day % 7) + 1, ...parts(time) },
-        });
-      }
+  // One alarm per group (a time of day with every pill taken then), Dec 2026: "Desayuno: Sintrom, Omeprazol y Adiro"
+  const times = [...new Set(meds.flatMap((m) => m.times.map((x) => x.slice(0, 5))))].sort();
+  for (const time of times) {
+    // the pills of this time on each weekday (ISO 1 = Monday); some are only taken on some days
+    const byDay = [1, 2, 3, 4, 5, 6, 7].map((day) => meds.filter((m) => m.weekdays.includes(day) && m.times.some((x) => x.slice(0, 5) === time)));
+    const content = (list: Medication[]) => ({
+      title: 'Hilo',
+      body: list.length === 1 ? t.reminders.pill(list[0].name) : t.reminders.group(groupName(time), listNames(list.map((m) => m.name))),
+      categoryIdentifier: list.length === 1 ? PILL : PILLS,
+      // a tap opens her pills by time of day (the family's screen, which is hers too since Dec 2026)
+      data: { url: '/her-pills', time, medicationIds: list.map((m) => m.id), name: listNames(list.map((m) => m.name)) },
+    });
+    const key = (list: Medication[]) => list.map((m) => m.id).sort().join(',');
+    // the same pills every day: one daily alarm
+    if (byDay.every((list) => list.length && key(list) === key(byDay[0]))) {
+      await Notifications.scheduleNotificationAsync({
+        content: content(byDay[0]),
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DAILY, ...parts(time) },
+      });
+      continue;
+    }
+    // otherwise one per weekday that has any; ISO weekday → iOS calendar weekday (1 = Sunday)
+    for (const [i, list] of byDay.entries()) {
+      if (!list.length) continue;
+      await Notifications.scheduleNotificationAsync({
+        content: content(list),
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.WEEKLY, weekday: ((i + 1) % 7) + 1, ...parts(time) },
+      });
     }
   }
 }
@@ -123,22 +130,29 @@ export function firstTime(response: Notifications.NotificationResponse) {
 export async function takenFromReminder(response: Notifications.NotificationResponse): Promise<string | null> {
   if (response.actionIdentifier !== TAKEN) return null;
   const data = response.notification.request.content.data ?? {};
-  const medicationId = typeof data.medicationId === 'string' ? data.medicationId : null;
+  // a group's alert carries every pill of that time; alerts set before Dec 2026 carry one
+  const ids = Array.isArray(data.medicationIds)
+    ? data.medicationIds.filter((x): x is string => typeof x === 'string')
+    : typeof data.medicationId === 'string'
+      ? [data.medicationId]
+      : [];
   const time = typeof data.time === 'string' ? data.time : null;
-  if (!medicationId || !time) return null;
+  if (!ids.length || !time) return null;
   const me = await loadMe();
   if (!me) return null;
+  const at = new Date().toISOString();
+  const date = localNow(me.timezone).date;
   const { error } = await supabase.from('medication_events').upsert(
-    {
+    ids.map((id) => ({
       family_id: me.familyId,
-      medication_id: medicationId,
-      scheduled_date: localNow(me.timezone).date,
+      medication_id: id,
+      scheduled_date: date,
       scheduled_time: time,
       status: 'taken',
-      confirmed_at: new Date().toISOString(),
+      confirmed_at: at,
       confirmed_by: me.personId,
       source: 'app',
-    },
+    })),
     { onConflict: 'medication_id,scheduled_date,scheduled_time' },
   );
   return error ? null : typeof data.name === 'string' ? data.name : '';

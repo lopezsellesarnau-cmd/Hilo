@@ -6,17 +6,12 @@ import { DayDot } from '@/components/day-dot';
 import { ListRow } from '@/components/list-row';
 import { t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
+import { groupDoses, groupName, listNames } from '@/lib/pill-groups';
 import { buildDoses, localNow, showTime, type Dose } from '@/lib/time';
 import { colors, family, fontWeight } from '@/theme';
 
 type Props = { seniorId: string; seniorName: string; timezone: string };
 
-const MOMENTS = [
-  { label: t.todayPills.morning, until: '12:00' },
-  { label: t.todayPills.midday, until: '17:00' },
-  { label: t.todayPills.afternoon, until: '20:00' },
-  { label: t.todayPills.night, until: '24:00' },
-];
 
 /** Her doses today, taken or not (also the pills in the sentence at the top of Hoy) */
 export async function loadTodayDoses(seniorId: string, timezone: string): Promise<Dose[]> {
@@ -39,7 +34,7 @@ export async function loadTodayDoses(seniorId: string, timezone: string): Promis
   return buildDoses(meds, events, timezone, today.weekday);
 }
 
-/** Hoy: today's pills for the family, grouped by moment of the day (design V1). */
+/** Hoy: today's pills for the family, by time of day: one row per group, as she takes them. */
 export function TodayPills({ seniorId, seniorName, timezone }: Props) {
   const [doses, setDoses] = useState<Dose[] | null>(null);
   const [error, setError] = useState(false);
@@ -80,43 +75,34 @@ export function TodayPills({ seniorId, seniorName, timezone }: Props) {
         <Text style={styles.count}>{t.pills.countToday(taken, doses.length)}</Text>
       </View>
 
-      {MOMENTS.map((moment, i) => {
-        const from = i === 0 ? '00:00' : MOMENTS[i - 1].until;
-        const inMoment = doses.filter((d) => d.time >= from && d.time < moment.until);
-        if (inMoment.length === 0) return null;
+      {/* One row per time of day (Desayuno · 9:00): the pills taken together, and whether they're marked */}
+      {groupDoses(doses).map((g, j) => {
+        const late = g.taken < g.doses.length && g.time <= now.time;
+        const state = g.takenAt ? 'done' : late ? 'now' : 'later';
+        const status = g.takenAt
+          ? t.pillGroups.takenAt(g.doses.length, showTime(g.takenAt))
+          : g.taken
+            ? t.pillGroups.some(g.taken, g.doses.length)
+            : late
+              ? t.pillGroups.missed(showTime(g.time))
+              : t.pillGroups.at(showTime(g.time));
         return (
-          <View key={moment.label}>
-            <Text style={styles.momentLabel}>{moment.label}</Text>
-            {inMoment.map((d, j) => {
-              const late = !d.takenAt && d.time <= now.time;
-              return (
-                <View
-                  key={d.key}
-                  style={[styles.row, j > 0 && styles.rowLine]}
-                  accessible
-                  accessibilityLabel={`${d.name}. ${detail(d, late)}`}>
-                  {/* The same dots she sees: done, the one waiting now, later */}
-                  <DayDot state={d.takenAt ? 'done' : late ? 'now' : 'later'} size={32} />
-                  <View style={styles.rowText}>
-                    <Text style={styles.name}>{d.name}</Text>
-                    <Text style={[styles.detail, late && styles.late]}>{detail(d, late)}</Text>
-                  </View>
-                </View>
-              );
-            })}
+          <View key={g.time} style={[styles.row, j > 0 && styles.rowLine]} accessible accessibilityLabel={`${groupName(g.time)}. ${listNames(g.doses.map((d) => d.name))}. ${status}`}>
+            {/* The same dots she sees: done, the one waiting now, later */}
+            <DayDot state={state} size={32} />
+            <View style={styles.rowText}>
+              <Text style={styles.momentLabel}>
+                {groupName(g.time).toUpperCase()} · {showTime(g.time)}
+              </Text>
+              <Text style={styles.name}>{listNames(g.doses.map((d) => d.name))}</Text>
+              <Text style={[styles.detail, late && !g.taken && styles.late]}>{status}</Text>
+            </View>
           </View>
         );
       })}
     </View>
   );
 }
-
-const detail = (d: Dose, late: boolean) =>
-  d.takenAt
-    ? t.todayPills.takenAt(showTime(d.takenAt))
-    : late
-      ? t.todayPills.missed(showTime(d.time))
-      : t.todayPills.at(showTime(d.time));
 
 const styles = StyleSheet.create({
   wrap: {
