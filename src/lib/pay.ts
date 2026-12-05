@@ -6,3 +6,6 @@ export async function canApplePay(): Promise<boolean> {
 export async function payForPrint(_orderId: string, _label: string): Promise<'paid' | 'cancelled' | 'failed'> {
   return 'failed';
 }
+
+/** No Stripe outside the iPhone */
+export const stripeInBuild = false;
