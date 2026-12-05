@@ -2,10 +2,11 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardLift } from '@/components/keyboard-lift';
 import { BigButton } from '@/components/big-button';
 import { PressScale } from '@/components/press-scale';
 import { TextField } from '@/components/text-field';
@@ -68,7 +69,7 @@ export default function SharePhotoScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardLift style={styles.flex}>
         <View style={styles.page}>
           <Pressable onPress={() => goBack('/family/today')} accessibilityRole="button" accessibilityLabel={t.common.back} hitSlop={10} style={styles.back}>
             <Text style={styles.backText}>‹</Text>
@@ -121,7 +122,7 @@ export default function SharePhotoScreen() {
             />
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardLift>
     </SafeAreaView>
   );
 }

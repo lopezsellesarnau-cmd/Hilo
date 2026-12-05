@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import Animated, { Easing, useAnimatedKeyboard, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LiveBot, type BotMood } from '@/components/live-bot';
 import { OnBubble } from '@/components/on-bubble';
@@ -56,6 +56,28 @@ export function OnboardingStep({ step, question, hint, children, footer, mood = 
   const [room, setRoom] = useState(0);
   const landing = useLanding();
   const bot = Math.min(128, Math.floor(room - 8));
+
+  // The keyboard (phone layout): the bubble rides up with it, frame by frame, instead of the page jumping;
+  // Hilo fades and slides away rather than shrinking in steps, and comes back when it closes.
+  const insets = useSafeAreaInsets();
+  const keyboard = useAnimatedKeyboard();
+  const lift = useAnimatedStyle(() => ({ paddingBottom: Math.max(0, keyboard.height.value - insets.bottom) }));
+  const away = useAnimatedStyle(() => {
+    const p = Math.min(1, keyboard.height.value / 140);
+    return { opacity: 1 - p, transform: [{ translateY: -28 * p }, { scale: 1 - 0.12 * p }] };
+  });
+  // The field being typed in scrolls into view (a pill field in a lower group, for instance)
+  const scroll = useRef<ScrollView>(null);
+  const inner = useRef<View>(null);
+  useEffect(() => {
+    const show = () => {
+      const input = TextInput.State.currentlyFocusedInput();
+      if (!input || !inner.current) return;
+      input.measureLayout(inner.current, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - 90), animated: true }), () => {});
+    };
+    const subs = [Keyboard.addListener('keyboardDidShow', show), Keyboard.addListener('keyboardDidChangeFrame', show)];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
 
   const content = (
     <>
@@ -123,7 +145,7 @@ export function OnboardingStep({ step, question, hint, children, footer, mood = 
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <Animated.View style={[styles.flex, lift]}>
         <View style={styles.page}>
           <View style={styles.topBar}>
             {router.canGoBack() ? (
@@ -142,27 +164,36 @@ export function OnboardingStep({ step, question, hint, children, footer, mood = 
             ) : null}
           </View>
 
-          {/* Hilo takes whatever room is left above the bubble, up to 128 pt; with the keyboard up it shrinks or hides */}
-          <View style={styles.botArea} onLayout={(e) => setRoom(e.nativeEvent.layout.height)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            {bot >= 48 ? <LiveBot size={bot} mood={mood} /> : null}
+          {/* Hilo takes whatever room is left above the bubble, up to 128 pt (measured with the keyboard down,
+              so he keeps his size); with the keyboard up he fades away and the bubble takes the room */}
+          <View
+            style={styles.botArea}
+            onLayout={(e) => {
+              if (!Keyboard.isVisible()) setRoom(e.nativeEvent.layout.height);
+            }}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants">
+            <Animated.View style={away}>{bot >= 48 ? <LiveBot size={bot} mood={mood} /> : null}</Animated.View>
           </View>
 
           <Animated.View style={[styles.bubble, landing]}>
             <View style={styles.tail} />
             <OnBubble.Provider value>
               {/* only scrolls if the step can't fit (small phone, large text, keyboard up) */}
-              <ScrollView style={styles.bubbleScroll} contentContainerStyle={styles.bubbleContent} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
-                <Text style={styles.bubbleQuestion} accessibilityRole="header">
-                  {question}
-                </Text>
-                {hint ? <Text style={styles.bubbleHint}>{hint}</Text> : null}
-                {children ? <View style={styles.bubbleBody}>{children}</View> : null}
+              <ScrollView ref={scroll} style={styles.bubbleScroll} contentContainerStyle={styles.bubbleContent} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
+                <View ref={inner}>
+                  <Text style={styles.bubbleQuestion} accessibilityRole="header">
+                    {question}
+                  </Text>
+                  {hint ? <Text style={styles.bubbleHint}>{hint}</Text> : null}
+                  {children ? <View style={styles.bubbleBody}>{children}</View> : null}
+                </View>
               </ScrollView>
               {footer ? <View style={styles.bubbleFooter}>{footer}</View> : null}
             </OnBubble.Provider>
           </Animated.View>
         </View>
-      </KeyboardAvoidingView>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -302,6 +333,7 @@ const styles = StyleSheet.create({
   botArea: {
     flex: 1,
     minHeight: 0,
+    overflow: 'hidden',
     justifyContent: 'flex-end',
     paddingLeft: 22,
     paddingBottom: 4,

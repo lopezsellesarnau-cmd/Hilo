@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardLift } from '@/components/keyboard-lift';
 import { BigButton } from '@/components/big-button';
 import { LiveBot } from '@/components/live-bot';
 import { ScreenHeader } from '@/components/screen-header';
@@ -62,7 +63,7 @@ export default function PairCodeScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardLift style={styles.flex}>
         <WideFrame mood={checking ? 'thinking' : 'idle'}>
           <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
             {wide ? null : (
@@ -104,7 +105,7 @@ export default function PairCodeScreen() {
             </View>
           </ScrollView>
         </WideFrame>
-      </KeyboardAvoidingView>
+      </KeyboardLift>
     </SafeAreaView>
   );
 }

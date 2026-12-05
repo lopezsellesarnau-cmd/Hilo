@@ -1,9 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { KeyboardLift } from '@/components/keyboard-lift';
 import { CardSwap } from '@/components/card-swap';
 import { LiveBot } from '@/components/live-bot';
 import { PressScale } from '@/components/press-scale';
@@ -64,7 +65,7 @@ export default function AskScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right', 'bottom']}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardLift style={styles.flex}>
         <WideFrame>
           <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled">
             <Pressable onPress={() => goBack('/documents')} accessibilityRole="button" hitSlop={12} style={styles.back}>
@@ -174,7 +175,7 @@ export default function AskScreen() {
             </View>
           ) : null}
         </WideFrame>
-      </KeyboardAvoidingView>
+      </KeyboardLift>
     </SafeAreaView>
   );
 }
