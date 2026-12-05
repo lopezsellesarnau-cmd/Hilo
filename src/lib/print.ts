@@ -49,3 +49,10 @@ export async function myPrints(): Promise<PrintOrder[]> {
   const { data } = await supabase.from('print_orders').select('id, title, subtitle, status, created_at').eq('family_id', me.familyId).order('created_at', { ascending: false });
   return (data ?? []).map((o) => ({ id: o.id, title: o.title, subtitle: o.subtitle, status: o.status, at: o.created_at }));
 }
+
+/** Orders the print of a full book (30); the cover is the one the family chose */
+export async function orderBookPrint(bookId: string, d: Pick<PrintDraft, 'title' | 'subtitle' | 'address'>): Promise<string> {
+  const { data, error } = await supabase.rpc('order_book_print', { book: bookId, album_title: d.title, album_subtitle: d.subtitle, ship_to: d.address });
+  if (error || !data) throw error ?? new Error('order_book_print');
+  return data as string;
+}

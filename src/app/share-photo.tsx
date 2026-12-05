@@ -12,6 +12,7 @@ import { PressScale } from '@/components/press-scale';
 import { TextField } from '@/components/text-field';
 import { t } from '@/i18n';
 import { goBack } from '@/lib/nav';
+import { BOOK_SIZE } from '@/lib/album-book';
 import { joinNames, loadShareContext, sharePhoto, type ShareContext } from '@/lib/photos';
 import { playSound } from '@/lib/sounds';
 import { colors, family, fontWeight, spacing } from '@/theme';
@@ -33,7 +34,12 @@ export default function SharePhotoScreen() {
 
   useEffect(() => {
     loadShareContext()
-      .then((c) => (c ? setContext(c) : setError(t.common.loadFailed)))
+      .then((c) => {
+        if (!c) return setError(t.common.loadFailed);
+        setContext(c);
+        // no book in progress: it starts on Fotos, with its name
+        if (!c.bookId) setError(t.albumBook.newBookHint);
+      })
       .catch(() => setError(t.common.loadFailed));
   }, []);
 
@@ -46,11 +52,11 @@ export default function SharePhotoScreen() {
   };
 
   const share = async () => {
-    if (!context || !photo || state !== 'idle') return;
+    if (!context?.bookId || !photo || state !== 'idle') return;
     setState('sharing');
     setError(null);
     playSound('send');
-    const id = await sharePhoto(context.familyId, photo.uri, photo.mime, caption);
+    const id = await sharePhoto(context.familyId, context.bookId, photo.uri, photo.mime, caption);
     if (!id || id === 'tooMany') {
       setState('idle');
       setError(id === 'tooMany' ? text.tooMany : t.common.saveFailed);
@@ -65,7 +71,7 @@ export default function SharePhotoScreen() {
   // The photo takes what's left of the screen, up to 260 pt
   const side = Math.round(Math.min(width - spacing.screenX * 2 - 60, height * 0.3, 260));
   // the dot for this photo fills too once it's shared
-  const filled = context ? 10 - context.toChapter + (state === 'shared' ? 1 : 0) : 0;
+  const filled = context ? BOOK_SIZE - context.left + (state === 'shared' ? 1 : 0) : 0;
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -102,15 +108,13 @@ export default function SharePhotoScreen() {
             <TextField label={text.captionLabel} value={caption} onChangeText={setCaption} placeholder={text.captionPlaceholder} maxLength={60} returnKeyType="done" />
             {context?.others.length ? <Text style={styles.note}>{text.goesTo(joinNames(context.others, text.and))}</Text> : null}
 
-            {/* ten dots: the next chapter of photos */}
-            {context ? (
-              <View style={styles.dotsRow} accessible accessibilityLabel={text.toChapter(Math.max(1, 10 - filled))}>
-                <View style={styles.dots}>
-                  {Array.from({ length: 10 }, (_, i) => (
-                    <View key={i} style={[styles.dot, i < filled && styles.dotOn]} />
-                  ))}
+            {/* the book it goes into, and how full it is (30) */}
+            {context?.bookId ? (
+              <View style={styles.dotsRow} accessible accessibilityLabel={t.albumBook.inBook(context.bookTitle, filled, BOOK_SIZE)}>
+                <View style={styles.bar}>
+                  <View style={[styles.barOn, { width: `${Math.min(100, (filled / BOOK_SIZE) * 100)}%` }]} />
                 </View>
-                <Text style={styles.dotsText}>{text.toChapter(Math.max(1, 10 - filled))}</Text>
+                <Text style={styles.dotsText}>{t.albumBook.inBook(context.bookTitle, filled, BOOK_SIZE)}</Text>
               </View>
             ) : null}
 
@@ -128,6 +132,8 @@ export default function SharePhotoScreen() {
 }
 
 const styles = StyleSheet.create({
+  bar: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: colors.accentSoft },
+  barOn: { height: 8, borderRadius: 4, backgroundColor: colors.ink },
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
   page: {

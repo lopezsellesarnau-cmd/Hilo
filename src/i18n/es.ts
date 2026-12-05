@@ -77,6 +77,9 @@ export const es = {
   },
 
   print: {
+    pickCover: 'Elegir la foto de portada',
+    changeCover: 'Cambiar la foto',
+    coverFailed: 'No hemos podido subir la foto. Vuelve a probar.',
     button: 'Imprimir el álbum',
     locked: (n: number, min: number) => `${n} de ${min}`,
     lockedHint: (left: number) => `Faltan ${left} fotos o páginas para vuestro álbum impreso`,
@@ -110,6 +113,12 @@ export const es = {
   },
 
   albumBook: {
+    newBookCard: 'Nuevo libro',
+    newBookHint: 'Primero, su nombre. Luego añadid fotos y páginas hasta llegar a 30.',
+    textLabel: 'Texto',
+    inProgress: 'LIBRO EN CURSO',
+    printBook: (title: string) => `Imprimir «${title}»`,
+    inBook: (title: string, n: number, total: number) => `«${title}» · ${n} de ${total}`,
     nextHint: 'Le llegará un aviso y verá en Hoy que le toca escribir.',
     alone: 'De momento estás tú solo en esta familia. Invita a alguien para pasarle el boli.',
     invite: 'Invitar a la familia',

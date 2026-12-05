@@ -1,4 +1,5 @@
 import { signedUrls } from '@/lib/signed';
+import { BOOK_SIZE, currentBook } from '@/lib/album-book';
 import { loadMe, myRow } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
@@ -10,7 +11,8 @@ import { supabase } from '@/lib/supabase';
 const BUCKET = 'family-photos';
 
 /** Who it goes to and how many more make a chapter: what the Share screen says */
-export type ShareContext = { familyId: string; others: string[]; toChapter: number };
+/** Who it goes to, and the book in progress it goes into (how many more until its 30) */
+export type ShareContext = { familyId: string; others: string[]; bookId: string | null; bookTitle: string; left: number };
 
 export async function loadShareContext(): Promise<ShareContext | null> {
   const {
@@ -19,29 +21,30 @@ export async function loadShareContext(): Promise<ShareContext | null> {
   if (!session) return null;
   const { data: me } = await myRow('id, family_id, role');
   if (!me || me.role !== 'member') return null;
-  const [{ data: people }, { count }] = await Promise.all([
+  const [{ data: people }, book] = await Promise.all([
     supabase.from('people').select('id, display_name, role').eq('family_id', me.family_id),
-    supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('family_id', me.family_id).is('album_id', null),
+    currentBook(),
   ]);
   // her first, then the rest of the family (not you)
   const others = (people ?? [])
     .filter((p) => p.id !== me.id)
     .sort((a, b) => (a.role === 'senior' ? -1 : b.role === 'senior' ? 1 : 0))
     .map((p) => p.display_name);
-  return { familyId: me.family_id, others, toChapter: 10 - ((count ?? 0) % 10) };
+  return { familyId: me.family_id, others, bookId: book?.id ?? null, bookTitle: book?.title ?? '', left: book ? Math.max(0, BOOK_SIZE - book.count) : BOOK_SIZE };
 }
 
 /**
  * Uploads the photo and shares it. Returns the photo's id, 'tooMany' after 30 in a day, or null if it failed
  * (then the file is removed again, so nothing is left without its row).
  */
-export async function sharePhoto(familyId: string, uri: string, mime: string, caption: string): Promise<string | 'tooMany' | null> {
+export async function sharePhoto(familyId: string, bookId: string, uri: string, mime: string, caption: string): Promise<string | 'tooMany' | null> {
   const body = await (await fetch(uri)).arrayBuffer();
   const ext = mime === 'image/png' ? 'png' : mime === 'image/heic' ? 'heic' : mime === 'image/webp' ? 'webp' : 'jpg';
   const path = `${familyId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const { error: upload } = await supabase.storage.from(BUCKET).upload(path, body, { contentType: mime });
   if (upload) return null;
-  const { data, error } = await supabase.rpc('add_family_photo', { photo_path: path, photo_caption: caption });
+  // into the book in progress (it closes itself at 30)
+  const { data, error } = await supabase.rpc('add_book_photo', { book: bookId, photo_path: path, photo_caption: caption });
   if (error || !data) {
     await supabase.storage.from(BUCKET).remove([path]);
     return error?.message.includes('Too many') ? 'tooMany' : null;
@@ -204,7 +207,7 @@ export async function loadAlbums(): Promise<PhotoAlbum[]> {
 }
 
 /** One photo of a chapter: its link, who shared it, and the newest note on it (the line under it in the flow) */
-export type AlbumPhoto = { id: string; url: string; path: string; by: string; caption: string | null; note: { name: string; body: string } | null };
+export type AlbumPhoto = { id: string; url: string; path: string; by: string; caption: string | null; note: { name: string; body: string } | null; at: string };
 
 export async function loadAlbum(id: string): Promise<{ album: PhotoAlbum | null; photos: AlbumPhoto[] }> {
   const [{ data: album }, { data: rows }] = await Promise.all([
@@ -226,6 +229,7 @@ export async function loadAlbum(id: string): Promise<{ album: PhotoAlbum | null;
       by: name(r.added_by),
       caption: r.caption,
       note: notes[0] ? { name: name(notes[0].author_id), body: notes[0].body } : null,
+      at: r.created_at,
     };
   });
   return { album: { id: album.id, number: album.number, title: album.title, cover: photos[0]?.url ?? '', coverPath: photos[0]?.path ?? '', at: album.created_at, familyId: album.family_id }, photos: photos.filter((p) => p.url) };

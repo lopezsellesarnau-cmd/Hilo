@@ -1,87 +1,114 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
+import { DotBot } from '@/components/dot-bot';
 import { OnboardingStep } from '@/components/onboarding-step';
 import { PressScale } from '@/components/press-scale';
 import { TextField } from '@/components/text-field';
 import { toast } from '@/components/toast';
 import { t } from '@/i18n';
-import { loadBooks, type BookCard } from '@/lib/album-book';
-import { loadMe } from '@/lib/me';
+import { currentBook, loadAlbumBook, setBookCover } from '@/lib/album-book';
 import { goBack } from '@/lib/nav';
-import { loadPhotos, type PhotoTile } from '@/lib/photos';
-import { albumItems, emptyAddress, orderPrint, PRINT_PRICE, type Address, type PrintDraft } from '@/lib/print';
+import { loadAlbum, type AlbumPhoto } from '@/lib/photos';
+import { emptyAddress, orderBookPrint, PRINT_PRICE, type Address, type PrintDraft } from '@/lib/print';
 import { colors, fontWeight } from '@/theme';
 
 const text = t.print;
-const STEPS = 5;
+const STEPS = 4;
 
-type Page = { kind: 'cover' } | { kind: 'photo'; tile: PhotoTile } | { kind: 'text'; body: string; title: string };
+type Draft = Pick<PrintDraft, 'title' | 'subtitle' | 'address'>;
+type Page = { kind: 'cover' } | { kind: 'photo'; photo: AlbumPhoto } | { kind: 'text'; body: string; by: string };
+
+/** The cover: their own photo (or dark), the title, and Hilo's bot small in the lower right, as a watermark */
+function Cover({ uri, title, subtitle, side }: { uri: string | null; title: string; subtitle: string; side: number }) {
+  return (
+    <View style={[styles.sheet, styles.cover, { width: side, height: side }]}>
+      {uri ? <Image source={{ uri }} style={styles.coverPhoto} contentFit="cover" /> : null}
+      <View style={styles.coverShade} />
+      <Text style={styles.coverTitle} numberOfLines={2}>
+        {title}
+      </Text>
+      {subtitle ? <Text style={styles.coverSub}>{subtitle}</Text> : null}
+      <View style={styles.watermark} accessible={false}>
+        <DotBot shape="circle" size={Math.round(side * 0.07)} />
+      </View>
+    </View>
+  );
+}
 
 /**
- * The printed album (plan step 5), in the onboarding's style: what goes in (their books, and the family's photos),
- * the cover's title, a preview of the square pages, where to send it, and the order. One screen, five steps,
- * each one landing like the onboarding bubble. Payment comes later: the order is saved as requested.
+ * Printing a full book (Dec 2026, Arnau): the book of 30 it was made from (param `book`; without it, the one in
+ * progress, so the flow can be previewed). Four steps in the onboarding's style: the cover (their photo, title,
+ * the bot as a small watermark), a preview of the square pages, where to send it, and the order. Payment comes
+ * later: the order is saved as requested.
  */
 export default function PrintFlow() {
+  const { book: bookParam } = useLocalSearchParams<{ book?: string }>();
+  const [bookId, setBookId] = useState<string | null>(bookParam ?? null);
   const [step, setStep] = useState(1);
-  const [books, setBooks] = useState<BookCard[]>([]);
-  const [tiles, setTiles] = useState<PhotoTile[]>([]);
-  const [items, setItems] = useState(0);
-  const [draft, setDraft] = useState<PrintDraft>({ title: '', subtitle: String(new Date().getFullYear()), books: [], photos: true, address: emptyAddress });
+  const [photos, setPhotos] = useState<AlbumPhoto[]>([]);
+  const [texts, setTexts] = useState<{ body: string; by: string }[]>([]);
+  const [count, setCount] = useState(0);
+  const [familyId, setFamilyId] = useState<string | null>(null);
+  const [cover, setCover] = useState<{ uri: string; mime: string } | null>(null);
+  const [draft, setDraft] = useState<Draft>({ title: '', subtitle: String(new Date().getFullYear()), address: emptyAddress });
   const [pageW, setPageW] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    loadBooks()
-      .then((b) => {
-        setBooks(b);
-        // every book with pages goes in to start with
-        setDraft((d) => ({ ...d, books: b.filter((x) => x.pages > 0).map((x) => x.id) }));
-      })
-      .catch(() => {});
-    loadPhotos(40)
-      .then((p) => setTiles(p.tiles))
-      .catch(() => {});
-    loadMe()
-      .then((me) => me && setDraft((d) => (d.title ? d : { ...d, title: me.familyName })))
-      .catch(() => {});
-    albumItems()
-      .then(setItems)
-      .catch(() => {});
-  }, []);
+    (async () => {
+      const id = bookParam ?? (await currentBook())?.id ?? null;
+      if (!id) return;
+      setBookId(id);
+      const { album, photos: p } = await loadAlbum(id);
+      if (!album?.familyId) return;
+      const fid = album.familyId;
+      setPhotos(p);
+      setFamilyId(fid);
+      setDraft((d) => (d.title ? d : { ...d, title: album.title ?? t.photos.chapterN(album.number) }));
+      const { pages } = await loadAlbumBook(id, fid);
+      setTexts(pages.map((x) => ({ body: x.body, by: x.author })));
+      setCount(p.length + pages.length);
+    })().catch(() => setError(t.common.loadFailed));
+  }, [bookParam]);
 
-  const set = (patch: Partial<PrintDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const setAddress = (patch: Partial<Address>) => setDraft((d) => ({ ...d, address: { ...d.address, ...patch } }));
   const back = () => (step > 1 ? setStep(step - 1) : goBack('/family/photos'));
   const next = () => setStep((s) => Math.min(STEPS, s + 1));
 
+  const pickCover = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.85, allowsEditing: true, aspect: [1, 1] });
+    if (res.canceled || !res.assets.length) return;
+    setCover({ uri: res.assets[0].uri, mime: res.assets[0].mimeType ?? 'image/jpeg' });
+  };
+
   const order = async () => {
-    if (saving) return;
+    if (saving || !bookId) return;
     setSaving(true);
     setError(null);
     try {
-      await orderPrint(draft);
-    } catch {
+      if (cover && familyId && !(await setBookCover(bookId, familyId, cover.uri, cover.mime))) throw new Error('cover');
+      await orderBookPrint(bookId, draft);
+    } catch (e) {
       setSaving(false);
-      return setError(t.common.saveFailed);
+      return setError(e instanceof Error && e.message === 'cover' ? text.coverFailed : t.common.saveFailed);
     }
     toast(text.ordered);
     router.dismissAll();
     router.replace('/family/book');
   };
 
-  // The preview: the cover, then photos and the chosen books' pages in turn
-  const chosen = books.filter((b) => draft.books.includes(b.id) && b.first);
-  const photosIn = draft.photos ? tiles : [];
+  // The preview: the cover, then the book's photos and written pages in turn
   const pages: Page[] = [{ kind: 'cover' }];
-  for (let i = 0; i < Math.max(photosIn.length, chosen.length) && pages.length < 13; i++) {
-    if (photosIn[i]) pages.push({ kind: 'photo', tile: photosIn[i] });
-    if (chosen[i]) pages.push({ kind: 'text', body: chosen[i].first!, title: chosen[i].title });
+  for (let i = 0; i < Math.max(photos.length, texts.length) && pages.length < 31; i++) {
+    if (photos[i]) pages.push({ kind: 'photo', photo: photos[i] });
+    if (texts[i]) pages.push({ kind: 'text', ...texts[i] });
   }
 
   const a = draft.address;
@@ -89,42 +116,25 @@ export default function PrintFlow() {
 
   const steps: Record<number, { q: string; hint?: string; body: React.ReactNode; footer: React.ReactNode }> = {
     1: {
-      q: text.contentQ,
-      hint: text.contentHint,
-      body: (
-        <View style={styles.list}>
-          {books.length ? null : <Text style={styles.note}>{text.noBooks}</Text>}
-          {books.map((b) => {
-            const on = draft.books.includes(b.id);
-            return (
-              <PressScale key={b.id} onPress={() => set({ books: on ? draft.books.filter((x) => x !== b.id) : [...draft.books, b.id] })} accessibilityRole="checkbox" accessibilityState={{ checked: on }} style={[styles.row, on && styles.rowOn]}>
-                <Text style={[styles.rowText, on && styles.rowTextOn]} numberOfLines={1}>
-                  {b.title}
-                </Text>
-                <Text style={[styles.rowSub, on && styles.rowTextOn]}>{on ? '✓' : t.albumBook.pages(b.pages)}</Text>
-              </PressScale>
-            );
-          })}
-          <PressScale onPress={() => set({ photos: !draft.photos })} accessibilityRole="checkbox" accessibilityState={{ checked: draft.photos }} style={[styles.row, draft.photos && styles.rowOn]}>
-            <Text style={[styles.rowText, draft.photos && styles.rowTextOn]}>{text.allPhotos}</Text>
-            <Text style={[styles.rowSub, draft.photos && styles.rowTextOn]}>{draft.photos ? '✓' : ''}</Text>
-          </PressScale>
-        </View>
-      ),
-      footer: <BigButton scale="family" label={t.common.continue} onPress={draft.photos || draft.books.length ? next : undefined} />,
-    },
-    2: {
       q: text.coverQ,
       hint: text.coverHint,
       body: (
-        <View style={styles.list}>
+        <View style={styles.list} onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
+          {pageW ? (
+            <PressScale onPress={pickCover} accessibilityRole="button" accessibilityLabel={cover ? text.changeCover : text.pickCover} style={styles.coverPick}>
+              <Cover uri={cover?.uri ?? null} title={draft.title} subtitle={draft.subtitle} side={Math.round(pageW * 0.62)} />
+              <View style={styles.pickPill}>
+                <Text style={styles.pickText}>{cover ? text.changeCover : text.pickCover}</Text>
+              </View>
+            </PressScale>
+          ) : null}
           <TextField label={text.titleLabel} value={draft.title} onChangeText={(v) => set({ title: v })} maxLength={80} autoCapitalize="words" />
           <TextField label={text.subtitleLabel} value={draft.subtitle} onChangeText={(v) => set({ subtitle: v })} placeholder={text.subtitlePlaceholder} maxLength={80} />
         </View>
       ),
       footer: <BigButton scale="family" label={t.common.continue} onPress={draft.title.trim() ? next : undefined} />,
     },
-    3: {
+    2: {
       q: text.previewQ,
       hint: text.previewHint,
       body: (
@@ -134,23 +144,17 @@ export default function PrintFlow() {
               {pages.map((p, i) => (
                 <View key={i} style={[styles.page, { width: pageW, height: pageW }]}>
                   {p.kind === 'cover' ? (
-                    <View style={[styles.sheet, styles.cover]}>
-                      {tiles[0] ? <Image source={{ uri: tiles[0].url, cacheKey: tiles[0].path }} style={styles.coverPhoto} contentFit="cover" /> : null}
-                      <Text style={styles.coverTitle} numberOfLines={2}>
-                        {draft.title}
-                      </Text>
-                      {draft.subtitle ? <Text style={styles.coverSub}>{draft.subtitle}</Text> : null}
-                    </View>
+                    <Cover uri={cover?.uri ?? null} title={draft.title} subtitle={draft.subtitle} side={pageW - 8} />
                   ) : p.kind === 'photo' ? (
                     <View style={[styles.sheet, styles.photoSheet]}>
-                      <Image source={{ uri: p.tile.url, cacheKey: p.tile.path }} style={styles.photo} contentFit="cover" />
+                      <Image source={{ uri: p.photo.url, cacheKey: p.photo.path }} style={styles.photo} contentFit="cover" />
                     </View>
                   ) : (
                     <View style={[styles.sheet, styles.textSheet]}>
-                      <Text style={styles.textTitle}>{p.title}</Text>
-                      <Text style={styles.textBody} numberOfLines={10}>
+                      <Text style={styles.textBody} numberOfLines={11}>
                         {p.body}
                       </Text>
+                      <Text style={styles.textTitle}>{p.by}</Text>
                     </View>
                   )}
                 </View>
@@ -161,7 +165,7 @@ export default function PrintFlow() {
       ),
       footer: <BigButton scale="family" label={t.common.continue} onPress={next} />,
     },
-    4: {
+    3: {
       q: text.addressQ,
       hint: text.addressHint,
       body: (
@@ -182,7 +186,7 @@ export default function PrintFlow() {
       ),
       footer: <BigButton scale="family" label={t.common.continue} onPress={addressOk ? next : undefined} />,
     },
-    5: {
+    4: {
       q: text.confirmQ,
       hint: text.confirmHint,
       body: (
@@ -190,7 +194,7 @@ export default function PrintFlow() {
           <View style={styles.summary}>
             <Text style={styles.sumTitle}>{draft.title}</Text>
             {draft.subtitle ? <Text style={styles.sumSub}>{draft.subtitle}</Text> : null}
-            <Text style={styles.sumLine}>{text.pages(items)}</Text>
+            <Text style={styles.sumLine}>{text.pages(count)}</Text>
             <Text style={styles.sumLine}>{[a.name, a.street, `${a.postcode} ${a.city}`, a.country].filter((x) => x.trim()).join(', ')}</Text>
           </View>
           <View style={styles.priceRow}>
@@ -226,12 +230,17 @@ const styles = StyleSheet.create({
   page: { padding: 4 },
   sheet: { flex: 1, borderRadius: 20, overflow: 'hidden' },
   cover: { justifyContent: 'flex-end', padding: 22, backgroundColor: colors.ink },
-  coverPhoto: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.55 },
-  coverTitle: { fontSize: 34, lineHeight: 36, fontWeight: fontWeight.heavy, letterSpacing: -1, color: colors.onAccent },
+  coverShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', backgroundColor: 'rgba(0,0,0,0.28)' },
+  watermark: { position: 'absolute', right: 12, bottom: 12, opacity: 0.9 },
+  coverPick: { alignItems: 'center', gap: 12, marginBottom: 6 },
+  pickPill: { height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: 'center', backgroundColor: colors.surface },
+  pickText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
+  coverPhoto: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 1 },
+  coverTitle: { paddingRight: 30, fontSize: 34, lineHeight: 36, fontWeight: fontWeight.heavy, letterSpacing: -1, color: colors.onAccent },
   coverSub: { marginTop: 6, fontSize: 16, fontWeight: fontWeight.semibold, color: 'rgba(255,255,255,0.75)' },
   photoSheet: { padding: 18, backgroundColor: colors.background },
   photo: { flex: 1, borderRadius: 6 },
-  textSheet: { padding: 24, gap: 10, backgroundColor: colors.paper },
+  textSheet: { padding: 24, gap: 10, justifyContent: 'space-between', backgroundColor: colors.paper },
   textTitle: { fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
   textBody: { fontSize: 16, lineHeight: 23, color: colors.ink },
   summary: { gap: 6, padding: 20, borderRadius: 24, backgroundColor: colors.background },

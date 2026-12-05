@@ -73,6 +73,9 @@ export const en: Strings = {
   },
 
   print: {
+    pickCover: 'Choose the cover photo',
+    changeCover: 'Change the photo',
+    coverFailed: "We couldn't upload the photo. Try again.",
     button: 'Print the album',
     locked: (n: number, min: number) => `${n} of ${min}`,
     lockedHint: (left: number) => `${left} more photos or pages for your printed album`,
@@ -106,6 +109,12 @@ export const en: Strings = {
   },
 
   albumBook: {
+    newBookCard: 'New book',
+    newBookHint: 'First its name. Then add photos and pages until you reach 30.',
+    textLabel: 'Text',
+    inProgress: 'BOOK IN PROGRESS',
+    printBook: (title: string) => `Print "${title}"`,
+    inBook: (title: string, n: number, total: number) => `"${title}" · ${n} of ${total}`,
     nextHint: "They'll get a notification and see on Today that it's their turn.",
     alone: "For now you're the only one in this family. Invite someone to pass them the pen.",
     invite: 'Invite the family',

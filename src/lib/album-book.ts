@@ -1,4 +1,5 @@
 import { t } from '@/i18n';
+import { seniorId } from '@/lib/grandparents';
 import { loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
@@ -129,4 +130,61 @@ export async function loadBooks(): Promise<BookCard[]> {
     })
     .filter((b) => b.pages > 0 || b.photos === 0)
     .map(({ photos: _photos, ...b }) => b);
+}
+
+/** A book holds 30 things (photos + written pages); then it closes and can be printed */
+export const BOOK_SIZE = 30;
+
+export type CurrentBook = { id: string; title: string; count: number; familyId: string };
+
+/** The book in progress for the grandparent shown (null: none yet, "+ Libro" first) */
+export async function currentBook(): Promise<CurrentBook | null> {
+  const who = await seniorId();
+  if (!who) return null;
+  const { data: id, error } = await supabase.rpc('current_book', { senior: who });
+  if (error) throw error;
+  if (!id) return null;
+  const [{ data: album }, { count: photos }, { count: pages }] = await Promise.all([
+    supabase.from('photo_albums').select('id, number, title, family_id').eq('id', id).single(),
+    supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('album_id', id),
+    supabase.from('album_pages').select('id', { count: 'exact', head: true }).eq('album_id', id),
+  ]);
+  if (!album) return null;
+  return { id: album.id, title: album.title ?? t.photos.chapterN(album.number), count: (photos ?? 0) + (pages ?? 0), familyId: album.family_id };
+}
+
+/** The book's cover: a photo they chose, uploaded to the family's folder */
+export async function setBookCover(bookId: string, familyId: string, uri: string, mime: string): Promise<string | null> {
+  const body = await (await fetch(uri)).arrayBuffer();
+  const ext = mime === 'image/png' ? 'png' : mime === 'image/heic' ? 'heic' : mime === 'image/webp' ? 'webp' : 'jpg';
+  const path = `${familyId}/cover-${Date.now()}.${ext}`;
+  const { error: upload } = await supabase.storage.from('family-photos').upload(path, body, { contentType: mime });
+  if (upload) return null;
+  const { error } = await supabase.rpc('set_book_cover', { book: bookId, cover: path });
+  if (error) {
+    await supabase.storage.from('family-photos').remove([path]);
+    return null;
+  }
+  return path;
+}
+
+/** The newest closed book with its 30, ready to print (null: none yet) */
+export async function bookToPrint(): Promise<{ id: string; title: string } | null> {
+  const me = await loadMe();
+  if (!me) return null;
+  const { data: closed } = await supabase
+    .from('photo_albums')
+    .select('id, number, title')
+    .eq('family_id', me.familyId)
+    .not('closed_at', 'is', null)
+    .order('closed_at', { ascending: false })
+    .limit(3);
+  for (const b of closed ?? []) {
+    const [{ count: photos }, { count: pages }] = await Promise.all([
+      supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('album_id', b.id),
+      supabase.from('album_pages').select('id', { count: 'exact', head: true }).eq('album_id', b.id),
+    ]);
+    if ((photos ?? 0) + (pages ?? 0) >= BOOK_SIZE) return { id: b.id, title: b.title ?? t.photos.chapterN(b.number) };
+  }
+  return null;
 }

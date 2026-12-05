@@ -77,6 +77,9 @@ export const nl: Strings = {
   },
 
   print: {
+    pickCover: 'Kies de omslagfoto',
+    changeCover: 'Andere foto',
+    coverFailed: 'De foto kon niet worden geüpload. Probeer het opnieuw.',
     button: 'Het album laten drukken',
     locked: (n: number, min: number) => `${n} van ${min}`,
     lockedHint: (left: number) => `Nog ${left} foto's of bladzijden voor jullie gedrukte album`,
@@ -110,6 +113,12 @@ export const nl: Strings = {
   },
 
   albumBook: {
+    newBookCard: 'Nieuw boek',
+    newBookHint: "Eerst de naam. Voeg dan foto's en bladzijden toe tot je er 30 hebt.",
+    textLabel: 'Tekst',
+    inProgress: 'BOEK IN WORDING',
+    printBook: (title: string) => `"${title}" laten drukken`,
+    inBook: (title: string, n: number, total: number) => `"${title}" · ${n} van ${total}`,
     nextHint: 'Diegene krijgt een melding en ziet op Vandaag dat hij of zij aan de beurt is.',
     alone: 'Je bent nu de enige in deze familie. Nodig iemand uit om de pen door te geven.',
     invite: 'Familie uitnodigen',
