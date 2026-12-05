@@ -255,8 +255,8 @@ export const nl: Strings = {
   },
 
   pair: {
-    question: (name: string) => (name ? `Verbind de telefoon van ${name}` : 'Verbind de telefoon'),
-    hint: 'Houd de telefoon bij de hand. Het duurt maar even.',
+    question: (name: string) => (name ? `Haal ${name} in Hilo` : 'Haal ze in Hilo'),
+    hint: 'Met deze code komen ze vanaf hun eigen telefoon in jullie familie. Nu, of later vanuit Vandaag.',
     step1: '1. Installeer Hilo op die telefoon via de App Store.',
     step2: '2. Open Hilo en tik op "Ik heb een code".',
     step3: '3. Tik op "QR-code scannen" en richt op dit scherm, of typ de cijfers.',

@@ -251,8 +251,8 @@ export const en: Strings = {
   },
 
   pair: {
-    question: (name: string) => (name ? `Connect ${name}'s phone` : 'Connect their phone'),
-    hint: 'Have their phone at hand. It only takes a moment.',
+    question: (name: string) => (name ? `Bring ${name} into Hilo` : 'Bring them into Hilo'),
+    hint: 'With this code they join your family from their own phone. Do it now, or later from Today.',
     step1: '1. On their phone, install Hilo from the App Store.',
     step2: '2. Open Hilo and tap "I have a code".',
     step3: '3. Tap "Scan the QR code" and point it here, or type the numbers.',

@@ -255,8 +255,8 @@ export const es = {
   },
 
   pair: {
-    question: (name: string) => (name ? `Conecta el móvil de ${name}` : 'Conecta su móvil'),
-    hint: 'Ten su móvil a mano. Es un momento.',
+    question: (name: string) => (name ? `Trae a ${name} a Hilo` : 'Tráelo a Hilo'),
+    hint: 'Con este código entra en vuestra familia desde su móvil. Puedes hacerlo ahora o más tarde desde Hoy.',
     step1: '1. En su móvil, instala Hilo desde la App Store.',
     step2: '2. Abre Hilo y toca «Tengo un código».',
     step3: '3. Toca «Escanear el código QR» y apunta aquí, o escribe los números.',
