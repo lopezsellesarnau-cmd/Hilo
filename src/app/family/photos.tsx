@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PressScale } from '@/components/press-scale';
 import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
+import { isGrandparent, useMe } from '@/lib/me';
 import { loadAlbums, loadPhotos, type PhotoAlbum, type PhotoTile } from '@/lib/photos';
 import { supabase } from '@/lib/supabase';
 import { colors, fontWeight, spacing } from '@/theme';
@@ -19,6 +20,7 @@ const GAP = 8;
  * chapter, and the latest photos in a grid (the new ones marked). Each opens its page with the notes.
  */
 export default function PhotosScreen() {
+  const grandparent = isGrandparent(useMe());
   const { width } = useWindowDimensions();
   const [tiles, setTiles] = useState<PhotoTile[] | null>(null);
   const [toChapter, setToChapter] = useState(10);
@@ -77,10 +79,13 @@ export default function PhotosScreen() {
             <Text style={styles.chapterText}>{t.sharePhoto.toChapter(toChapter)}</Text>
           </View>
 
-          <PressScale onPress={() => router.push('/share-photo')} accessibilityRole="button" style={styles.share}>
-            <Text style={styles.sharePlus}>+</Text>
-            <Text style={styles.shareText}>{text.share}</Text>
-          </PressScale>
+          {/* A grandparent looks and leaves notes; sharing photos is the family's for now (members-only upload) */}
+          {grandparent ? null : (
+            <PressScale onPress={() => router.push('/share-photo')} accessibilityRole="button" style={styles.share}>
+              <Text style={styles.sharePlus}>+</Text>
+              <Text style={styles.shareText}>{text.share}</Text>
+            </PressScale>
+          )}
 
           {tiles && !tiles.length ? <Text style={styles.empty}>{text.empty(her)}</Text> : null}
 

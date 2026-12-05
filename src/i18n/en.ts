@@ -24,9 +24,9 @@ export const en: Strings = {
     /** The dots say this, then "Hilo" */
     hi: 'Hi!',
     tagline: 'A chat a day for the person you love most.',
-    family: "I'm family",
+    family: 'Start a family',
     haveCode: 'I have a code',
-    codeNote: '"I have a code" is for your mother\'s, father\'s or grandparent\'s phone.',
+    codeNote: 'If someone in your family already uses Hilo, they will have sent you a code.',
   },
 
   agree: {
@@ -136,7 +136,7 @@ export const en: Strings = {
   },
 
   pairCode: {
-    subtitle: 'Your family gives it to you. It is 6 numbers, or a QR code.',
+    subtitle: 'Someone in your family who already uses Hilo sends it to you. It is 6 or 8 numbers, or a QR code.',
     scan: 'Scan the QR code',
     connect: 'Connect',
     connecting: 'Connecting…',
@@ -254,6 +254,9 @@ export const en: Strings = {
     talk: 'Shall we chat for a while?',
     pill: (name: string) => `Time for: ${name}.`,
     later: (name: string) => `A reminder: ${name}.`,
+    /** The button on the pill alert */
+    taken: 'I took it',
+    takenSaved: (name: string) => `Noted: ${name}.`,
   },
 
   book: {

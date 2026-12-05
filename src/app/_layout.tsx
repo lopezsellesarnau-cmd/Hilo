@@ -3,17 +3,23 @@ import { router, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { Toaster } from '@/components/toast';
+import { toast, Toaster } from '@/components/toast';
+import { t } from '@/i18n';
 import { CaptchaHost } from '@/lib/captcha';
-import { reminderUrl } from '@/lib/reminders';
+import { firstTime, reminderUrl, takenFromReminder } from '@/lib/reminders';
 import { colors } from '@/theme';
 
 export default function RootLayout() {
   // Toasts sit above the family's tab bar
   const pathname = usePathname();
-  // Tapping a reminder while Hilo is running opens the talk or the pills (cold start: see index.tsx)
+  // Tapping a reminder while Hilo is running opens the pills (cold start: see index.tsx).
+  // "Ya me la he tomado" on a pill alert notes it and says so; if that fails, the pills screen opens instead.
   useEffect(() => {
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
+    const sub = Notifications.addNotificationResponseReceivedListener(async (r) => {
+      if (!firstTime(r)) return;
+      const saved = await takenFromReminder(r).catch(() => null);
+      Notifications.clearLastNotificationResponse();
+      if (saved !== null) return toast(t.reminders.takenSaved(saved));
       const url = reminderUrl(r.notification);
       if (url) router.push(url);
     });

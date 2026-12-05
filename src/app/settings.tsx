@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/big-button';
 import { ListRow } from '@/components/list-row';
+import { isGrandparent, useMe } from '@/lib/me';
 import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
 import { PRIVACY_URL, SUPPORT_URL, TERMS_URL } from '@/lib/legal';
@@ -64,6 +65,10 @@ export default function SettingsScreen() {
   }, []);
 
   const [senior, setSenior] = useState<Senior | null>(null);
+  // The grandparent on their own phone: only help and the legal pages. Signing out or deleting the account
+  // would undo the pairing (it's an account with no email), and their settings are the family's to change.
+  const me = useMe();
+  const grandparent = isGrandparent(me);
   const [members, setMembers] = useState(0);
   const [relinking, setRelinking] = useState(false);
   const [relinkError, setRelinkError] = useState<string | null>(null);
@@ -148,7 +153,7 @@ export default function SettingsScreen() {
             {email ? <Text style={styles.subtitle}>{email}</Text> : null}
           </View>
 
-          {senior ? (
+          {senior && !grandparent ? (
             <View style={styles.section}>
               <Text style={styles.label}>{senior.display_name.toUpperCase()}</Text>
               <ListRow
@@ -190,18 +195,22 @@ export default function SettingsScreen() {
             </View>
           ) : null}
 
-          <View style={styles.section}>
-            <Text style={styles.label}>{text.familyLabel}</Text>
-            <ListRow title={text.invite} detail={text.membersValue(members)} onPress={() => router.push('/invite')} />
-          </View>
+          {grandparent ? null : (
+            <>
+              <View style={styles.section}>
+                <Text style={styles.label}>{text.familyLabel}</Text>
+                <ListRow title={text.invite} detail={text.membersValue(members)} onPress={() => router.push('/invite')} />
+              </View>
 
-          <View style={styles.section}>
-            <Text style={styles.label}>{text.account}</Text>
-            <View style={styles.group}>
-              <Row label={text.subscription} onPress={() => Linking.openURL(SUBSCRIPTIONS_URL)} />
-              <Row label={text.signOut} onPress={signOut} last />
-            </View>
-          </View>
+              <View style={styles.section}>
+                <Text style={styles.label}>{text.account}</Text>
+                <View style={styles.group}>
+                  <Row label={text.subscription} onPress={() => Linking.openURL(SUBSCRIPTIONS_URL)} />
+                  <Row label={text.signOut} onPress={signOut} last />
+                </View>
+              </View>
+            </>
+          )}
 
           <View style={styles.section}>
             <Text style={styles.label}>{text.helpLegal}</Text>
@@ -214,9 +223,11 @@ export default function SettingsScreen() {
             <Text style={styles.credit}>{text.weatherCredit}</Text>
           </View>
 
-          <Pressable onPress={() => setConfirming(true)} accessibilityRole="button" style={styles.deleteLink}>
-            <Text style={styles.danger}>{text.deleteAccount}</Text>
-          </Pressable>
+          {grandparent ? null : (
+            <Pressable onPress={() => setConfirming(true)} accessibilityRole="button" style={styles.deleteLink}>
+              <Text style={styles.danger}>{text.deleteAccount}</Text>
+            </Pressable>
+          )}
 
           {confirming ? (
             <View style={styles.confirm}>

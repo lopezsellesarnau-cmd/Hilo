@@ -86,7 +86,7 @@ export default function ConsentScreen() {
                 // The screen just promised "Hilo te avisará": ask for notifications now, when it makes sense
                 await askForReminders();
                 // v2: first she picks the shape of her Hilo (not again when she only accepted a new text)
-                router.replace(again ? '/home' : '/choose-hilo');
+                router.replace(again ? '/family/today' : '/choose-hilo');
               }}
             />
           </View>

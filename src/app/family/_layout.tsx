@@ -4,10 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
 
 import { t } from '@/i18n';
+import { registerSeniorCalls } from '@/lib/call';
 import { loadCalls } from '@/lib/calls';
+import { isGrandparent, loadMe } from '@/lib/me';
 import { unreadMessages } from '@/lib/messages';
 import { unseenPhotos } from '@/lib/photos';
 import { familyHasAccess, myFamilyId } from '@/lib/purchases';
+import { registerSeniorPush } from '@/lib/push';
+import { askForReminders, registerPillActions, scheduleReminders } from '@/lib/reminders';
+import { loadSeniorDay } from '@/lib/senior-day';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/theme';
 
@@ -51,6 +56,27 @@ export default function FamilyLayout() {
     if (allowed) refreshBadges();
   }, [allowed, refreshBadges]);
 
+  // A grandparent on their own phone: the family can ring it and share photos to it, and their pill alarms
+  // ("Ya me la he tomado" on each) are set from here now that their old Home is gone.
+  // They don't see the Familia tab: it's about calling them.
+  const [grandparent, setGrandparent] = useState(false);
+  useEffect(() => {
+    if (!allowed) return;
+    loadMe()
+      .then(async (me) => {
+        if (!isGrandparent(me)) return;
+        setGrandparent(true);
+        registerSeniorCalls();
+        registerSeniorPush();
+        await registerPillActions();
+        if (!(await askForReminders())) return;
+        const day = await loadSeniorDay();
+        // No daily-talk alarm any more: only the pills
+        if (day.me) await scheduleReminders(null, day.meds);
+      })
+      .catch(() => {});
+  }, [allowed]);
+
   if (!allowed) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
 
   // The system tab bar: Liquid Glass on iPhone, Material on Android. SF Symbols on iPhone, Material icons elsewhere.
@@ -90,7 +116,7 @@ export default function FamilyLayout() {
         {/* `hidden` showed a "0" on iOS: no badge at all when nothing waits */}
         {badges.stories ? <NativeTabs.Trigger.Badge>{String(badges.stories)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="talks">
+      <NativeTabs.Trigger name="talks" hidden={grandparent}>
         <NativeTabs.Trigger.Label>{t.talks.tab}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="person.2" md="group" />
         <NativeTabs.Trigger.Badge hidden={!badges.messages && !badges.callDue}>

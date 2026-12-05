@@ -8,13 +8,14 @@ import { BigButton } from '@/components/big-button';
 import { ScreenHeader } from '@/components/screen-header';
 import { LiveBot } from '@/components/live-bot';
 import { t } from '@/i18n';
-import { codeFromInviteQr, JOIN_MESSAGES, joinFamily } from '@/lib/invite';
+import { codeFromInviteQr, JOIN_MESSAGES, joinFamily, setPendingInvite } from '@/lib/invite';
 import { codeFromQr, pair, PAIR_MESSAGES } from '@/lib/pairing';
 import { colors, fontSize, fontWeight, spacing } from '@/theme';
 
 /**
  * The senior's phone reads the QR on the family's screen, then pairs like a typed code.
  * With mode=join, a new family member reads another member's invite QR instead and joins that family.
+ * From Welcome ("Tengo un código") either QR works: a family invite keeps its code and starts the email step.
  */
 export default function PairScanScreen() {
   const { mode, memberName = '' } = useLocalSearchParams<{ mode?: 'join'; memberName?: string }>();
@@ -26,6 +27,14 @@ export default function PairScanScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const scanned = async (data: string) => {
+    // From Welcome: a family member's invite QR (hilo://join?code=8 digits), not a grandparent's code
+    const invite = !joining && /join/.test(data) ? codeFromInviteQr(data) : null;
+    if (invite && !busy.current) {
+      busy.current = true;
+      setPendingInvite(invite);
+      router.replace('/onboarding/email');
+      return;
+    }
     const code = joining ? codeFromInviteQr(data) : codeFromQr(data);
     if (!code || busy.current) return;
     busy.current = true;

@@ -40,7 +40,7 @@ export async function nextFamilyRoute(userId: string): Promise<Href> {
 
 /**
  * Where the app should open, from the saved session:
- * nobody → Welcome, the senior's phone → their home (or consent first), family → nextFamilyRoute().
+ * nobody → Welcome, a grandparent's phone → the family's Hoy (consent first), family → nextFamilyRoute().
  */
 export async function startRoute(): Promise<Href | null> {
   const {
@@ -61,8 +61,8 @@ export async function startRoute(): Promise<Href | null> {
     const found = await supabase.from('people').select('id').eq('user_id', session.user.id).maybeSingle();
     // An anonymous session without a person is a pairing that never finished
     if (missing(found)) return null;
-    // No internet: her phone, so her Home (it says there's no connection), never Welcome
-    if (!found.data) return '/home';
+    // No internet: her phone, so the family's Hoy (it says there's no connection), never Welcome
+    if (!found.data) return '/family/today';
     const { count, error } = await supabase
       .from('consents')
       .select('id', { count: 'exact', head: true })
@@ -70,7 +70,8 @@ export async function startRoute(): Promise<Href | null> {
       // Only the current text counts: a new one is shown once more before Home
       .in('version', [CONSENT_VERSION, ORG_CONSENT_VERSION])
       .is('revoked_at', null);
-    return count || error ? '/home' : { pathname: '/consent', params: { personId: found.data.id } };
+    // One app since Dec 2026: a grandparent sees the family's screens too
+    return count || error ? '/family/today' : { pathname: '/consent', params: { personId: found.data.id } };
   }
   return nextFamilyRoute(session.user.id);
 }

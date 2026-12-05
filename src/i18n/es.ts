@@ -26,9 +26,9 @@ export const es = {
     /** The dots say this, then "Hilo" */
     hi: '¡Hola!',
     tagline: 'Una charla al día para quien más quieres.',
-    family: 'Soy familiar',
+    family: 'Crear una familia',
     haveCode: 'Tengo un código',
-    codeNote: '«Tengo un código» es para el móvil de tu madre, padre o abuelo.',
+    codeNote: 'Si alguien de tu familia ya usa Hilo, te habrá mandado un código.',
   },
 
   // "Acepto los Términos y la Política de privacidad.": the two names are links
@@ -140,7 +140,7 @@ export const es = {
   },
 
   pairCode: {
-    subtitle: 'Te lo da tu familia. Son 6 números, o un código QR.',
+    subtitle: 'Te lo manda alguien de tu familia que ya usa Hilo. Son 6 u 8 números, o un código QR.',
     scan: 'Escanear el código QR',
     connect: 'Conectar',
     connecting: 'Conectando…',
@@ -260,6 +260,9 @@ export const es = {
     talk: '¿Charlamos un rato?',
     pill: (name: string) => `Te toca: ${name.toLowerCase()}.`,
     later: (name: string) => `Te lo recuerdo: ${name.toLowerCase()}.`,
+    /** The button on the pill alert */
+    taken: 'Ya me la he tomado',
+    takenSaved: (name: string) => `Apuntado: ${name.toLowerCase()}.`,
   },
 
   book: {

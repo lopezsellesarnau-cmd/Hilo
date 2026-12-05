@@ -28,9 +28,9 @@ export const nl: Strings = {
     /** The dots say this, then "Hilo" */
     hi: 'Hoi!',
     tagline: 'Elke dag een praatje voor wie je het liefst hebt.',
-    family: 'Ik ben familie',
+    family: 'Een familie maken',
     haveCode: 'Ik heb een code',
-    codeNote: '"Ik heb een code" is voor de telefoon van je moeder, vader of opa of oma.',
+    codeNote: 'Gebruikt iemand in je familie Hilo al? Dan heeft die je een code gestuurd.',
   },
 
   agree: {
@@ -140,7 +140,7 @@ export const nl: Strings = {
   },
 
   pairCode: {
-    subtitle: 'U krijgt hem van uw familie. Het zijn 6 cijfers, of een QR-code.',
+    subtitle: 'Iemand uit uw familie die Hilo al gebruikt stuurt hem. Het zijn 6 of 8 cijfers, of een QR-code.',
     scan: 'QR-code scannen',
     connect: 'Verbinden',
     connecting: 'Verbinden…',
@@ -258,6 +258,9 @@ export const nl: Strings = {
     talk: 'Zullen we even praten?',
     pill: (name: string) => `Tijd voor: ${name}.`,
     later: (name: string) => `Niet vergeten: ${name}.`,
+    /** The button on the pill alert */
+    taken: 'Ingenomen',
+    takenSaved: (name: string) => `Genoteerd: ${name}.`,
   },
 
   book: {

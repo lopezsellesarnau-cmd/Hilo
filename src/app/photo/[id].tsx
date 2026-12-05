@@ -160,7 +160,7 @@ export default function PhotoScreen() {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.top}>
           <Pressable
-            onPress={() => goBack(senior ? '/home' : '/family/today')}
+            onPress={() => goBack('/family/today')}
             accessibilityRole="button"
             accessibilityLabel={t.common.back}
             hitSlop={10}

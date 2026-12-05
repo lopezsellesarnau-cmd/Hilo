@@ -28,6 +28,8 @@ type Props = {
   value: string;
   onChangeText: (code: string) => void;
   length: number;
+  /** Room to grow: the row starts with `length` boxes and becomes `grow` once more digits are typed (one screen for a 6-digit and an 8-digit code). */
+  grow?: number;
   status?: CodeStatus;
   autoFocus?: boolean;
   /** No visible label (it stays for VoiceOver), for screens that already say what to type (the staff web). */
@@ -59,7 +61,8 @@ export function CodeBoxes({
   label,
   value,
   onChangeText,
-  length,
+  length: base,
+  grow,
   status = 'idle',
   autoFocus,
   hideLabel = false,
@@ -75,6 +78,10 @@ export function CodeBoxes({
   // Digits that arrive together drop in one after another from here
   const [from, setFrom] = useState(0);
   const shake = useSharedValue(0);
+
+  // the boxes shown: the base number, or the bigger one once there are more digits
+  const max = Math.max(base, grow ?? base);
+  const length = value.length > base ? max : base;
 
   const busy = status === 'checking';
   const done = status === 'success';
@@ -98,7 +105,7 @@ export function CodeBoxes({
     let digits = raw.replace(/\D/g, '');
     // After a wrong code, the next digit starts over instead of being added
     if (wrong) digits = digits.slice(value.length);
-    digits = digits.slice(0, length);
+    digits = digits.slice(0, max);
     setFrom(wrong ? 0 : value.length);
     onChangeText(digits);
   };
@@ -172,11 +179,11 @@ export function CodeBoxes({
           autoComplete="one-time-code"
           textContentType="oneTimeCode"
           // Room for a pasted code with spaces ("1234 5678")
-          maxLength={length * 2}
+          maxLength={max * 2}
           caretHidden
           contextMenuHidden={false}
           accessibilityLabel={label}
-          accessibilityHint={`${length} digits`}
+          accessibilityHint={grow ? `${base} or ${max} digits` : `${base} digits`}
           style={styles.input}
         />
       </View>

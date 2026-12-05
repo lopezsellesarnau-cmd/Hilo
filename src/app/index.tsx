@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 
 import { loadHiloShape } from '@/lib/hilo-shape';
-import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,13 +14,15 @@ import { WideSplit } from '@/components/wide-split';
 import { t } from '@/i18n';
 import { useWide, wideBotSize } from '@/lib/layout';
 import { startRoute } from '@/lib/onboarding';
-import { reminderUrl } from '@/lib/reminders';
+import { toast } from '@/components/toast';
+import { firstTime, reminderUrl, takenFromReminder } from '@/lib/reminders';
 import { colors, family, fontWeight, spacing } from '@/theme';
 
 /**
  * First screen when nobody is signed in (prototype of 1 Dec 2026): Hilo in ink dots that turns into
  * "Hi!" and "Hilo" and back, the line in big bold, two buttons. All on one screen.
- * "Soy familiar" starts the family onboarding; "Tengo un código" is for the senior's phone.
+ * "Crear una familia" starts the family onboarding; "Tengo un código" joins a family someone already made
+ * (a grandparent's 6-digit code, or an 8-digit invite for anyone else: see pair-code.tsx).
  */
 export default function WelcomeScreen() {
   const { width, height } = useWindowDimensions();
@@ -38,11 +40,17 @@ export default function WelcomeScreen() {
         // her Hilo's shape, for every Bot from here on
         loadHiloShape().catch(() => {});
         router.replace(route);
-        // Hilo was opened by tapping a reminder: go on to the talk or the pills
+        // Hilo was opened from an alert: "Ya me la he tomado" notes the pill; a tap opens the pills or the photo
         const last = Notifications.getLastNotificationResponse();
-        const url = last ? reminderUrl(last.notification) : null;
-        // her reminders on her phone; a shared photo on any phone
-        if (url && (route === '/home' || url.startsWith('/photo/'))) router.push(url);
+        if (!last || !firstTime(last)) return;
+        Notifications.clearLastNotificationResponse();
+        takenFromReminder(last)
+          .catch(() => null)
+          .then((saved) => {
+            if (saved !== null) return toast(t.reminders.takenSaved(saved));
+            const url = reminderUrl(last.notification);
+            if (url) router.push(url);
+          });
       })
       .catch(() => setChecking(false));
   }, []);
@@ -69,13 +77,8 @@ export default function WelcomeScreen() {
   const buttons = (
     <Animated.View entering={FadeInDown.duration(500).delay(400)} style={styles.buttons}>
       <BigButton scale="family" label={t.welcome.family} onPress={() => router.push('/onboarding/email')} />
-      {/* Her side needs the phone (voice, reminders): on the web, only the family's */}
-      {Platform.OS === 'web' ? null : (
-        <>
-          <BigButton scale="family" variant="soft" label={t.welcome.haveCode} onPress={() => router.push('/pair-code')} />
-          <Text style={styles.note}>{t.welcome.codeNote}</Text>
-        </>
-      )}
+      <BigButton scale="family" variant="soft" label={t.welcome.haveCode} onPress={() => router.push('/pair-code')} />
+      <Text style={styles.note}>{t.welcome.codeNote}</Text>
     </Animated.View>
   );
 

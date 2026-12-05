@@ -37,7 +37,7 @@ export default function ChooseHilo() {
     if (family) {
       goBack('/settings');
       toast(t.common.saved);
-    } else router.replace('/home');
+    } else router.replace('/family/today');
   };
 
   const options = ORDER.map((s) => ({

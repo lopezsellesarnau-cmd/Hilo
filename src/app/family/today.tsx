@@ -14,6 +14,7 @@ import { loadTodayDoses, TodayPills } from '@/components/today-pills';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { loadCalls, loadMonth, type MemberCalls } from '@/lib/calls';
+import { useMe } from '@/lib/me';
 import { loadLatestPhoto, type LatestPhoto } from '@/lib/photos';
 import { registerFamilyPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
@@ -172,6 +173,9 @@ export default function TodayScreen() {
 
   const talkedAt = lastTalk ? localNow(senior?.timezone ?? 'UTC', new Date(lastTalk.started_at)).time.replace(/^0/, '') : null;
   const canCall = Boolean(senior?.user_id);
+  // The grandparent on their own phone: no "call her" for themselves
+  const me = useMe();
+  const self = Boolean(senior && me && me.personId === senior.id);
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']} {...handlers}>
@@ -193,7 +197,7 @@ export default function TodayScreen() {
                 </View>
               ) : null}
               {/* Always there: without her phone connected yet, it says so instead of hiding */}
-              {senior ? (
+              {senior && !self ? (
                 <PressScale
                   onPress={canCall ? () => router.push('/call') : () => setRing('noPhone')}
                   accessibilityRole="button"
@@ -213,11 +217,11 @@ export default function TodayScreen() {
             <Text style={v2.ringNote} accessibilityLiveRegion="polite">
               {ringNote[ring]}
             </Text>
-          ) : senior && canCall && callDue ? (
+          ) : senior && canCall && callDue && !self ? (
             <Text style={v2.ringNote}>{text.callDue(senior.display_name)}</Text>
           ) : null}
           {/* Hilo rings her for a chat (not the family's own call) */}
-          {senior && canCall && !ringing ? (
+          {senior && canCall && !ringing && !self ? (
             <Pressable onPress={callNow} accessibilityRole="button" hitSlop={8} style={v2.hiloNow}>
               <Text style={v2.hiloNowText}>{t.voiceCall.hiloNow}</Text>
             </Pressable>

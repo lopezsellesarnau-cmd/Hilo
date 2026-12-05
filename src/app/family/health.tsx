@@ -12,6 +12,7 @@ import { type WeightPoint } from '@/components/weight-chart';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { cachedDocs } from '@/lib/documents';
+import { isGrandparent, useMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 import { showTime, type Dose } from '@/lib/time';
 import { loadVisitNotes, type VisitNotes } from '@/lib/visit-notes';
@@ -62,6 +63,7 @@ const kg = (n: number) => n.toFixed(1).replace('.', ',');
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${kg(Math.abs(n))}`;
 
 export default function HealthScreen() {
+  const grandparent = isGrandparent(useMe());
   const text = t.health;
   const reduce = useReducedMotion();
   const [senior, setSenior] = useState<Senior | null>(null);
@@ -232,7 +234,8 @@ export default function HealthScreen() {
       more: go(text.shareNotes, shareNotes),
     },
   };
-  const ROWS: BlockId[][] = [['pills', 'weight'], ['docs', 'visits'], ...(notes && next ? [['notes'] as BlockId[]] : [])];
+  // A grandparent doesn't get the documents: they're opened with the family's own keys (members only)
+  const ROWS: BlockId[][] = [['pills', 'weight'], grandparent ? ['visits'] : ['docs', 'visits'], ...(notes && next ? [['notes'] as BlockId[]] : [])];
   const openRow = ROWS.findIndex((r) => r.includes(open as BlockId));
   const layout = reduce ? undefined : LinearTransition.springify().damping(16).stiffness(280).mass(0.8);
 
