@@ -56,3 +56,8 @@ export async function orderBookPrint(bookId: string, d: Pick<PrintDraft, 'title'
   if (error || !data) throw error ?? new Error('order_book_print');
   return data as string;
 }
+
+/** An order whose payment was closed or failed: removed again by whoever made it */
+export async function dropUnpaid(orderId: string) {
+  await supabase.rpc('drop_unpaid_print', { order_id: orderId });
+}

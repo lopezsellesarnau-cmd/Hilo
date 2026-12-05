@@ -77,6 +77,9 @@ export const es = {
   },
 
   print: {
+    cartLabel: (title: string) => `Álbum «${title}», envío incluido`,
+    payFailed: 'No se ha podido cobrar. No se te ha cargado nada. Vuelve a probar.',
+    noApplePay: 'Para pagar el álbum hace falta Apple Pay en este iPhone (Cartera).',
     pickCover: 'Elegir la foto de portada',
     changeCover: 'Cambiar la foto',
     coverFailed: 'No hemos podido subir la foto. Vuelve a probar.',

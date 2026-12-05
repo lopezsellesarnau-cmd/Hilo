@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ApplePayButton } from '@/components/apple-pay-button';
 import { BigButton } from '@/components/big-button';
 import { DotBot } from '@/components/dot-bot';
 import { OnboardingStep } from '@/components/onboarding-step';
@@ -13,8 +14,9 @@ import { toast } from '@/components/toast';
 import { t } from '@/i18n';
 import { currentBook, loadAlbumBook, setBookCover } from '@/lib/album-book';
 import { goBack } from '@/lib/nav';
+import { canApplePay, payForPrint } from '@/lib/pay';
 import { loadAlbum, type AlbumPhoto } from '@/lib/photos';
-import { emptyAddress, orderBookPrint, PRINT_PRICE, type Address, type PrintDraft } from '@/lib/print';
+import { dropUnpaid, emptyAddress, orderBookPrint, PRINT_PRICE, type Address, type PrintDraft } from '@/lib/print';
 import { colors, fontWeight } from '@/theme';
 
 const text = t.print;
@@ -58,6 +60,7 @@ export default function PrintFlow() {
   const [pageW, setPageW] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [applePay, setApplePay] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -76,6 +79,12 @@ export default function PrintFlow() {
     })().catch(() => setError(t.common.loadFailed));
   }, [bookParam]);
 
+  useEffect(() => {
+    canApplePay()
+      .then(setApplePay)
+      .catch(() => {});
+  }, []);
+
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const setAddress = (patch: Partial<Address>) => setDraft((d) => ({ ...d, address: { ...d.address, ...patch } }));
   const back = () => (step > 1 ? setStep(step - 1) : goBack('/family/photos'));
@@ -91,12 +100,21 @@ export default function PrintFlow() {
     if (saving || !bookId) return;
     setSaving(true);
     setError(null);
+    let orderId: string;
     try {
       if (cover && familyId && !(await setBookCover(bookId, familyId, cover.uri, cover.mime))) throw new Error('cover');
-      await orderBookPrint(bookId, draft);
+      orderId = await orderBookPrint(bookId, draft);
     } catch (e) {
       setSaving(false);
       return setError(e instanceof Error && e.message === 'cover' ? text.coverFailed : t.common.saveFailed);
+    }
+    // Apple's sheet; closed or failed, the unpaid order goes away again
+    const paid = await payForPrint(orderId, text.cartLabel(draft.title)).catch(() => 'failed' as const);
+    if (paid !== 'paid') {
+      await dropUnpaid(orderId).catch(() => {});
+      setSaving(false);
+      if (paid === 'failed') setError(text.payFailed);
+      return;
     }
     toast(text.ordered);
     router.dismissAll();
@@ -203,7 +221,7 @@ export default function PrintFlow() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
       ),
-      footer: <BigButton scale="family" label={saving ? t.common.saving : text.order} onPress={order} />,
+      footer: applePay ? <ApplePayButton onPress={order} disabled={saving} /> : <Text style={styles.error}>{text.noApplePay}</Text>,
     },
   };
 

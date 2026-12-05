@@ -96,7 +96,8 @@
       "@config-plugins/react-native-callkeep",
       "@livekit/react-native-expo-plugin",
       ["@config-plugins/react-native-webrtc", { "microphonePermission": "Hilo usa el micrófono para escucharte cuando hablas con Hilo y en las llamadas con tu familia." }],
-      "./plugins/with-call-icon"
+      "./plugins/with-call-icon",
+      ["@stripe/stripe-react-native", { "merchantIdentifier": "merchant.com.arnolop.hilo", "enableGooglePay": false }]
     ],
     "experiments": {
       "typedRoutes": true,
