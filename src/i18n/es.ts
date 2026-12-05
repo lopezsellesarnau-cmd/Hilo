@@ -76,6 +76,15 @@ export const es = {
     placeholder: 'Laura',
   },
 
+  hiloChat: {
+    button: 'Hilo',
+    hint: 'Habla con Hilo',
+    hello: (name: string) => `¡Hola, ${name}! ¿Qué tal estáis hoy?`,
+    placeholder: 'Escribe a Hilo',
+    send: 'Enviar',
+    failed: 'No ha llegado. Vuelve a probar.',
+  },
+
   print: {
     payFailed: 'No se ha podido cobrar. No se te ha cargado nada. Vuelve a probar.',
     pay: (price: string) => `Pagar · ${price}`,

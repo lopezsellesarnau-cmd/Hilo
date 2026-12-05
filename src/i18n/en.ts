@@ -72,6 +72,15 @@ export const en: Strings = {
     placeholder: 'Laura',
   },
 
+  hiloChat: {
+    button: 'Hilo',
+    hint: 'Talk to Hilo',
+    hello: (name: string) => `Hi ${name}! How are you all doing today?`,
+    placeholder: 'Write to Hilo',
+    send: 'Send',
+    failed: "It didn't go through. Try again.",
+  },
+
   print: {
     payFailed: "The payment didn't go through. You haven't been charged. Try again.",
     pay: (price: string) => `Pay · ${price}`,

@@ -9,14 +9,16 @@ import { FamilySwitcher } from '@/components/family-switcher';
 import { GrandparentRow } from '@/components/grandparent-row';
 import { TurnCard } from '@/components/turn-card';
 import { LiveBot, useFinger } from '@/components/live-bot';
-import { GearIcon, PhoneIcon } from '@/components/icons';
+import { DotBot } from '@/components/dot-bot';
+import { HiloChat } from '@/components/hilo-chat';
+import { GearIcon } from '@/components/icons';
 import { ListRow } from '@/components/list-row';
 import { PressScale } from '@/components/press-scale';
 import { TiltPhoto } from '@/components/tilt-photo';
 import { loadTodayDoses, TodayPills } from '@/components/today-pills';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
-import { loadCalls, loadMonth, type MemberCalls } from '@/lib/calls';
+import { loadMonth, type MemberCalls } from '@/lib/calls';
 import { useMe } from '@/lib/me';
 import { loadLatestPhoto, type LatestPhoto } from '@/lib/photos';
 import { registerFamilyPush } from '@/lib/push';
@@ -38,7 +40,6 @@ const NOTE_MS = 3 * 86_400_000;
 
 const text = t.today;
 /** Same as quiet-alert: after this, "llama" becomes one of the things to do */
-const CALL_DAYS = 3;
 
 /** Her talks today, in her time zone. The latest one first */
 const talkedToday = (talks: Talk[], timeZone: string) => {
@@ -69,8 +70,8 @@ export default function TodayScreen() {
   // Her next medical visit, if it's within two weeks: the split-flap board
   const [visit, setVisit] = useState<Visit | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Nobody in the family has talked with her for CALL_DAYS: one of the things to do today
-  const [callDue, setCallDue] = useState(false);
+  // Talk to Hilo, open
+  const [chatOpen, setChatOpen] = useState(false);
   // "Llamar ahora": what happened when it was pressed (the Edge Function ring makes her phone ring)
   const [ring, setRing] = useState<'ringing' | 'tooSoon' | 'noPhone' | 'failed' | null>(null);
   const ringNote = { ringing: text.ringing, tooSoon: text.ringTooSoon, noPhone: text.ringNoPhone, failed: text.ringFailed };
@@ -101,7 +102,7 @@ export default function TodayScreen() {
     setSenior(data as Senior | null);
     if (!data) return;
     const { data: session } = await supabase.auth.getSession();
-    const [{ data: rows }, { data: stories }, calls, { count: everTalked }, { count: meds }, { count: members }, { data: mine }, doses, monthCalls] =
+    const [{ data: rows }, { data: stories }, { count: everTalked }, { count: meds }, { count: members }, { data: mine }, doses, monthCalls] =
       await Promise.all([
         // Enough to cover today even with several talks
         supabase
@@ -116,7 +117,6 @@ export default function TodayScreen() {
           .eq('person_id', data.id)
           .eq('status', 'draft')
           .order('created_at', { ascending: false }),
-        data.user_id ? loadCalls(data.id, 1) : Promise.resolve(null),
         supabase.from('talk_sessions').select('id', { count: 'exact', head: true }).eq('person_id', data.id),
         supabase.from('medications').select('id', { count: 'exact', head: true }).eq('person_id', data.id).eq('active', true),
         supabase.from('people').select('id', { count: 'exact', head: true }).eq('role', 'member').eq('family_id', data.family_id),
@@ -141,7 +141,6 @@ export default function TodayScreen() {
     setNote((rows ?? []).find((r) => r.family_note && Date.now() - Date.parse(r.started_at) < NOTE_MS)?.family_note ?? null);
     setDrafts(stories ?? []);
     // Same rule as the evening nudge: 3 days since the last call (or since her phone was connected)
-    setCallDue(Boolean(calls && (!calls.length || Date.now() - Date.parse(calls[0].at) >= CALL_DAYS * 86_400_000)));
     setFirstDay(everTalked ? null : { pills: Boolean(meds), family: (members ?? 0) > 1 });
   }, []);
 
@@ -202,16 +201,11 @@ export default function TodayScreen() {
                   <Text style={v2.nameText} numberOfLines={1}>{senior.display_name}</Text>
                 </View>
               ) : null}
-              {/* Always there: without her phone connected yet, it says so instead of hiding */}
+              {/* Talk to Hilo: a small bubble opens from here (the family's own call is gone) */}
               {senior && !self ? (
-                <PressScale
-                  onPress={canCall ? () => router.push('/call') : () => setRing('noPhone')}
-                  accessibilityRole="button"
-                  accessibilityLabel={text.ring(senior.display_name)}
-                  accessibilityHint={text.ringHint}
-                  style={[v2.call, !canCall && v2.callOff]}>
-                  <PhoneIcon size={16} color={colors.onAccent} />
-                  <Text style={v2.callText}>{text.call}</Text>
+                <PressScale onPress={() => setChatOpen(true)} accessibilityRole="button" accessibilityLabel={t.hiloChat.hint} style={v2.call}>
+                  <DotBot shape="circle" size={20} />
+                  <Text style={v2.callText}>{t.hiloChat.button}</Text>
                 </PressScale>
               ) : null}
               <PressScale onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={t.settings.title} hitSlop={8} style={styles.gear}>
@@ -227,8 +221,6 @@ export default function TodayScreen() {
             <Text style={v2.ringNote} accessibilityLiveRegion="polite">
               {ringNote[ring]}
             </Text>
-          ) : senior && canCall && callDue && !self ? (
-            <Text style={v2.ringNote}>{text.callDue(senior.display_name)}</Text>
           ) : null}
           {/* Hilo rings her for a chat (not the family's own call) */}
           {senior && canCall && !ringing && !self ? (
@@ -380,6 +372,21 @@ export default function TodayScreen() {
           ) : null}
         </ScrollView>
       </WideFrame>
+      {senior && !self ? (
+        <HiloChat
+          open={chatOpen}
+          onClose={() => setChatOpen(false)}
+          seniorId={senior.id}
+          me={me?.name ?? ''}
+          today={[
+            talks.length ? `${senior.display_name} talked with Hilo today.` : `${senior.display_name} hasn't talked with Hilo yet today.`,
+            note ? `Hilo's note from the talk: ${note}` : '',
+            pills ? `Pills today: ${pills.taken} of ${pills.total} taken${pills.next ? `, next at ${pills.next}` : ''}.` : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -392,7 +399,7 @@ const v2 = StyleSheet.create({
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { height: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: colors.surface, maxWidth: 140 },
   nameText: { fontSize: 16, fontWeight: fontWeight.semibold, color: colors.ink },
-  call: { height: 44, borderRadius: 22, paddingLeft: 14, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.ink },
+  call: { height: 44, borderRadius: 22, paddingLeft: 10, paddingRight: 16, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.ink },
   callOff: { opacity: 0.4 },
   callText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
   hiloNow: { alignSelf: 'flex-end', marginTop: 8 },

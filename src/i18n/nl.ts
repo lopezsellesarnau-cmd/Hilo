@@ -76,6 +76,15 @@ export const nl: Strings = {
     placeholder: 'Laura',
   },
 
+  hiloChat: {
+    button: 'Hilo',
+    hint: 'Praat met Hilo',
+    hello: (name: string) => `Hoi ${name}! Hoe gaat het vandaag met jullie?`,
+    placeholder: 'Schrijf naar Hilo',
+    send: 'Versturen',
+    failed: 'Het kwam niet aan. Probeer het opnieuw.',
+  },
+
   print: {
     payFailed: 'De betaling is niet gelukt. Er is niets afgeschreven. Probeer het opnieuw.',
     pay: (price: string) => `Betalen · ${price}`,
