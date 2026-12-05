@@ -19,6 +19,7 @@ import {
   to_base64,
 } from 'react-native-libsodium';
 
+import { myRow } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -72,9 +73,8 @@ async function myKeys() {
 }
 
 export async function me() {
-  const { data: auth } = await supabase.auth.getUser();
-  const { data } = await supabase.from('people').select('id, family_id, display_name').eq('user_id', auth.user?.id ?? '').eq('role', 'member').maybeSingle();
-  if (!data) throw new Error('not a family member');
+  const { data } = await myRow('id, family_id, display_name, role');
+  if (!data || data.role !== 'member') throw new Error('not a family member');
   return data as { id: string; family_id: string; display_name: string };
 }
 

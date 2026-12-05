@@ -5,6 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayDot } from '@/components/day-dot';
+import { FamilySwitcher } from '@/components/family-switcher';
 import { GrandparentRow } from '@/components/grandparent-row';
 import { LiveBot, useFinger } from '@/components/live-bot';
 import { GearIcon, PhoneIcon } from '@/components/icons';
@@ -93,7 +94,7 @@ export default function TodayScreen() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const load = useCallback(async () => {
-    const { data, error: e } = await selectedSenior('id, display_name, talk_time, user_id, timezone');
+    const { data, error: e } = await selectedSenior('id, family_id, display_name, talk_time, user_id, timezone');
     if (e) return setError(t.common.loadFailed);
     setError(null);
     setSenior(data as Senior | null);
@@ -117,7 +118,7 @@ export default function TodayScreen() {
         data.user_id ? loadCalls(data.id, 1) : Promise.resolve(null),
         supabase.from('talk_sessions').select('id', { count: 'exact', head: true }).eq('person_id', data.id),
         supabase.from('medications').select('id', { count: 'exact', head: true }).eq('person_id', data.id).eq('active', true),
-        supabase.from('people').select('id', { count: 'exact', head: true }).eq('role', 'member'),
+        supabase.from('people').select('id', { count: 'exact', head: true }).eq('role', 'member').eq('family_id', data.family_id),
         supabase.from('people').select('display_name').eq('user_id', session.session?.user.id ?? '').maybeSingle(),
         loadTodayDoses(data.id, data.timezone).catch(() => null),
         loadMonth(data.id, data.timezone).catch(() => []),
@@ -217,6 +218,8 @@ export default function TodayScreen() {
               </PressScale>
             </View>
           </View>
+          {/* The family shown (one side, with its grandparents): its name opens the others and "+ Añadir una familia" */}
+          <FamilySwitcher />
           {/* Two grandparents or more: which one Hoy (and every tab) is about */}
           <GrandparentRow />
           {ring ? (

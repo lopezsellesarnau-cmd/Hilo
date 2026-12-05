@@ -7,6 +7,7 @@ import { OnboardingStep } from '@/components/onboarding-step';
 import { TextField } from '@/components/text-field';
 import { t } from '@/i18n';
 import { chooseGrandparent, MAX_GRANDPARENTS } from '@/lib/grandparents';
+import { loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 import { colors, family, fontWeight } from '@/theme';
 
@@ -17,18 +18,9 @@ import { colors, family, fontWeight } from '@/theme';
  * With add=1 (from Ajustes): one more grandparent in a family that already has one.
  */
 async function saveGrandparents(names: string[], adding: boolean) {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) throw new Error('Not signed in');
-  const { data: me, error: meError } = await supabase
-    .from('people')
-    .select('family_id')
-    .eq('user_id', user.id)
-    .eq('role', 'member')
-    .limit(1)
-    .single();
-  if (meError) throw meError;
+  const shown = await loadMe();
+  if (!shown || shown.role !== 'member') throw new Error('Not a family member');
+  const me = { family_id: shown.familyId };
 
   const { data: existing, error: listError } = await supabase
     .from('people')

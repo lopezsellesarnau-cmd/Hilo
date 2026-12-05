@@ -77,14 +77,16 @@ export default function SettingsScreen() {
 
   // Again when coming back from editing the talk, the pills or the phone
   const load = useCallback(() => {
+    if (!me) return;
     selectedSenior('id, display_name, talk_time, locale, city, memory, user_id, medications(count)')
       .then(({ data }) => setSenior(data as Senior | null));
     supabase
       .from('people')
       .select('id', { count: 'exact', head: true })
       .eq('role', 'member')
+      .eq('family_id', me?.familyId ?? '')
       .then(({ count }) => setMembers(count ?? 0));
-  }, []);
+  }, [me]);
 
   useFocusEffect(load);
 

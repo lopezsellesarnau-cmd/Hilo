@@ -7,6 +7,7 @@ import { OnboardingStep } from '@/components/onboarding-step';
 import { TextField } from '@/components/text-field';
 import { t } from '@/i18n';
 import { TERMS_VERSION } from '@/lib/legal';
+import { chooseFamily, loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 import { colors, family } from '@/theme';
 
@@ -16,7 +17,7 @@ const text = t.familyStep;
  * Creates the family with its name (or renames it if they came back with "Atrás"), with this person in it,
  * and records the terms they accepted on the email step. The grandparents come next (onboarding/senior).
  */
-async function saveFamily(memberName: string, familyName: string) {
+async function saveFamily(memberName: string, familyName: string, extra: boolean) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -30,6 +31,15 @@ async function saveFamily(memberName: string, familyName: string) {
     .limit(1)
     .maybeSingle();
   if (meError) throw meError;
+  // "+ Añadir una familia" (Familia plan): another family, covered by their plan; it's the one shown from now on
+  if (extra) {
+    const { data: newId, error } = await supabase.rpc('create_extra_family', { family_name: familyName, member_name: memberName });
+    if (error) throw error;
+    await chooseFamily(newId as string);
+    const me = await loadMe();
+    if (me) await supabase.from('consents').insert({ family_id: newId, person_id: me.personId, kind: 'terms', version: TERMS_VERSION });
+    return;
+  }
   if (me) {
     const { error } = await supabase.from('families').update({ name: familyName }).eq('id', me.family_id);
     if (error) throw error;
@@ -52,7 +62,7 @@ async function saveFamily(memberName: string, familyName: string) {
 }
 
 export default function FamilyStep() {
-  const { memberName = '' } = useLocalSearchParams<{ memberName: string }>();
+  const { memberName = '', extra } = useLocalSearchParams<{ memberName: string; extra?: string }>();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +73,7 @@ export default function FamilyStep() {
     setSaving(true);
     setError(null);
     try {
-      await saveFamily(memberName, name.trim());
+      await saveFamily(memberName, name.trim(), extra === '1');
     } catch (e) {
       if (__DEV__) console.warn('saveFamily failed', e);
       setSaving(false);
@@ -71,12 +81,14 @@ export default function FamilyStep() {
       return;
     }
     setSaving(false);
-    router.push({ pathname: '/onboarding/senior', params: { memberName } });
+    // a new family is made once: no way back to this step to make it twice
+    if (extra === '1') router.replace({ pathname: '/onboarding/senior', params: { memberName } });
+    else router.push({ pathname: '/onboarding/senior', params: { memberName } });
   };
 
   return (
     <OnboardingStep
-      step={3}
+      step={extra === '1' ? undefined : 3}
       mood={saving ? 'thinking' : 'idle'}
       question={text.question}
       hint={text.hint}

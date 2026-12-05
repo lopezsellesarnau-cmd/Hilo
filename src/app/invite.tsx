@@ -7,6 +7,7 @@ import { BigButton } from '@/components/big-button';
 import { OnboardingStep } from '@/components/onboarding-step';
 import { t } from '@/i18n';
 import { createInvite, inviteLink, showInviteCode } from '@/lib/invite';
+import { loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 import { colors, family, fontWeight } from '@/theme';
 
@@ -38,14 +39,17 @@ export default function InviteScreen() {
 
   // Who is already in, so they don't invite someone twice
   useEffect(() => {
+    // the family shown (someone in two families invites to this one)
+    loadMe().then((me) =>
     supabase
       .from('people')
       .select('role, display_name')
+      .eq('family_id', me?.familyId ?? '')
       .order('created_at')
       .then(({ data }) => {
         setMembers((data ?? []).filter((p) => p.role === 'member').map((p) => p.display_name));
         setSeniorName(data?.find((p) => p.role === 'senior')?.display_name ?? '');
-      });
+      }));
   }, []);
 
   const send = () => code && Share.share({ message: text.message(seniorName, showInviteCode(code)) });

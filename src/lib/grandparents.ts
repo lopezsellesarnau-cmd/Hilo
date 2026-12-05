@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { PostgrestError } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 
-import { loadMe } from '@/lib/me';
+import { loadMe, onFamilyChange } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -73,6 +73,9 @@ export async function chooseGrandparent(id: string) {
   await AsyncStorage.setItem(KEY, id).catch(() => {});
   listeners.forEach((f) => f(id));
 }
+
+// Another family shown: its grandparents (the screens listening reload as if one was picked)
+onFamilyChange(() => listeners.forEach((f) => f(null)));
 
 /** Called with the new grandparent's id whenever another one is picked. Returns a function to stop. */
 export function onGrandparentChange(f: (id: string | null) => void) {

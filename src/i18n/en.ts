@@ -72,6 +72,15 @@ export const en: Strings = {
     placeholder: 'Laura',
   },
 
+  familySwitch: {
+    title: 'Your families',
+    add: '+ Add a family',
+    addHint: "With the Family plan you can have both families in Hilo: your father's and your mother's, with their grandparents.",
+    seePlan: 'See the Family plan',
+    join: 'Join another family with a code',
+    close: 'Close',
+  },
+
   familyStep: {
     question: "What's your family called?",
     hint: 'The way you say it at home: "The Lopezes", "The Smith family"… That\'s how you\'ll see it in Hilo.',

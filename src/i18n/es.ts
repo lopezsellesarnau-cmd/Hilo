@@ -76,6 +76,15 @@ export const es = {
     placeholder: 'Laura',
   },
 
+  familySwitch: {
+    title: 'Tus familias',
+    add: '+ Añadir una familia',
+    addHint: 'Con el plan Familia tenéis las dos familias en Hilo: la de tu padre y la de tu madre, con sus abuelos.',
+    seePlan: 'Ver el plan Familia',
+    join: 'Unirme a otra familia con un código',
+    close: 'Cerrar',
+  },
+
   familyStep: {
     question: '¿Cómo se llama tu familia?',
     hint: 'Como la llamáis en casa: «Los López», «Familia Sellés»… Así la verás en Hilo.',

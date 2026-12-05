@@ -76,6 +76,15 @@ export const nl: Strings = {
     placeholder: 'Laura',
   },
 
+  familySwitch: {
+    title: 'Je families',
+    add: '+ Een familie toevoegen',
+    addHint: 'Met het Familie-abonnement heb je beide families in Hilo: die van je vader en die van je moeder, met hun grootouders.',
+    seePlan: 'Bekijk het Familie-abonnement',
+    join: 'Met een code bij een andere familie',
+    close: 'Sluiten',
+  },
+
   familyStep: {
     question: 'Hoe heet je familie?',
     hint: 'Zoals jullie hem thuis noemen: "De Jansens", "Familie de Vries"… Zo zie je hem in Hilo.',

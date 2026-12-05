@@ -1,4 +1,5 @@
 import { signedUrls } from '@/lib/signed';
+import { loadMe, myRow } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -16,8 +17,8 @@ export async function loadShareContext(): Promise<ShareContext | null> {
     data: { session },
   } = await supabase.auth.getSession();
   if (!session) return null;
-  const { data: me } = await supabase.from('people').select('id, family_id').eq('user_id', session.user.id).eq('role', 'member').limit(1).maybeSingle();
-  if (!me) return null;
+  const { data: me } = await myRow('id, family_id, role');
+  if (!me || me.role !== 'member') return null;
   const [{ data: people }, { count }] = await Promise.all([
     supabase.from('people').select('id, display_name, role').eq('family_id', me.family_id),
     supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('family_id', me.family_id).is('album_id', null),
@@ -109,10 +110,7 @@ export type PhotoTile = { id: string; url: string; path: string; notes: number; 
 
 /** The family's latest photos, newest first, and how many more make the next chapter */
 export async function loadPhotos(limit = 30): Promise<{ tiles: PhotoTile[]; toChapter: number }> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const { data: me } = await supabase.from('people').select('id, family_id, photos_seen_at').eq('user_id', session?.user.id ?? '').limit(1).maybeSingle();
+  const { data: me } = await myRow('id, family_id, photos_seen_at');
   if (!me) return { tiles: [], toChapter: 10 };
   const [{ data: rows }, { count }] = await Promise.all([
     supabase.from('family_photos').select('id, path, added_by, created_at, photo_notes(count)').eq('family_id', me.family_id).order('created_at', { ascending: false }).limit(limit),
@@ -137,10 +135,7 @@ export async function loadPhotos(limit = 30): Promise<{ tiles: PhotoTile[]; toCh
 
 /** For the tab's badge: photos others shared since you last looked */
 export async function unseenPhotos(): Promise<number> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const { data: me } = await supabase.from('people').select('id, family_id, photos_seen_at').eq('user_id', session?.user.id ?? '').limit(1).maybeSingle();
+  const { data: me } = await myRow('id, family_id, photos_seen_at');
   if (!me) return 0;
   let q = supabase.from('family_photos').select('id', { count: 'exact', head: true }).eq('family_id', me.family_id).neq('added_by', me.id);
   if (me.photos_seen_at) q = q.gt('created_at', me.photos_seen_at);
@@ -152,10 +147,7 @@ export async function unseenPhotos(): Promise<number> {
 export type LatestPhoto = { id: string; url: string; path: string; caption: string | null; by: string; notes: number; fresh: boolean };
 
 export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  const { data: me } = await supabase.from('people').select('id, family_id, photos_seen_at').eq('user_id', session?.user.id ?? '').limit(1).maybeSingle();
+  const { data: me } = await myRow('id, family_id, photos_seen_at');
   if (!me) return null;
   const { data: row } = await supabase
     .from('family_photos')
@@ -186,7 +178,9 @@ export type PhotoAlbum = { id: string; number: number; title: string | null; cov
 
 /** The family's chapters of photos, oldest first (her phone or a family member's: RLS shows only that family) */
 export async function loadAlbums(): Promise<PhotoAlbum[]> {
-  const { data: albums } = await supabase.from('photo_albums').select('id, number, title, created_at').order('number');
+  // the family shown (someone in two families sees each one's chapters on its own)
+  const me = await loadMe();
+  const { data: albums } = await supabase.from('photo_albums').select('id, number, title, created_at').eq('family_id', me?.familyId ?? '').order('number');
   if (!albums?.length) return [];
   const { data: firsts } = await supabase
     .from('family_photos')

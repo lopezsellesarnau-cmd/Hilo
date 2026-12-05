@@ -1,3 +1,4 @@
+import { loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
 /** What she asked Hilo to send in a talk ("dile a Pedro que…"), or an alert after a fall or feeling unwell */
@@ -15,14 +16,8 @@ const DAYS = 14;
 
 /** The member on this phone: their messages are the ones sent to them or to the whole family */
 async function myMemberId(): Promise<string | null> {
-  const { data: session } = await supabase.auth.getSession();
-  const { data } = await supabase
-    .from('people')
-    .select('id')
-    .eq('user_id', session.session?.user.id ?? '')
-    .eq('role', 'member')
-    .maybeSingle();
-  return data?.id ?? null;
+  const me = await loadMe();
+  return me?.role === 'member' ? me.personId : null;
 }
 
 /** Her messages to me or to everyone, newest first. A message to a brother stays his. */

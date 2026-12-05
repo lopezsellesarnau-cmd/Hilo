@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 
+import { loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -19,18 +20,9 @@ export const packageId = (plan: Plan, period: Period) => `${plan}_${period}`;
 
 /** The signed-in member's family */
 export async function myFamilyId(): Promise<string | null> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session) return null;
-  const { data } = await supabase
-    .from('people')
-    .select('family_id')
-    .eq('user_id', session.user.id)
-    .eq('role', 'member')
-    .limit(1)
-    .maybeSingle();
-  return data?.family_id ?? null;
+  // the family shown, for its member (a grandparent's phone never pays)
+  const me = await loadMe();
+  return me?.role === 'member' ? me.familyId : null;
 }
 
 /** RevenueCat, signed in as the family. Safe to call more than once. */
@@ -54,6 +46,9 @@ export async function familyHasAccess(familyId: string): Promise<boolean> {
   // Supabase answered and this family has never had a subscription (a new family): nothing to protect from a bad signal
   let neverSubscribed = false;
   try {
+    // Its own plan, or the Familia plan of the family that covers it (the other side). Until the server has it, as before.
+    const { data: plan, error: planError } = await supabase.rpc('family_plan', { fid: familyId });
+    if (!planError && plan) return true;
     const { data, error } = await supabase.from('subscriptions').select('status, expires_at').eq('family_id', familyId).maybeSingle();
     if (error) return true;
     if (data && data.status !== 'expired' && (!data.expires_at || Date.parse(data.expires_at) > Date.now())) return true;
@@ -96,4 +91,14 @@ export async function restore(familyId: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+/** The plan that applies to this family ('basic', 'family' or null), its own or the one that covers it */
+export async function familyPlan(familyId: string): Promise<Plan | null> {
+  if (__DEV__ && process.env.EXPO_PUBLIC_DEV_SKIP_PAYWALL === '1') return 'family';
+  const { data, error } = await supabase.rpc('family_plan', { fid: familyId });
+  if (!error) return (data as Plan | null) ?? null;
+  // the server doesn't have it yet: the family's own subscription
+  const { data: sub } = await supabase.from('subscriptions').select('plan, status, expires_at').eq('family_id', familyId).maybeSingle();
+  return sub && sub.status !== 'expired' && (!sub.expires_at || Date.parse(sub.expires_at) > Date.now()) ? (sub.plan as Plan) : null;
 }

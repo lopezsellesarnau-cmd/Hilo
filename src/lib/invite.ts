@@ -1,5 +1,6 @@
 import { t } from '@/i18n';
 import { TERMS_VERSION } from '@/lib/legal';
+import { chooseFamily, loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
 /** What the invite QR holds. Any 8 digits in a row are read back as the code. */
@@ -18,7 +19,10 @@ export const getPendingInvite = () => pendingInvite;
 
 /** The family's invite code (a new one each time: the old one stops working) */
 export async function createInvite(): Promise<string> {
-  const { data, error } = await supabase.rpc('create_family_invite');
+  // for the family shown; the old call (their first family) until the server has the new one
+  const me = await loadMe();
+  let { data, error } = me ? await supabase.rpc('create_family_invite', { for_family: me.familyId }) : await supabase.rpc('create_family_invite');
+  if (me && error?.code === 'PGRST202') ({ data, error } = await supabase.rpc('create_family_invite'));
   if (error?.message.includes('Family plan')) throw new Error('plan');
   if (error || !data) throw new Error('offline');
   return data as string;
@@ -37,6 +41,8 @@ export async function joinFamily(code: string, memberName: string) {
     throw new Error('offline');
   }
   if (!familyId) throw new Error('code');
+  // the family they just joined is the one shown from now on
+  await chooseFamily(familyId as string);
 
   const {
     data: { user },

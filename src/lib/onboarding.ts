@@ -3,6 +3,7 @@ import type { Href } from 'expo-router';
 
 import { missing } from '@/lib/found';
 import { CONSENT_VERSION, ORG_CONSENT_VERSION } from '@/lib/consent';
+import { loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -15,12 +16,13 @@ export async function nextFamilyRoute(userId: string): Promise<Href> {
     .select('family_id, display_name')
     .eq('user_id', userId)
     .eq('role', 'member')
-    .limit(1)
-    .maybeSingle();
-  if (missing(found)) return '/onboarding/name';
+    .order('created_at');
+  if (!found.error && !found.data?.length) return '/onboarding/name';
   // No internet: Today (it says it couldn't load), never back to the start of the onboarding
-  const me = found.data;
-  if (!me) return '/family/today';
+  if (!found.data?.length) return '/family/today';
+  // In several families: the one shown (a new one is set up right after it's made)
+  const shown = await loadMe().catch(() => null);
+  const me = found.data.find((r) => r.family_id === shown?.familyId) ?? found.data[0];
 
   // Every grandparent goes through talk, place, pills and phone in turn: the first one not done yet
   const { data: seniors, error } = await supabase
