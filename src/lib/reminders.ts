@@ -39,8 +39,12 @@ Notifications.setNotificationHandler({
 export function reminderUrl(n: Notifications.Notification) {
   const url = n.request.content.data?.url;
   if (url === '/talk' || url === '/pills' || url === '/her-pills' || url === '/family/today' || url === '/family/talks') return url;
+  if (typeof url !== 'string') return null;
   // a photo the family shared (photo-added)
-  return typeof url === 'string' && /^\/photo\/[0-9a-f-]{36}$/.test(url) ? (url as `/photo/${string}`) : null;
+  if (/^\/photo\/[0-9a-f-]{36}$/.test(url)) return url as `/photo/${string}`;
+  // your turn to write in an album's book (page-turn)
+  if (/^\/album\/write\?id=[0-9a-f-]{36}$/.test(url)) return url as `/album/write?id=${string}`;
+  return null;
 }
 
 type Medication = { id: string; name: string; times: string[]; weekdays: number[] };

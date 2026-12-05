@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { DayDot } from '@/components/day-dot';
 import { FamilySwitcher } from '@/components/family-switcher';
 import { GrandparentRow } from '@/components/grandparent-row';
+import { TurnCard } from '@/components/turn-card';
 import { LiveBot, useFinger } from '@/components/live-bot';
 import { GearIcon, PhoneIcon } from '@/components/icons';
 import { ListRow } from '@/components/list-row';
@@ -254,6 +255,9 @@ export default function TodayScreen() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
 
           {/* The family's newest photo, first: the print leans out of the card; tap to see it and its notes */}
+          {/* Someone passed you the pen in an album's book */}
+          <TurnCard />
+
           {senior && photo ? (
             <PressScale
               onPress={() => router.push({ pathname: '/photo/[id]', params: { id: photo.id } })}

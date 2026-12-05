@@ -174,7 +174,7 @@ export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
 }
 
 /** A chapter of photos: its number, name (null = "Chapter N"), its first photo as the cover, when it was made */
-export type PhotoAlbum = { id: string; number: number; title: string | null; cover: string; coverPath: string; at: string };
+export type PhotoAlbum = { id: string; number: number; title: string | null; cover: string; coverPath: string; at: string; familyId?: string };
 
 /** The family's chapters of photos, oldest first (her phone or a family member's: RLS shows only that family) */
 export async function loadAlbums(): Promise<PhotoAlbum[]> {
@@ -225,7 +225,7 @@ export async function loadAlbum(id: string): Promise<{ album: PhotoAlbum | null;
       note: notes[0] ? { name: name(notes[0].author_id), body: notes[0].body } : null,
     };
   });
-  return { album: { id: album.id, number: album.number, title: album.title, cover: photos[0]?.url ?? '', coverPath: photos[0]?.path ?? '', at: album.created_at }, photos: photos.filter((p) => p.url) };
+  return { album: { id: album.id, number: album.number, title: album.title, cover: photos[0]?.url ?? '', coverPath: photos[0]?.path ?? '', at: album.created_at, familyId: album.family_id }, photos: photos.filter((p) => p.url) };
 }
 
 /** Deletes a photo you shared, for everyone (its notes go with it). Only yours: the database refuses the rest. */
