@@ -9,3 +9,6 @@ export async function payForPrint(_orderId: string, _name: string): Promise<'pai
 
 /** No Stripe outside the iPhone */
 export const stripeInBuild = false;
+
+/** Why the last payment failed (iPhone only) */
+export const payError = '';

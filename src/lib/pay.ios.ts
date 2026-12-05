@@ -13,6 +13,9 @@ export const stripeInBuild = Boolean(NativeModules.StripeSdk);
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- only when the build has Stripe
 const sdk = (): StripeSdk | null => (stripeInBuild ? (require('@stripe/stripe-react-native') as StripeSdk) : null);
 
+/** Why the last payment failed (shown in development builds) */
+export let payError = '';
+
 let ready: Promise<void> | null = null;
 const init = (s: StripeSdk) =>
   (ready ??= s.initStripe({ publishableKey: process.env.EXPO_PUBLIC_STRIPE_KEY!, merchantIdentifier: 'merchant.com.arnolop.hilo' }));
@@ -31,7 +34,12 @@ export async function payForPrint(orderId: string, name: string): Promise<'paid'
   if (!s) return 'failed';
   await init(s);
   const { data, error } = await supabase.functions.invoke('create-print-payment', { body: { order_id: orderId } });
-  if (error || !data?.client_secret) return 'failed';
+  if (error || !data?.client_secret) {
+    // the function's own answer, e.g. {"error":"…"}
+    const body = await (error as { context?: Response } | null)?.context?.text?.().catch(() => '');
+    payError = `server: ${error?.message ?? 'no client secret'} ${body ?? ''}`;
+    return 'failed';
+  }
   const { error: initError } = await s.initPaymentSheet({
     merchantDisplayName: 'Hilo',
     paymentIntentClientSecret: data.client_secret,
@@ -45,8 +53,12 @@ export async function payForPrint(orderId: string, name: string): Promise<'paid'
       primaryButton: { shapes: { borderRadius: 32, height: 60 }, colors: { background: '#111111', text: '#FFFFFF' } },
     },
   });
-  if (initError) return 'failed';
+  if (initError) {
+    payError = `sheet: ${initError.code} ${initError.message}`;
+    return 'failed';
+  }
   const res = await s.presentPaymentSheet();
   if (!res.error) return 'paid';
+  payError = `pay: ${res.error.code} ${res.error.message}`;
   return res.error.code === 'Canceled' ? 'cancelled' : 'failed';
 }

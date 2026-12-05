@@ -13,7 +13,7 @@ import { toast } from '@/components/toast';
 import { t } from '@/i18n';
 import { BOOK_SIZE, currentBook, loadAlbumBook, setBookCover } from '@/lib/album-book';
 import { goBack } from '@/lib/nav';
-import { canPay, payForPrint } from '@/lib/pay';
+import { canPay, payError, payForPrint } from '@/lib/pay';
 import { loadAlbum, type AlbumPhoto } from '@/lib/photos';
 import { dropUnpaid, emptyAddress, orderBookPrint, PRINT_PRICE, type Address, type PrintDraft } from '@/lib/print';
 import { colors, fontWeight } from '@/theme';
@@ -113,7 +113,7 @@ export default function PrintFlow() {
     if (paid !== 'paid') {
       await dropUnpaid(orderId).catch(() => {});
       setSaving(false);
-      if (paid === 'failed') setError(text.payFailed);
+      if (paid === 'failed') setError(__DEV__ && payError ? `${text.payFailed}\n(${payError})` : text.payFailed);
       return;
     }
     toast(text.ordered);
