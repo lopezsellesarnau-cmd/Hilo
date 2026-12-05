@@ -11,7 +11,7 @@ import { PressScale } from '@/components/press-scale';
 import { TextField } from '@/components/text-field';
 import { toast } from '@/components/toast';
 import { t } from '@/i18n';
-import { currentBook, loadAlbumBook, setBookCover } from '@/lib/album-book';
+import { BOOK_SIZE, currentBook, loadAlbumBook, setBookCover } from '@/lib/album-book';
 import { goBack } from '@/lib/nav';
 import { canPay, payForPrint } from '@/lib/pay';
 import { loadAlbum, type AlbumPhoto } from '@/lib/photos';
@@ -105,7 +105,8 @@ export default function PrintFlow() {
       orderId = await orderBookPrint(bookId, draft);
     } catch (e) {
       setSaving(false);
-      return setError(e instanceof Error && e.message === 'cover' ? text.coverFailed : t.common.saveFailed);
+      const msg = e instanceof Error ? e.message : '';
+      return setError(msg === 'cover' ? text.coverFailed : msg.includes('Not enough') ? text.lockedHint(BOOK_SIZE - count) : `${t.common.saveFailed}${__DEV__ && msg ? `\n(${msg})` : ''}`);
     }
     // Stripe's sheet (Apple Pay, card, iDEAL); closed or failed, the unpaid order goes away again
     const paid = await payForPrint(orderId, draft.address.name).catch(() => 'failed' as const);
@@ -220,7 +221,7 @@ export default function PrintFlow() {
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
       ),
-      footer: payable ? <BigButton scale="family" label={saving ? t.common.saving : text.pay(PRINT_PRICE)} onPress={order} /> : <Text style={styles.error}>{text.noPay}</Text>,
+      footer: count < BOOK_SIZE ? <Text style={styles.error}>{t.print.lockedHint(BOOK_SIZE - count)}</Text> : payable ? <BigButton scale="family" label={saving ? t.common.saving : text.pay(PRINT_PRICE)} onPress={order} /> : <Text style={styles.error}>{text.noPay}</Text>,
     },
   };
 
