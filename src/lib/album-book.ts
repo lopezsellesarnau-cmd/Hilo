@@ -90,3 +90,29 @@ export async function myTurns(): Promise<{ albumId: string; title: string }[]> {
     return { albumId: r.album_id, title: a?.title ?? t.photos.chapterN(a?.number ?? 1) };
   });
 }
+
+/** The book of the chapter still filling up for this grandparent: its album, made if it isn't there yet */
+export async function openChapterBook(seniorId: string): Promise<string> {
+  const { data, error } = await supabase.rpc('open_chapter_album', { senior: seniorId });
+  if (error || !data) throw error ?? new Error('open_chapter_album');
+  return data as string;
+}
+
+export type PageTile = { id: string; albumId: string; body: string; author: string; at: string };
+
+/** The family's latest pages, for the Fotos grid next to the photos */
+export async function recentPages(limit = 12): Promise<PageTile[]> {
+  const me = await loadMe();
+  if (!me) return [];
+  const [{ data: pages }, { data: people }] = await Promise.all([
+    supabase.from('album_pages').select('id, album_id, body, author_id, created_at').eq('family_id', me.familyId).order('created_at', { ascending: false }).limit(limit),
+    supabase.from('people').select('id, display_name').eq('family_id', me.familyId),
+  ]);
+  return (pages ?? []).map((p) => ({
+    id: p.id,
+    albumId: p.album_id,
+    body: p.body,
+    author: people?.find((x) => x.id === p.author_id)?.display_name ?? '',
+    at: p.created_at,
+  }));
+}

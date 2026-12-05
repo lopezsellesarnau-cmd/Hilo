@@ -106,7 +106,7 @@ export async function markPhotosSeen() {
 }
 
 /** A photo in the grid: its link, how many notes, and whether it's new to you (shared by someone else after you last looked) */
-export type PhotoTile = { id: string; url: string; path: string; notes: number; fresh: boolean };
+export type PhotoTile = { id: string; url: string; path: string; notes: number; fresh: boolean; at: string };
 
 /** The family's latest photos, newest first, and how many more make the next chapter */
 export async function loadPhotos(limit = 30): Promise<{ tiles: PhotoTile[]; toChapter: number }> {
@@ -127,6 +127,7 @@ export async function loadPhotos(limit = 30): Promise<{ tiles: PhotoTile[]; toCh
         path: r.path,
         notes: (r.photo_notes as unknown as { count: number }[])?.[0]?.count ?? 0,
         fresh: r.added_by !== me.id && Date.parse(r.created_at) > seen,
+        at: r.created_at,
       }))
       .filter((r) => r.url),
     toChapter: 10 - ((count ?? 0) % 10),
@@ -197,7 +198,9 @@ export async function loadAlbums(): Promise<PhotoAlbum[]> {
     cover: links[coverPath(a.id) ?? ''] ?? '',
     coverPath: coverPath(a.id) ?? '',
     at: a.created_at,
-  }));
+  }))
+    // a chapter still filling up has its album once its book is started, but no photos yet: not a chapter here
+    .filter((a) => a.cover);
 }
 
 /** One photo of a chapter: its link, who shared it, and the newest note on it (the line under it in the flow) */
