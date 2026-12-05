@@ -18,6 +18,10 @@ const TOTAL_STEPS = 8;
 type Props = {
   /** 1 to 7, shown as progress bars. Left out when the screen is opened from Ajustes to edit */
   step?: number;
+  /** How many steps this flow has (default: the family onboarding's) */
+  total?: number;
+  /** Back inside a flow that lives on one screen (the printed album): instead of leaving the screen */
+  onBack?: () => void;
   question: string;
   hint?: ReactNode;
   children?: ReactNode;
@@ -49,7 +53,9 @@ function useLanding() {
  * bubble anchored at the bottom; the bubble holds the whole step (question, answer, buttons), so nothing scrolls.
  * iPad on its side keeps the two halves.
  */
-export function OnboardingStep({ step, question, hint, children, footer, mood = 'idle' }: Props) {
+export function OnboardingStep({ step, total = TOTAL_STEPS, onBack, question, hint, children, footer, mood = 'idle' }: Props) {
+  const back = onBack ?? (() => goBack('/'));
+  const canBack = Boolean(onBack) || router.canGoBack();
   const { width, height } = useWindowDimensions();
   // iPad on its side: a big bot on the left, the question and its buttons on the right
   const wide = useWide();
@@ -82,9 +88,9 @@ export function OnboardingStep({ step, question, hint, children, footer, mood = 
   const content = (
     <>
       {/* Hidden when the user resumed here after signing in: there is nothing behind */}
-      {router.canGoBack() ? (
+      {canBack ? (
         <Pressable
-          onPress={() => goBack('/')}
+          onPress={back}
           accessibilityRole="button"
           accessibilityLabel={t.common.back}
           hitSlop={12}
@@ -96,8 +102,8 @@ export function OnboardingStep({ step, question, hint, children, footer, mood = 
       )}
 
       {step ? (
-        <View style={styles.dots} accessible accessibilityLabel={t.onboarding.stepOf(step, TOTAL_STEPS)}>
-          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+        <View style={styles.dots} accessible accessibilityLabel={t.onboarding.stepOf(step, total)}>
+          {Array.from({ length: total }, (_, i) => (
             <View key={i} style={[styles.dot, i + 1 === step && styles.dotOn]} />
           ))}
         </View>
@@ -148,16 +154,16 @@ export function OnboardingStep({ step, question, hint, children, footer, mood = 
       <Animated.View style={[styles.flex, lift]}>
         <View style={styles.page}>
           <View style={styles.topBar}>
-            {router.canGoBack() ? (
-              <Pressable onPress={() => goBack('/')} accessibilityRole="button" accessibilityLabel={t.common.back} hitSlop={10} style={styles.backRound}>
+            {canBack ? (
+              <Pressable onPress={back} accessibilityRole="button" accessibilityLabel={t.common.back} hitSlop={10} style={styles.backRound}>
                 <Text style={styles.backChevron}>‹</Text>
               </Pressable>
             ) : (
               <View style={styles.backRoundSpace} />
             )}
             {step ? (
-              <View style={styles.bars} accessible accessibilityLabel={t.onboarding.stepOf(step, TOTAL_STEPS)}>
-                {Array.from({ length: TOTAL_STEPS }, (_, i) => (
+              <View style={styles.bars} accessible accessibilityLabel={t.onboarding.stepOf(step, total)}>
+                {Array.from({ length: total }, (_, i) => (
                   <View key={i} style={[styles.bar, i < step && styles.barOn]} />
                 ))}
               </View>

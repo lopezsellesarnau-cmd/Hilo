@@ -12,6 +12,7 @@ import { WideFrame } from '@/components/wide-split';
 import { t } from '@/i18n';
 import { createBook, loadBooks, type BookCard } from '@/lib/album-book';
 import { isGrandparent, useMe } from '@/lib/me';
+import { albumItems, PRINT_MIN } from '@/lib/print';
 import { loadAlbums, loadPhotos, type PhotoAlbum, type PhotoTile } from '@/lib/photos';
 import { selectedSenior, seniorId } from '@/lib/grandparents';
 import { colors, fontWeight, spacing } from '@/theme';
@@ -32,6 +33,8 @@ export default function PhotosScreen() {
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [books, setBooks] = useState<BookCard[]>([]);
   const [naming, setNaming] = useState(false);
+  // photos and pages: the printed album unlocks at PRINT_MIN
+  const [items, setItems] = useState(0);
   const reduce = useReducedMotion();
   const [refreshing, setRefreshing] = useState(false);
 
@@ -46,6 +49,9 @@ export default function PhotosScreen() {
     loadBooks()
       .then(setBooks)
       .catch(() => setBooks([]));
+    albumItems()
+      .then(setItems)
+      .catch(() => {});
     setToChapter(left);
     setHer(senior?.display_name ?? '');
   }, []);
@@ -192,6 +198,20 @@ export default function PhotosScreen() {
               ),
             )}
           </View>
+
+          {/* The printed album: grey and locked until the family has 30 photos and pages, then black */}
+          {grandparent ? null : (
+            <PressScale
+              onPress={items >= PRINT_MIN ? () => router.push('/print') : undefined}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: items < PRINT_MIN }}
+              accessibilityHint={items < PRINT_MIN ? t.print.lockedHint(PRINT_MIN - items) : undefined}
+              style={[styles.print, items < PRINT_MIN && styles.printLocked]}>
+              <Text style={[styles.printText, items < PRINT_MIN && styles.printTextLocked]}>{t.print.button}</Text>
+              {items < PRINT_MIN ? <Text style={styles.printCount}>🔒 {t.print.locked(items, PRINT_MIN)}</Text> : <Text style={styles.printArrow}>›</Text>}
+            </PressScale>
+          )}
+          {!grandparent && items < PRINT_MIN ? <Text style={styles.printHint}>{t.print.lockedHint(PRINT_MIN - items)}</Text> : null}
         </ScrollView>
       </WideFrame>
     </SafeAreaView>
@@ -215,6 +235,13 @@ const styles = StyleSheet.create({
   dot: { width: 16, height: 16, borderRadius: 8, borderWidth: 2.5, borderColor: 'rgba(17,17,17,0.15)' },
   dotOn: { borderColor: colors.ink, backgroundColor: colors.ink },
   chapterText: { flexShrink: 1, fontSize: 14, fontWeight: fontWeight.bold, color: colors.ink, textAlign: 'right' },
+  print: { marginTop: 24, height: 64, borderRadius: 32, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 24, backgroundColor: colors.ink },
+  printLocked: { backgroundColor: colors.surface },
+  printText: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
+  printTextLocked: { color: colors.muted },
+  printCount: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.muted },
+  printArrow: { fontSize: 28, lineHeight: 30, fontWeight: fontWeight.bold, color: colors.onAccent },
+  printHint: { marginTop: 8, textAlign: 'center', fontSize: 14, color: colors.muted },
   actions: { flexDirection: 'row', gap: GAP },
   action: { flex: 1, borderRadius: 28, padding: 18, justifyContent: 'space-between', backgroundColor: colors.ink },
   actionPlus: { fontSize: 40, lineHeight: 42, fontWeight: fontWeight.bold, color: colors.onAccent },

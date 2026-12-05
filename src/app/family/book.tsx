@@ -1,13 +1,16 @@
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { BubbleSheet } from '@/components/bubble-sheet';
 import { ChapterCover } from '@/components/chapter-cover';
+import { PressScale } from '@/components/press-scale';
 import { RecordFlow, TRAY, type FlowItem } from '@/components/record-flow';
-import { t } from '@/i18n';
+import { dateLocale, t } from '@/i18n';
 import { loadFamilyBooks, photoLinks, type LifeBook } from '@/lib/book';
+import { myPrints, type PrintOrder } from '@/lib/print';
 import { colors, fontWeight } from '@/theme';
 
 const text = t.familyBook;
@@ -21,6 +24,9 @@ export default function FamilyBookScreen() {
   const [book, setBook] = useState<Awaited<ReturnType<typeof loadFamilyBooks>> | null>(null);
   // Short-lived links to each story's first photo (private bucket), for the covers
   const [covers, setCovers] = useState<Record<string, string>>({});
+  // the family's printed albums, and the one whose order is open
+  const [prints, setPrints] = useState<PrintOrder[]>([]);
+  const [open, setOpen] = useState<PrintOrder | null>(null);
 
   useEffect(() => {
     if (!book || !('books' in book)) return;
@@ -40,6 +46,9 @@ export default function FamilyBookScreen() {
   useFocusEffect(
     useCallback(() => {
       loadFamilyBooks().then(setBook);
+      myPrints()
+        .then(setPrints)
+        .catch(() => {});
       // a black page: white status bar while it's open
       setStatusBarStyle('light');
       return () => setStatusBarStyle('dark');
@@ -86,6 +95,27 @@ export default function FamilyBookScreen() {
         {book && 'error' in book ? <Text style={styles.count}>{book.error}</Text> : null}
       </View>
 
+      {/* Their printed albums: a cover each, outside the flow; a tap shows how the order is going */}
+      {prints.length ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.prints} style={styles.printsRow}>
+          {prints.map((p) => (
+            <PressScale key={p.id} onPress={() => setOpen(p)} accessibilityRole="button" accessibilityLabel={`${t.print.printed}: ${p.title}`} style={styles.printCover}>
+              <Text style={styles.printLabel}>{t.print.printed.toUpperCase()}</Text>
+              <Text style={styles.printTitle} numberOfLines={2}>
+                {p.title}
+              </Text>
+              {p.subtitle ? <Text style={styles.printSub}>{p.subtitle}</Text> : null}
+              <View style={styles.printStatus}>
+                <Text style={styles.printStatusText}>{t.print.status[p.status]}</Text>
+              </View>
+            </PressScale>
+          ))}
+        </ScrollView>
+      ) : null}
+      <BubbleSheet open={open !== null} onClose={() => setOpen(null)} title={open?.title ?? ''} hint={open ? `${t.print.status[open.status]} · ${new Date(open.at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long' })}` : undefined}>
+        <Text style={styles.sheetText}>{t.print.confirmHint}</Text>
+      </BubbleSheet>
+
       {book && 'books' in book && !chapters.length && !sample ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{text.emptyTitle}</Text>
@@ -121,4 +151,13 @@ const styles = StyleSheet.create({
   empty: { paddingHorizontal: 24, paddingTop: 40 },
   emptyTitle: { fontSize: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
   flow: { flex: 1, marginTop: 8, marginBottom: 84 },
+  printsRow: { flexGrow: 0, marginTop: 16 },
+  prints: { gap: 12, paddingHorizontal: 24 },
+  printCover: { width: 150, height: 150, padding: 16, borderRadius: 22, backgroundColor: colors.background, justifyContent: 'space-between' },
+  printLabel: { fontSize: 10, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
+  printTitle: { fontSize: 19, lineHeight: 21, fontWeight: fontWeight.heavy, letterSpacing: -0.4, color: colors.ink },
+  printSub: { fontSize: 13, fontWeight: fontWeight.semibold, color: colors.muted },
+  printStatus: { alignSelf: 'flex-start', paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: colors.ink },
+  printStatusText: { fontSize: 12, fontWeight: fontWeight.bold, color: colors.onAccent },
+  sheetText: { fontSize: 16, lineHeight: 22, color: colors.muted },
 });

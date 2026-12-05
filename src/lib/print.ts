@@ -1,0 +1,51 @@
+import { loadMe } from '@/lib/me';
+import { supabase } from '@/lib/supabase';
+
+/**
+ * The printed album (Dec 2026, plan step 5): unlocked with 30 things in Hilo (photos and written pages; Prodigi's
+ * square hardcover starts at 24 pages), ordered in a few onboarding-style steps. Payment (Apple Pay through Stripe)
+ * comes later; for now an order is 'requested' and Arnau makes and sends it by hand.
+ */
+
+export const PRINT_MIN = 30;
+/** Shown on the confirm step, shipping included (to check against Prodigi's price) */
+export const PRINT_PRICE = '49 €';
+
+export type Address = { name: string; street: string; city: string; postcode: string; country: string; phone: string };
+export type PrintOrder = { id: string; title: string; subtitle: string | null; status: 'requested' | 'paid' | 'printing' | 'sent' | 'cancelled'; at: string };
+
+/** How many things the family shown has for an album (photos + written pages) */
+export async function albumItems(): Promise<number> {
+  const me = await loadMe();
+  if (!me) return 0;
+  const { data, error } = await supabase.rpc('album_items', { fid: me.familyId });
+  if (error) throw error;
+  return (data as number) ?? 0;
+}
+
+/** The album being made, kept between its steps (one at a time) */
+export type PrintDraft = { title: string; subtitle: string; books: string[]; photos: boolean; address: Address };
+export const emptyAddress: Address = { name: '', street: '', city: '', postcode: '', country: '', phone: '' };
+
+export async function orderPrint(d: PrintDraft): Promise<string> {
+  const me = await loadMe();
+  if (!me) throw new Error('signed out');
+  const { data, error } = await supabase.rpc('order_print', {
+    fid: me.familyId,
+    album_title: d.title,
+    album_subtitle: d.subtitle,
+    books: d.books,
+    with_photos: d.photos,
+    ship_to: d.address,
+  });
+  if (error || !data) throw error ?? new Error('order_print');
+  return data as string;
+}
+
+/** The family's printed albums, newest first (for the Libro tab) */
+export async function myPrints(): Promise<PrintOrder[]> {
+  const me = await loadMe();
+  if (!me) return [];
+  const { data } = await supabase.from('print_orders').select('id, title, subtitle, status, created_at').eq('family_id', me.familyId).order('created_at', { ascending: false });
+  return (data ?? []).map((o) => ({ id: o.id, title: o.title, subtitle: o.subtitle, status: o.status, at: o.created_at }));
+}
