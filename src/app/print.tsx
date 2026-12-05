@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
-import { DotBot } from '@/components/dot-bot';
+import { AlbumCover } from '@/components/album-cover';
 import { OnboardingStep } from '@/components/onboarding-step';
 import { PressScale } from '@/components/press-scale';
 import { TextField } from '@/components/text-field';
@@ -24,18 +24,11 @@ const STEPS = 4;
 type Draft = Pick<PrintDraft, 'title' | 'subtitle' | 'address'>;
 type Page = { kind: 'cover' } | { kind: 'photo'; photo: AlbumPhoto } | { kind: 'text'; body: string; by: string };
 
-/** The cover: their own photo (or dark), the title, and Hilo's bot small in the lower right, as a watermark */
+/** The cover at a given size (shared with the Libro tab: AlbumCover) */
 function Cover({ uri, title, subtitle, side }: { uri: string | null; title: string; subtitle: string; side: number }) {
   return (
-    <View style={[styles.sheet, styles.cover, { width: side, height: side }]}>
-      {uri ? <Image source={{ uri }} style={styles.coverPhoto} contentFit="cover" /> : null}
-      <Text style={styles.coverTitle} numberOfLines={2}>
-        {title}
-      </Text>
-      {subtitle ? <Text style={styles.coverSub}>{subtitle}</Text> : null}
-      <View style={styles.watermark} accessible={false}>
-        <DotBot shape="circle" size={Math.round(side * 0.07)} />
-      </View>
+    <View style={[styles.sheet, { width: side, height: side, flex: 0 }]}>
+      <AlbumCover uri={uri} title={title} subtitle={subtitle} />
     </View>
   );
 }
@@ -246,14 +239,9 @@ const styles = StyleSheet.create({
   rowTextOn: { color: colors.onAccent },
   page: { padding: 4 },
   sheet: { flex: 1, borderRadius: 20, overflow: 'hidden' },
-  cover: { justifyContent: 'flex-end', padding: 22, backgroundColor: colors.ink },
-  watermark: { position: 'absolute', right: 12, bottom: 12, opacity: 0.9 },
   coverPick: { alignItems: 'center', gap: 12, marginBottom: 6 },
   pickPill: { height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: 'center', backgroundColor: colors.surface },
   pickText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
-  coverPhoto: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 1 },
-  coverTitle: { paddingRight: 30, fontSize: 34, lineHeight: 36, fontWeight: fontWeight.heavy, letterSpacing: -1, color: colors.onAccent, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
-  coverSub: { marginTop: 6, fontSize: 16, fontWeight: fontWeight.semibold, color: colors.onAccent, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   photoSheet: { padding: 18, backgroundColor: colors.background },
   photo: { flex: 1, borderRadius: 6 },
   textSheet: { padding: 24, gap: 10, justifyContent: 'space-between', backgroundColor: colors.paper },

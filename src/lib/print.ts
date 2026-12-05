@@ -1,4 +1,5 @@
 import { loadMe } from '@/lib/me';
+import { signedUrls } from '@/lib/signed';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -12,7 +13,8 @@ export const PRINT_MIN = 30;
 export const PRINT_PRICE = '49 €';
 
 export type Address = { name: string; street: string; city: string; postcode: string; country: string; phone: string };
-export type PrintOrder = { id: string; title: string; subtitle: string | null; status: 'requested' | 'paid' | 'printing' | 'sent' | 'cancelled'; at: string };
+/** `cover`: a short-lived link to the cover photo they chose (null: an ink cover) */
+export type PrintOrder = { id: string; title: string; subtitle: string | null; status: 'requested' | 'paid' | 'printing' | 'sent' | 'cancelled'; at: string; cover: string | null; coverPath: string | null };
 
 /** How many things the family shown has for an album (photos + written pages) */
 export async function albumItems(): Promise<number> {
@@ -42,12 +44,21 @@ export async function orderPrint(d: PrintDraft): Promise<string> {
   return data as string;
 }
 
-/** The family's printed albums, newest first (for the Libro tab) */
+/** The family's printed albums, newest first (for the Libro tab), each with its cover */
 export async function myPrints(): Promise<PrintOrder[]> {
   const me = await loadMe();
   if (!me) return [];
-  const { data } = await supabase.from('print_orders').select('id, title, subtitle, status, created_at').eq('family_id', me.familyId).order('created_at', { ascending: false });
-  return (data ?? []).map((o) => ({ id: o.id, title: o.title, subtitle: o.subtitle, status: o.status, at: o.created_at }));
+  const { data } = await supabase.from('print_orders').select('id, title, subtitle, status, created_at, book_ids').eq('family_id', me.familyId).order('created_at', { ascending: false });
+  const orders = data ?? [];
+  const bookIds = orders.map((o) => o.book_ids?.[0]).filter(Boolean);
+  const { data: books } = bookIds.length ? await supabase.from('photo_albums').select('id, cover_path').in('id', bookIds) : { data: [] };
+  const coverOf = new Map((books ?? []).map((b) => [b.id, b.cover_path as string | null]));
+  const paths = [...coverOf.values()].filter((p): p is string => Boolean(p));
+  const links = paths.length ? await signedUrls('family-photos', paths).catch(() => ({}) as Record<string, string>) : {};
+  return orders.map((o) => {
+    const path = coverOf.get(o.book_ids?.[0]) ?? null;
+    return { id: o.id, title: o.title, subtitle: o.subtitle, status: o.status, at: o.created_at, coverPath: path, cover: path ? (links[path] ?? null) : null };
+  });
 }
 
 /** Orders the print of a full book (30); the cover is the one the family chose */

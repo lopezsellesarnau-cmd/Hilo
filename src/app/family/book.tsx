@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BubbleSheet } from '@/components/bubble-sheet';
+import { AlbumCover } from '@/components/album-cover';
 import { ChapterCover } from '@/components/chapter-cover';
-import { PressScale } from '@/components/press-scale';
 import { RecordFlow, TRAY, type FlowItem } from '@/components/record-flow';
 import { dateLocale, t } from '@/i18n';
 import { loadFamilyBooks, photoLinks, type LifeBook } from '@/lib/book';
@@ -79,6 +79,17 @@ export default function FamilyBookScreen() {
           cover: <ChapterCover index={b.number - 1} photo={photo ? covers[photo] : undefined} cacheKey={photo} />,
         };
       });
+  // Their printed albums, in the same flow after her books: the cover they chose; a tap shows the order
+  if (!sample) {
+    for (const p of prints) {
+      items.push({
+        id: `print-${p.id}`,
+        title: p.title,
+        sub: `${t.print.printed} · ${t.print.status[p.status]}`,
+        cover: <AlbumCover uri={p.cover} cacheKey={p.coverPath ?? undefined} title={p.title} subtitle={p.subtitle} />,
+      });
+    }
+  }
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -95,28 +106,11 @@ export default function FamilyBookScreen() {
         {book && 'error' in book ? <Text style={styles.count}>{book.error}</Text> : null}
       </View>
 
-      {/* Their printed albums: a cover each, outside the flow; a tap shows how the order is going */}
-      {prints.length ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.prints} style={styles.printsRow}>
-          {prints.map((p) => (
-            <PressScale key={p.id} onPress={() => setOpen(p)} accessibilityRole="button" accessibilityLabel={`${t.print.printed}: ${p.title}`} style={styles.printCover}>
-              <Text style={styles.printLabel}>{t.print.printed.toUpperCase()}</Text>
-              <Text style={styles.printTitle} numberOfLines={2}>
-                {p.title}
-              </Text>
-              {p.subtitle ? <Text style={styles.printSub}>{p.subtitle}</Text> : null}
-              <View style={styles.printStatus}>
-                <Text style={styles.printStatusText}>{t.print.status[p.status]}</Text>
-              </View>
-            </PressScale>
-          ))}
-        </ScrollView>
-      ) : null}
       <BubbleSheet open={open !== null} onClose={() => setOpen(null)} title={open?.title ?? ''} hint={open ? `${t.print.status[open.status]} · ${new Date(open.at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long' })}` : undefined}>
         <Text style={styles.sheetText}>{t.print.confirmHint}</Text>
       </BubbleSheet>
 
-      {book && 'books' in book && !chapters.length && !sample ? (
+      {book && 'books' in book && !chapters.length && !prints.length && !sample ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{text.emptyTitle}</Text>
           <Text style={styles.count}>{text.emptyText}</Text>
@@ -130,7 +124,11 @@ export default function FamilyBookScreen() {
             items={items}
             start={firstNew >= 0 ? firstNew : items.length - 1}
             onOpen={(i) =>
-              sample ? router.push({ pathname: '/review/[id]', params: { id: items[i].id } }) : router.push({ pathname: '/her-book/[id]', params: { id: books[i].id } })
+              sample
+                ? router.push({ pathname: '/review/[id]', params: { id: items[i].id } })
+                : i < books.length
+                  ? router.push({ pathname: '/her-book/[id]', params: { id: books[i].id } })
+                  : setOpen(prints[i - books.length])
             }
             label={text.herBook}
           />
@@ -151,13 +149,5 @@ const styles = StyleSheet.create({
   empty: { paddingHorizontal: 24, paddingTop: 40 },
   emptyTitle: { fontSize: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
   flow: { flex: 1, marginTop: 8, marginBottom: 84 },
-  printsRow: { flexGrow: 0, marginTop: 16 },
-  prints: { gap: 12, paddingHorizontal: 24 },
-  printCover: { width: 150, height: 150, padding: 16, borderRadius: 22, backgroundColor: colors.background, justifyContent: 'space-between' },
-  printLabel: { fontSize: 10, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
-  printTitle: { fontSize: 19, lineHeight: 21, fontWeight: fontWeight.heavy, letterSpacing: -0.4, color: colors.ink },
-  printSub: { fontSize: 13, fontWeight: fontWeight.semibold, color: colors.muted },
-  printStatus: { alignSelf: 'flex-start', paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: colors.ink },
-  printStatusText: { fontSize: 12, fontWeight: fontWeight.bold, color: colors.onAccent },
   sheetText: { fontSize: 16, lineHeight: 22, color: colors.muted },
 });
