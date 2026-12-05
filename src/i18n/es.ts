@@ -77,6 +77,10 @@ export const es = {
   },
 
   albumBook: {
+    nextHint: 'Le llegará un aviso y verá en Hoy que le toca escribir.',
+    alone: 'De momento estás tú solo en esta familia. Invita a alguien para pasarle el boli.',
+    invite: 'Invitar a la familia',
+    saveAlone: 'Guardar sin pasar el turno',
     photoLabel: 'Foto',
     bookLabel: 'Libro',
     newPhoto: '+ Foto',

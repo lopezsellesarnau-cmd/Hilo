@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
@@ -23,8 +23,14 @@ export function TiltPhoto({
   shadow = 0.55,
   cacheKey,
   style,
+  children,
+  fill,
 }: {
-  uri: string;
+  /** the photo; or leave it out and put anything inside (a page of the album's book) */
+  uri?: string;
+  children?: ReactNode;
+  /** what's behind the content (default: dark, for photos) */
+  fill?: string;
   /** The photo's storage path: cached by it, not by its short-lived link */
   cacheKey?: string;
   size: number;
@@ -105,8 +111,8 @@ export function TiltPhoto({
       onResponderRelease={letGo}
       onResponderTerminate={letGo}>
       <Animated.View style={[styles.card, { width: size, height: size, borderRadius: radius, shadowOpacity: shadow }, card]}>
-        <View style={[styles.clip, { borderRadius: radius }]}>
-          <Image source={{ uri, cacheKey }} style={styles.image} contentFit="cover" transition={250} />
+        <View style={[styles.clip, { borderRadius: radius }, fill ? { backgroundColor: fill } : null]}>
+          {uri ? <Image source={{ uri, cacheKey }} style={styles.image} contentFit="cover" transition={250} /> : children}
           {/* the light: a soft white band that slides the other way from the tilt */}
           <Animated.View pointerEvents="none" style={[styles.glare, { width: size * 2, height: size * 2, left: -size / 2, top: -size / 2 }, glare]}>
             <LinearGradient colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.9)', 'rgba(255,255,255,0)']} start={{ x: 0.2, y: 0.2 }} end={{ x: 0.8, y: 0.8 }} style={StyleSheet.absoluteFill} />

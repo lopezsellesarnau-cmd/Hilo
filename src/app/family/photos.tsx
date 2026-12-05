@@ -5,7 +5,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { useReducedMotion, ZoomIn } from 'react-native-reanimated';
 
-import { NewBookSheet } from '@/components/new-book-sheet';
+import { NewBookSheet } from '@/components/bubble-sheet';
 import { PressScale } from '@/components/press-scale';
 import { toast } from '@/components/toast';
 import { WideFrame } from '@/components/wide-split';

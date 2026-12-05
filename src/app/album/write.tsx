@@ -1,12 +1,12 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Path, Rect } from 'react-native-svg';
 
 import { BigButton } from '@/components/big-button';
+import { BubbleSheet } from '@/components/bubble-sheet';
 import { KeyboardLift } from '@/components/keyboard-lift';
 import { LiveBot } from '@/components/live-bot';
 import { PressScale } from '@/components/press-scale';
@@ -24,7 +24,7 @@ const LISTEN = { es: 'es-ES', en: 'en-GB', nl: 'nl-NL' }[lang];
 /** the ruled lines of the note, and the text sitting on them */
 const LINE = 34;
 
-type Mode = 'idle' | 'listening' | 'writing';
+type Mode = 'idle' | 'listening' | 'writing' | 'typing';
 
 /** The paper note lands softly, like the onboarding bubble (no 3D: it's a sheet to write on) */
 function useLanding() {
@@ -64,8 +64,13 @@ export default function WritePage() {
   const [byHilo, setByHilo] = useState(false);
   const [existing, setExisting] = useState<AlbumPage | null>(null);
   const [writers, setWriters] = useState<Writer[]>([]);
-  const [next, setNext] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>('idle');
+  const [passing, setPassing] = useState(false);
+  // the page typing itself (Hilo's), and where the bot is: the end of the words
+  const [typed, setTyped] = useState('');
+  const [pen, setPen] = useState({ x: 0, y: 0 });
+  const [noteW, setNoteW] = useState(0);
+  const typer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const breathing = useBreathing(mode === 'listening');
@@ -138,13 +143,34 @@ export default function WritePage() {
     if (!words) return setMode('idle');
     setMode('writing');
     const written = await hiloWrites(id, words);
-    // after what they had already written, if anything
-    setBody((b) => [b.trim(), written.page].filter(Boolean).join('\n\n'));
     setByHilo(written.byHilo || byHilo);
-    setMode('idle');
+    // the page types itself, word by word, after what they had already written; the bot follows the words
+    const base = body.trim();
+    const list = written.page.split(/(\s+)/);
+    setMode('typing');
+    let n = 0;
+    const step = () => {
+      n += 2;
+      const shown = list.slice(0, n).join('');
+      setTyped([base, shown].filter(Boolean).join('\n\n'));
+      if (n < list.length) typer.current = setTimeout(step, 55);
+      else {
+        setBody([base, written.page].filter(Boolean).join('\n\n'));
+        setTyped('');
+        setMode('idle');
+      }
+    };
+    step();
   });
+  useEffect(() => () => { if (typer.current) clearTimeout(typer.current) }, []);
 
-  const save = async () => {
+  // Guardar: a new page asks who writes next (the sheet); their own page, edited, just saves
+  const save = () => {
+    if (!body.trim() || saving) return;
+    if (editing) return commit(null);
+    setPassing(true);
+  };
+  const commit = async (next: string | null) => {
     if (!body.trim() || saving) return;
     setSaving(true);
     setError(null);
@@ -156,6 +182,7 @@ export default function WritePage() {
       return setError(t.common.saveFailed);
     }
     const who = writers.find((w) => w.id === next);
+    setPassing(false);
     toast(who && !editing ? text.savedNext(who.name) : text.saved);
     goBack({ pathname: '/album/[id]', params: { id, show: 'book' } });
   };
@@ -178,24 +205,22 @@ export default function WritePage() {
               <PressScale
                 onPress={mode === 'listening' ? stop : mode === 'idle' ? listen : undefined}
                 accessibilityRole="button"
+                accessibilityLabel={mode === 'listening' ? text.listening : mode === 'idle' ? text.hiloWrite : text.hiloWriting}
                 style={[styles.hilo, mode === 'listening' && styles.hiloOn]}>
-                {mode === 'writing' ? (
-                  <LiveBot size={30} mood="thinking" color={colors.onAccent} eyeColor={colors.ink} />
-                ) : (
-                  <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={mode === 'listening' ? colors.ink : colors.onAccent} strokeWidth={2.2} strokeLinecap="round">
-                    <Rect x={9} y={3} width={6} height={11} rx={3} />
-                    <Path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-                  </Svg>
-                )}
-                <Text style={[styles.hiloText, mode === 'listening' && styles.hiloTextOn]}>
-                  {mode === 'listening' ? text.listening : mode === 'writing' ? text.hiloWriting : text.hiloWrite}
-                </Text>
+                {/* the bot is the button: listening, then thinking while Hilo writes; words only when it's waiting */}
+                <LiveBot
+                  size={mode === 'idle' ? 32 : 44}
+                  mood={mode === 'listening' ? 'listening' : mode === 'idle' ? 'idle' : 'thinking'}
+                  color={mode === 'listening' ? colors.ink : colors.onAccent}
+                  eyeColor={mode === 'listening' ? colors.onAccent : colors.ink}
+                />
+                {mode === 'idle' ? <Text style={styles.hiloText}>{text.hiloWrite}</Text> : null}
               </PressScale>
             </Animated.View>
           )}
 
           {/* The note: flat paper with ruled lines, square */}
-          <Animated.View style={[styles.note, landing]}>
+          <Animated.View style={[styles.note, landing]} onLayout={(e) => setNoteW(e.nativeEvent.layout.width)}>
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
               {Array.from({ length: 14 }, (_, i) => (
                 <View key={i} style={[styles.rule, { top: 22 + LINE * (i + 1) }]} />
@@ -203,6 +228,21 @@ export default function WritePage() {
             </View>
             {mode === 'listening' ? (
               <Text style={[styles.input, styles.heard]}>{[body.trim(), heard].filter(Boolean).join('\n\n') || '…'}</Text>
+            ) : mode === 'typing' ? (
+              <View style={styles.flex}>
+                <Text
+                  style={styles.input}
+                  onTextLayout={(e) => {
+                    const last = e.nativeEvent.lines[e.nativeEvent.lines.length - 1];
+                    if (last) setPen({ x: last.x + last.width + 6, y: last.y });
+                  }}>
+                  {typed}
+                </Text>
+                {/* the bot walks along the words as they appear */}
+                <Animated.View layout={LinearTransition.springify().damping(18)} style={[styles.pen, { left: Math.min(pen.x, noteW - 60), top: pen.y }]} pointerEvents="none">
+                  <LiveBot size={26} mood="speaking" look="left" />
+                </Animated.View>
+              </View>
             ) : (
               <TextInput
                 value={body}
@@ -221,23 +261,6 @@ export default function WritePage() {
             )}
           </Animated.View>
 
-          {/* Who writes next: the pen passes to them */}
-          {readOnly || editing || !others.length ? null : (
-            <Animated.View entering={FadeIn.delay(300)} style={styles.nextWrap}>
-              <Text style={styles.nextTitle}>{text.next}</Text>
-              <View style={styles.chips}>
-                {others.map((w) => (
-                  <PressScale key={w.id} onPress={() => setNext(next === w.id ? null : w.id)} accessibilityRole="radio" accessibilityState={{ selected: next === w.id }} style={[styles.chip, next === w.id && styles.chipOn]}>
-                    <Text style={[styles.chipText, next === w.id && styles.chipTextOn]}>@{w.name}</Text>
-                  </PressScale>
-                ))}
-                <PressScale onPress={() => setNext(null)} accessibilityRole="radio" accessibilityState={{ selected: next === null }} style={[styles.chip, next === null && styles.chipOn]}>
-                  <Text style={[styles.chipText, next === null && styles.chipTextOn]}>{text.nobody}</Text>
-                </PressScale>
-              </View>
-            </Animated.View>
-          )}
-
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </ScrollView>
 
@@ -247,6 +270,29 @@ export default function WritePage() {
           </View>
         )}
       </KeyboardLift>
+
+      {/* After Guardar: who writes next. Alone in the family: invite someone, or save without passing it */}
+      <BubbleSheet open={passing} onClose={() => setPassing(false)} title={text.next} hint={others.length ? text.nextHint : text.alone} busy={saving}>
+        {others.length ? (
+          <View style={styles.people}>
+            {others.map((w) => (
+              <PressScale key={w.id} onPress={() => commit(w.id)} accessibilityRole="button" style={styles.person}>
+                <Text style={styles.personText} numberOfLines={1}>
+                  @{w.name}
+                </Text>
+              </PressScale>
+            ))}
+            <PressScale onPress={() => commit(null)} accessibilityRole="button" style={[styles.person, styles.personSoft]}>
+              <Text style={[styles.personText, styles.personTextSoft]}>{text.nobody}</Text>
+            </PressScale>
+          </View>
+        ) : (
+          <>
+            <BigButton scale="family" label={text.invite} onPress={() => { setPassing(false); router.push('/invite'); }} />
+            <BigButton scale="family" variant="outline" label={saving ? t.common.saving : text.saveAlone} onPress={() => commit(null)} />
+          </>
+        )}
+      </BubbleSheet>
     </SafeAreaView>
   );
 }
@@ -260,18 +306,17 @@ const styles = StyleSheet.create({
   hilo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, paddingHorizontal: 20, borderRadius: 28, backgroundColor: colors.ink },
   hiloOn: { backgroundColor: colors.surface, borderWidth: 2, borderColor: colors.ink },
   hiloText: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.onAccent },
-  hiloTextOn: { color: colors.ink },
   note: { aspectRatio: 1, borderRadius: 28, backgroundColor: colors.paper, padding: 22, paddingTop: 22, overflow: 'hidden' },
   rule: { position: 'absolute', left: 22, right: 22, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(0,0,0,0.12)' },
   input: { flex: 1, fontSize: 20, lineHeight: LINE, color: colors.ink, textAlignVertical: 'top', paddingTop: 6 },
   heard: { color: 'rgba(0,0,0,0.5)' },
-  nextWrap: { gap: 10 },
-  nextTitle: { fontSize: 19, fontWeight: fontWeight.heavy, color: colors.ink },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { height: 44, paddingHorizontal: 16, borderRadius: 22, justifyContent: 'center', backgroundColor: colors.surface },
-  chipOn: { backgroundColor: colors.ink },
-  chipText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.ink },
-  chipTextOn: { color: colors.onAccent },
+  flex: { flex: 1 },
+  pen: { position: 'absolute' },
+  people: { gap: 10 },
+  person: { height: 60, borderRadius: 30, justifyContent: 'center', paddingHorizontal: 22, backgroundColor: colors.ink },
+  personSoft: { backgroundColor: colors.background },
+  personText: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
+  personTextSoft: { color: colors.ink },
   error: { fontSize: 15, fontWeight: '600', color: colors.error },
   footer: { paddingHorizontal: 20, paddingBottom: 16, paddingTop: 8 },
 });

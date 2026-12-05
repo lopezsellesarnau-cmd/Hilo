@@ -73,6 +73,10 @@ export const en: Strings = {
   },
 
   albumBook: {
+    nextHint: "They'll get a notification and see on Today that it's their turn.",
+    alone: "For now you're the only one in this family. Invite someone to pass them the pen.",
+    invite: 'Invite the family',
+    saveAlone: 'Save without passing the pen',
     photoLabel: 'Photo',
     bookLabel: 'Book',
     newPhoto: '+ Photo',

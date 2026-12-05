@@ -2,12 +2,13 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useReducedMotion } from 'react-native-reanimated';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PressScale } from '@/components/press-scale';
 import { RecordFlow, TRAY, type FlowItem } from '@/components/record-flow';
+import { TiltPhoto } from '@/components/tilt-photo';
 import { dateLocale, t } from '@/i18n';
 import { loadAlbumBook, type AlbumPage, type Writer } from '@/lib/album-book';
 import { goBack } from '@/lib/nav';
@@ -17,17 +18,6 @@ import { colors, fontWeight } from '@/theme';
 import { Pressable } from '@/components/pressable';
 const text = t.photos;
 const book = t.albumBook;
-
-/** A page of the book as a white square card: its words, as on paper */
-function PageCard({ page }: { page: AlbumPage }) {
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.page]}>
-      <Text style={styles.pageText} numberOfLines={11}>
-        {page.body}
-      </Text>
-    </View>
-  );
-}
 
 /**
  * A chapter of photos (prototype ?moments, frame 6): its photos as records on the dark tray, each with the newest
@@ -44,6 +34,10 @@ export default function AlbumScreen() {
   const [pages, setPages] = useState<AlbumPage[] | null>(null);
   const [writers, setWriters] = useState<Writer[]>([]);
   const [turn, setTurn] = useState<string | null>(null);
+  // the page shown (null: the newest)
+  const [at, setAt] = useState<number | null>(null);
+  const { width, height } = useWindowDimensions();
+  const cardSize = Math.round(Math.min(width - 56, height * 0.44));
 
   useEffect(() => {
     loadAlbum(id)
@@ -64,6 +58,8 @@ export default function AlbumScreen() {
       loadAlbumBook(id, familyId)
         .then((b) => {
           setPages(b.pages);
+          // back from writing: the newest page
+          setAt(null);
           setWriters(b.writers);
           setTurn(b.turn);
         })
@@ -79,15 +75,11 @@ export default function AlbumScreen() {
     cover: <Image source={{ uri: p.url, cacheKey: p.path }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />,
   }));
 
-  const pageItems: FlowItem[] = (pages ?? []).map((p) => ({
-    id: p.id,
-    title: p.author,
-    sub: [new Date(p.at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long' }), p.byHilo ? book.byHilo : null].filter(Boolean).join(' · '),
-    cover: <PageCard page={p} />,
-  }));
 
+  const shown = at ?? Math.max(0, (pages?.length ?? 1) - 1);
+  const page = pages?.[shown] ?? null;
   const turnWriter = writers.find((w) => w.id === turn);
-  const write = (page?: string) => router.push({ pathname: '/album/write', params: { id, ...(page ? { page } : {}) } });
+  const write = () => router.push({ pathname: '/album/write', params: { id } });
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -121,11 +113,35 @@ export default function AlbumScreen() {
         ) : null
       ) : (
         <>
-          {pageItems.length ? (
-            // the pages pop in as white cards, the newest in front
-            <Animated.View key={pageItems.length} entering={reduce ? undefined : FadeIn.duration(260)} style={styles.flow}>
-              <RecordFlow items={pageItems} start={pageItems.length - 1} onOpen={(i) => write(pages![i].id)} label={book.book} />
-            </Animated.View>
+          {page ? (
+            // one page at a time: a paper card that leans toward the finger, like the photos (only Escribir opens)
+            <View style={styles.pageArea}>
+              <Animated.View key={page.id} entering={reduce ? undefined : ZoomIn.springify().damping(14)}>
+                <TiltPhoto size={cardSize} radius={28} fill={colors.paper} shadow={0.6}>
+                  <View style={styles.pageInner}>
+                    <Text style={styles.pageText} numberOfLines={13}>
+                      {page.body}
+                    </Text>
+                    <Text style={styles.pageBy} numberOfLines={1}>
+                      {[page.author, new Date(page.at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long' }), page.byHilo ? book.byHilo : null].filter(Boolean).join(' · ')}
+                    </Text>
+                  </View>
+                </TiltPhoto>
+              </Animated.View>
+              {(pages?.length ?? 0) > 1 ? (
+                <View style={styles.pager}>
+                  <PressScale onPress={() => setAt(Math.max(0, shown - 1))} accessibilityRole="button" accessibilityLabel="‹" style={[styles.arrow, shown === 0 && styles.arrowOff]}>
+                    <Text style={styles.arrowText}>‹</Text>
+                  </PressScale>
+                  <Text style={styles.pagerText}>
+                    {shown + 1} / {pages!.length}
+                  </Text>
+                  <PressScale onPress={() => setAt(Math.min(pages!.length - 1, shown + 1))} accessibilityRole="button" accessibilityLabel="›" style={[styles.arrow, shown === pages!.length - 1 && styles.arrowOff]}>
+                    <Text style={styles.arrowText}>›</Text>
+                  </PressScale>
+                </View>
+              ) : null}
+            </View>
           ) : (
             <View style={styles.emptyWrap}>{pages ? <Text style={styles.empty}>{book.empty}</Text> : null}</View>
           )}
@@ -156,8 +172,15 @@ const styles = StyleSheet.create({
   tabText: { fontSize: 16, fontWeight: fontWeight.bold, color: 'rgba(255,255,255,0.7)' },
   tabTextOn: { color: colors.ink },
   flow: { flex: 1, marginTop: 8, marginBottom: 12 },
-  page: { padding: 18, backgroundColor: colors.background },
-  pageText: { fontSize: 15, lineHeight: 21, color: colors.ink },
+  pageArea: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 18 },
+  pageInner: { flex: 1, padding: 24, justifyContent: 'space-between' },
+  pageText: { fontSize: 18, lineHeight: 26, color: colors.ink },
+  pageBy: { fontSize: 13, fontWeight: fontWeight.semibold, color: colors.muted },
+  pager: { flexDirection: 'row', alignItems: 'center', gap: 18 },
+  arrow: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  arrowOff: { opacity: 0.3 },
+  arrowText: { fontSize: 28, lineHeight: 30, fontWeight: fontWeight.bold, color: colors.onAccent },
+  pagerText: { fontSize: 16, fontWeight: fontWeight.bold, color: 'rgba(255,255,255,0.7)', fontVariant: ['tabular-nums'] },
   emptyWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 32 },
   empty: { fontSize: 22, lineHeight: 28, fontWeight: fontWeight.bold, textAlign: 'center', color: 'rgba(255,255,255,0.8)' },
   foot: { paddingHorizontal: 24, paddingBottom: 24, gap: 12 },

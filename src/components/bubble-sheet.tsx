@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,23 +12,19 @@ import { colors, family, fontWeight } from '@/theme';
 const text = t.albumBook;
 
 /**
- * "+ Libro": the onboarding's grey bubble with Hilo on top, asking the book's name. It lands like a soft blob,
- * rides up with the keyboard, and sinks back down when closed. `onCreate` makes the book; while it runs the
- * button says so, and the sheet closes when it's done.
+ * A sheet in the app's own style: the onboarding's grey bubble with Hilo on top. It lands like a soft blob,
+ * rides up with the keyboard, and sinks back down when closed (✕, or a tap on the space around it).
+ * Its content goes inside, under the title and the hint.
  */
-export function NewBookSheet({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (title: string) => Promise<boolean> }) {
+export function BubbleSheet({ open, onClose, title, hint, busy = false, children }: { open: boolean; onClose: () => void; title: string; hint?: string; busy?: boolean; children: ReactNode }) {
   const reduce = useReducedMotion();
-  const [name, setName] = useState('');
-  const [busy, setBusy] = useState(false);
   const sx = useSharedValue(1);
   const sy = useSharedValue(1);
   const o = useSharedValue(0);
   const shade = useSharedValue(0);
 
-  // when it opens: empty, and it lands
+  // when it opens: it lands
   const show = () => {
-    setName('');
-    setBusy(false);
     if (reduce) {
       o.value = 1;
       shade.value = 1;
@@ -54,20 +50,13 @@ export function NewBookSheet({ open, onClose, onCreate }: { open: boolean; onClo
     });
   };
 
-  const create = async () => {
-    if (!name.trim() || busy) return;
-    setBusy(true);
-    if (await onCreate(name.trim())) hide();
-    else setBusy(false);
-  };
-
   const bubble = useAnimatedStyle(() => ({ opacity: o.value, transform: [{ scaleX: sx.value }, { scaleY: sy.value }] }));
   const backdrop = useAnimatedStyle(() => ({ opacity: shade.value }));
 
   return (
     <Modal visible={open} transparent animationType="none" onShow={show} onRequestClose={hide}>
       <Animated.View style={[StyleSheet.absoluteFill, styles.backdrop, backdrop]}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={hide} accessibilityLabel={t.common.back} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={hide} accessibilityLabel={t.familySwitch.close} />
       </Animated.View>
       <SafeAreaView edges={['bottom']} style={styles.flex} pointerEvents="box-none">
         <KeyboardLift style={styles.area} passThrough>
@@ -81,27 +70,48 @@ export function NewBookSheet({ open, onClose, onCreate }: { open: boolean; onClo
                 <Text style={styles.closeText}>✕</Text>
               </Pressable>
               <Text style={styles.title} accessibilityRole="header">
-                {text.nameTitle}
+                {title}
               </Text>
-              <Text style={styles.hint}>{text.nameHint}</Text>
-              <TextInput
-                value={name}
-                onChangeText={setName}
-                placeholder={text.namePlaceholder}
-                placeholderTextColor={colors.muted}
-                autoFocus
-                autoCapitalize="sentences"
-                maxLength={120}
-                returnKeyType="done"
-                onSubmitEditing={create}
-                style={styles.input}
-              />
-              <BigButton scale="family" label={busy ? t.common.saving : text.create} onPress={name.trim() && !busy ? create : undefined} />
+              {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+              {children}
             </View>
           </Animated.View>
         </KeyboardLift>
       </SafeAreaView>
     </Modal>
+  );
+}
+
+/** "+ Libro": the sheet asking the book's name. `onCreate` makes it; the sheet closes when it worked. */
+export function NewBookSheet({ open, onClose, onCreate }: { open: boolean; onClose: () => void; onCreate: (title: string) => Promise<boolean> }) {
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const create = async () => {
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    const ok = await onCreate(name.trim());
+    setBusy(false);
+    if (ok) {
+      setName('');
+      onClose();
+    }
+  };
+  return (
+    <BubbleSheet open={open} onClose={onClose} title={text.nameTitle} hint={text.nameHint} busy={busy}>
+      <TextInput
+        value={name}
+        onChangeText={setName}
+        placeholder={text.namePlaceholder}
+        placeholderTextColor={colors.muted}
+        autoFocus
+        autoCapitalize="sentences"
+        maxLength={120}
+        returnKeyType="done"
+        onSubmitEditing={create}
+        style={styles.input}
+      />
+      <BigButton scale="family" label={busy ? t.common.saving : text.create} onPress={name.trim() && !busy ? create : undefined} />
+    </BubbleSheet>
   );
 }
 

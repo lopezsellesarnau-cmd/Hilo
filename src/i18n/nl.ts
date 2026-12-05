@@ -77,6 +77,10 @@ export const nl: Strings = {
   },
 
   albumBook: {
+    nextHint: 'Diegene krijgt een melding en ziet op Vandaag dat hij of zij aan de beurt is.',
+    alone: 'Je bent nu de enige in deze familie. Nodig iemand uit om de pen door te geven.',
+    invite: 'Familie uitnodigen',
+    saveAlone: 'Opslaan zonder door te geven',
     photoLabel: 'Foto',
     bookLabel: 'Boek',
     newPhoto: '+ Foto',
