@@ -105,7 +105,7 @@ export default function PrintFlow() {
       orderId = await orderBookPrint(bookId, draft);
     } catch (e) {
       setSaving(false);
-      const msg = e instanceof Error ? e.message : '';
+      const msg = (e as { message?: string } | null)?.message ?? '';
       return setError(msg === 'cover' ? text.coverFailed : msg.includes('Not enough') ? text.lockedHint(BOOK_SIZE - count) : `${t.common.saveFailed}${__DEV__ && msg ? `\n(${msg})` : ''}`);
     }
     // Stripe's sheet (Apple Pay, card, iDEAL); closed or failed, the unpaid order goes away again
