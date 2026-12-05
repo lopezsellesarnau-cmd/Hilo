@@ -1,9 +1,11 @@
--- Demo stories for App Store screenshots (fiction): 14 approved stories for the senior named below,
+-- Demo stories for App Store screenshots (fiction): 14 approved stories for the senior of the family whose
+-- member signs in with target_email (set it below before running),
 -- placed into her books with the real rule (place_story), so the scroll shows three books with titles.
 -- Run in the SQL Editor. To remove them, run the block at the end of this file.
 
 do $$
 declare
+  target_email text := 'YOUR_EMAIL';
   senior record;
   story record;
   new_id uuid;
@@ -12,8 +14,13 @@ declare
   i int := 0;
   r record;
 begin
-  select id, family_id into senior from public.people where role = 'senior' and display_name = 'Margarita' limit 1;
-  if senior.id is null then raise exception 'No senior called Margarita'; end if;
+  select s.id, s.family_id into senior
+  from auth.users u
+  join public.people m on m.user_id = u.id and m.role = 'member'
+  join public.people s on s.family_id = m.family_id and s.role = 'senior'
+  where u.email = target_email
+  limit 1;
+  if senior.id is null then raise exception 'No senior in the family of %', target_email; end if;
 
   for story in
     select * from (values

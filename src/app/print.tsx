@@ -28,7 +28,6 @@ function Cover({ uri, title, subtitle, side }: { uri: string | null; title: stri
   return (
     <View style={[styles.sheet, styles.cover, { width: side, height: side }]}>
       {uri ? <Image source={{ uri }} style={styles.coverPhoto} contentFit="cover" /> : null}
-      <View style={styles.coverShade} />
       <Text style={styles.coverTitle} numberOfLines={2}>
         {title}
       </Text>
@@ -230,14 +229,13 @@ const styles = StyleSheet.create({
   page: { padding: 4 },
   sheet: { flex: 1, borderRadius: 20, overflow: 'hidden' },
   cover: { justifyContent: 'flex-end', padding: 22, backgroundColor: colors.ink },
-  coverShade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '55%', backgroundColor: 'rgba(0,0,0,0.28)' },
   watermark: { position: 'absolute', right: 12, bottom: 12, opacity: 0.9 },
   coverPick: { alignItems: 'center', gap: 12, marginBottom: 6 },
   pickPill: { height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: 'center', backgroundColor: colors.surface },
   pickText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
   coverPhoto: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 1 },
-  coverTitle: { paddingRight: 30, fontSize: 34, lineHeight: 36, fontWeight: fontWeight.heavy, letterSpacing: -1, color: colors.onAccent },
-  coverSub: { marginTop: 6, fontSize: 16, fontWeight: fontWeight.semibold, color: 'rgba(255,255,255,0.75)' },
+  coverTitle: { paddingRight: 30, fontSize: 34, lineHeight: 36, fontWeight: fontWeight.heavy, letterSpacing: -1, color: colors.onAccent, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8 },
+  coverSub: { marginTop: 6, fontSize: 16, fontWeight: fontWeight.semibold, color: colors.onAccent, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   photoSheet: { padding: 18, backgroundColor: colors.background },
   photo: { flex: 1, borderRadius: 6 },
   textSheet: { padding: 24, gap: 10, justifyContent: 'space-between', backgroundColor: colors.paper },
