@@ -42,7 +42,7 @@ export function TurnCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 10, padding: 22, borderRadius: 30, backgroundColor: colors.ink },
+  card: { marginTop: 28, gap: 10, padding: 22, borderRadius: 30, backgroundColor: colors.ink },
   label: { fontSize: 12, fontWeight: fontWeight.bold, letterSpacing: 1, color: 'rgba(255,255,255,0.55)' },
   title: { fontSize: 24, lineHeight: 28, fontWeight: fontWeight.heavy, letterSpacing: -0.6, color: colors.onAccent },
   row: { flexDirection: 'row', marginTop: 4 },

@@ -132,6 +132,12 @@ export default function WritePage() {
     // iOS closes a piece on a short pause and starts the next from empty: keep the closed piece
     if (e.isFinal) earlier.current = all;
   });
+  // A real failure (no mic, no network…): stop listening and write what was heard so far.
+  // "no-speech" is only a quiet moment: the restart on 'end' keeps listening.
+  useSpeechRecognitionEvent('error', (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    listening.current = false;
+  });
   useSpeechRecognitionEvent('end', async () => {
     // iOS ended a piece by itself while they're still talking: listen on
     if (listening.current) {
@@ -266,7 +272,12 @@ export default function WritePage() {
 
         {readOnly ? null : (
           <View style={styles.footer}>
-            <BigButton scale="family" label={saving ? t.common.saving : text.save} onPress={body.trim() && !busy && !saving ? save : undefined} />
+            {/* While listening, the one thing to do is say you're done: then Hilo writes it on the page */}
+            {mode === 'listening' ? (
+              <BigButton scale="family" label={text.doneTalking} onPress={stop} />
+            ) : (
+              <BigButton scale="family" label={saving ? t.common.saving : text.save} onPress={body.trim() && !busy && !saving ? save : undefined} />
+            )}
           </View>
         )}
       </KeyboardLift>

@@ -152,6 +152,7 @@ export const en: Strings = {
     writeTitle: 'Your page',
     placeholder: 'Write what you remember about these photos…',
     hiloWrite: 'Let Hilo write it',
+    doneTalking: "I'm done",
     listening: "I'm listening… tap here when you're done",
     hiloWriting: 'Hilo is writing it…',
     micDenied: 'Hilo needs the microphone to hear you. Turn it on in the iPhone Settings.',

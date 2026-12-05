@@ -156,6 +156,7 @@ export const es = {
     writeTitle: 'Tu página',
     placeholder: 'Escribe lo que recuerdas de estas fotos…',
     hiloWrite: 'Deja que Hilo lo escriba',
+    doneTalking: 'He terminado',
     listening: 'Te escucho… toca aquí cuando acabes',
     hiloWriting: 'Hilo lo está escribiendo…',
     micDenied: 'Hilo necesita el micrófono para escucharte. Actívalo en Ajustes del iPhone.',

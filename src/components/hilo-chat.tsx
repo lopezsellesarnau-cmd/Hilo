@@ -41,7 +41,8 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
   const alive = useRef(false);
   const pop = useSharedValue(0);
 
-  const bubble = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.value * 1.5), transform: [{ scale: 0.5 + 0.5 * pop.value }] }));
+  // Fades and drops in, never scaled: an SVG drawn while scaled down stays blurry until it redraws
+  const bubble = useAnimatedStyle(() => ({ opacity: Math.min(1, pop.value * 1.5), transform: [{ translateY: -16 * (1 - pop.value) }] }));
 
   // When the voice ends, it's their turn
   useEffect(() => {
@@ -179,7 +180,7 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
   return (
     <Modal visible={open} transparent animationType="none" onShow={onShow} onRequestClose={close} statusBarTranslucent>
       <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel={t.common.close} />
-      <Animated.View style={[styles.bubble, { top: insets.top + 62, transformOrigin: 'top right' }, bubble]} accessibilityViewIsModal>
+      <Animated.View style={[styles.bubble, { top: insets.top + 62 }, bubble]} accessibilityViewIsModal>
         {/* Hilo itself: tap it to talk, like the daily talk */}
         <Pressable onPress={listen} accessibilityRole="button" accessibilityLabel={cta ?? text.hint}>
           <LiveBot size={104} mood={mood} />

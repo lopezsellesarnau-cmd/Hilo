@@ -156,6 +156,7 @@ export const nl: Strings = {
     writeTitle: 'Jouw bladzijde',
     placeholder: "Schrijf wat je je herinnert bij deze foto's…",
     hiloWrite: 'Laat Hilo het schrijven',
+    doneTalking: 'Ik ben klaar',
     listening: 'Ik luister… tik hier als je klaar bent',
     hiloWriting: 'Hilo schrijft het…',
     micDenied: 'Hilo heeft de microfoon nodig om je te horen. Zet hem aan in Instellingen.',
