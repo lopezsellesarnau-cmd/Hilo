@@ -86,6 +86,13 @@ export const es = {
     failed: 'No ha llegado. Vuelve a probar.',
   },
 
+  bookPreview: {
+    filling: (n: number, of: number) => `${n} de ${of}. Así quedará impreso. Al llegar a ${of} podrás imprimirlo.`,
+    full: 'Completo. Así quedará impreso.',
+    progress: (n: number, of: number) => `${n} / ${of}`,
+    ready: 'Listo para imprimir',
+  },
+
   print: {
     payFailed: 'No se ha podido cobrar. No se te ha cargado nada. Vuelve a probar.',
     pay: (price: string) => `Pagar · ${price}`,

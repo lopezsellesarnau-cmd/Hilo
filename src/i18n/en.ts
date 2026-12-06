@@ -82,6 +82,13 @@ export const en: Strings = {
     failed: "It didn't go through. Try again.",
   },
 
+  bookPreview: {
+    filling: (n: number, of: number) => `${n} of ${of}. This is how it will look printed. At ${of} you can print it.`,
+    full: 'Full. This is how it will look printed.',
+    progress: (n: number, of: number) => `${n} / ${of}`,
+    ready: 'Ready to print',
+  },
+
   print: {
     payFailed: "The payment didn't go through. You haven't been charged. Try again.",
     pay: (price: string) => `Pay · ${price}`,

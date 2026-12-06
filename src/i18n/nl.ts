@@ -86,6 +86,13 @@ export const nl: Strings = {
     failed: 'Het kwam niet aan. Probeer het opnieuw.',
   },
 
+  bookPreview: {
+    filling: (n: number, of: number) => `${n} van ${of}. Zo ziet het er gedrukt uit. Bij ${of} kun je het laten drukken.`,
+    full: 'Vol. Zo ziet het er gedrukt uit.',
+    progress: (n: number, of: number) => `${n} / ${of}`,
+    ready: 'Klaar om te drukken',
+  },
+
   print: {
     payFailed: 'De betaling is niet gelukt. Er is niets afgeschreven. Probeer het opnieuw.',
     pay: (price: string) => `Betalen · ${price}`,

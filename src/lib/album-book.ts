@@ -1,6 +1,7 @@
 import { t } from '@/i18n';
 import { seniorId } from '@/lib/grandparents';
 import { loadMe } from '@/lib/me';
+import { signedUrls } from '@/lib/signed';
 import { supabase } from '@/lib/supabase';
 
 /**
@@ -60,21 +61,6 @@ export async function writePage(albumId: string, body: string, byHilo: boolean, 
 export async function editPage(id: string, body: string) {
   const { error } = await supabase.rpc('edit_album_page', { page_id: id, page: body });
   if (error) throw error;
-}
-
-/**
- * "Let Hilo write it": what they said, as a page of the book (in their words, tidied). Falls back to what
- * they said as it is when the server can't (no connection, or the function isn't there yet).
- */
-export async function hiloWrites(albumId: string, said: string): Promise<{ page: string; byHilo: boolean }> {
-  try {
-    const { data, error } = await supabase.functions.invoke('write-page', { body: { album_id: albumId, said } });
-    const page = (data as { page?: string } | null)?.page?.trim();
-    if (!error && page) return { page, byHilo: true };
-  } catch {
-    // below
-  }
-  return { page: said.trim(), byHilo: false };
 }
 
 /** Albums where it's my turn to write, in the family shown (for Hoy) */
@@ -191,4 +177,40 @@ export async function bookToPrint(): Promise<{ id: string; title: string } | nul
     if ((photos ?? 0) + (pages ?? 0) >= BOOK_SIZE) return { id: b.id, title: b.title ?? t.photos.chapterN(b.number) };
   }
   return null;
+}
+
+/** A photo book for the Libro tab: how full it is and its cover (the one chosen, or its first photo) */
+export type PhotoBookCard = { id: string; title: string; count: number; cover: string | null; coverPath: string | null };
+
+/**
+ * The grandparent shown's photo books that aren't ordered yet (the one in progress and full ones), oldest first,
+ * for the Libro tab (1.3): each opens a preview of how it will be printed. Ordered ones show as printed albums.
+ */
+export async function loadPhotoBooks(): Promise<PhotoBookCard[]> {
+  const who = await seniorId();
+  if (!who) return [];
+  const [{ data: albums, error }, { data: orders }] = await Promise.all([
+    supabase.from('photo_albums').select('id, number, title, cover_path, family_id').eq('senior_id', who).order('number'),
+    supabase.from('print_orders').select('book_ids').neq('status', 'cancelled'),
+  ]);
+  if (error) throw error;
+  const ordered = new Set((orders ?? []).flatMap((o) => (o.book_ids ?? []) as string[]));
+  const books = (albums ?? []).filter((a) => !ordered.has(a.id));
+  if (!books.length) return [];
+  const ids = books.map((b) => b.id);
+  const [{ data: photos }, { data: pages }] = await Promise.all([
+    supabase.from('family_photos').select('album_id, path, created_at').in('album_id', ids).order('created_at'),
+    supabase.from('album_pages').select('album_id').in('album_id', ids),
+  ]);
+  const coverOf = (b: (typeof books)[number]) => (b.cover_path as string | null) ?? photos?.find((p) => p.album_id === b.id)?.path ?? null;
+  const paths = books.map(coverOf).filter((p): p is string => Boolean(p));
+  const links = paths.length ? await signedUrls('family-photos', paths).catch(() => ({}) as Record<string, string>) : {};
+  return books
+    .map((b) => {
+      const path = coverOf(b);
+      const count = (photos ?? []).filter((p) => p.album_id === b.id).length + (pages ?? []).filter((p) => p.album_id === b.id).length;
+      return { id: b.id, title: b.title ?? t.photos.chapterN(b.number), count, cover: path ? (links[path] ?? null) : null, coverPath: path };
+    })
+    // an empty book made by mistake has nothing to look at yet
+    .filter((b) => b.count > 0);
 }

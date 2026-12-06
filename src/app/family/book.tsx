@@ -9,6 +9,7 @@ import { AlbumCover } from '@/components/album-cover';
 import { ChapterCover } from '@/components/chapter-cover';
 import { RecordFlow, TRAY, type FlowItem } from '@/components/record-flow';
 import { dateLocale, t } from '@/i18n';
+import { BOOK_SIZE, loadPhotoBooks, type PhotoBookCard } from '@/lib/album-book';
 import { loadFamilyBooks, photoLinks, type LifeBook } from '@/lib/book';
 import { myPrints, type PrintOrder } from '@/lib/print';
 import { colors, fontWeight } from '@/theme';
@@ -27,6 +28,8 @@ export default function FamilyBookScreen() {
   // the family's printed albums, and the one whose order is open
   const [prints, setPrints] = useState<PrintOrder[]>([]);
   const [open, setOpen] = useState<PrintOrder | null>(null);
+  // the family's photo books not printed yet (the one filling up too): each opens its preview
+  const [photoBooks, setPhotoBooks] = useState<PhotoBookCard[]>([]);
 
   useEffect(() => {
     if (!book || !('books' in book)) return;
@@ -48,6 +51,9 @@ export default function FamilyBookScreen() {
       loadFamilyBooks().then(setBook);
       myPrints()
         .then(setPrints)
+        .catch(() => {});
+      loadPhotoBooks()
+        .then(setPhotoBooks)
         .catch(() => {});
       // a black page: white status bar while it's open
       setStatusBarStyle('light');
@@ -79,8 +85,16 @@ export default function FamilyBookScreen() {
           cover: <ChapterCover index={b.number - 1} photo={photo ? covers[photo] : undefined} cacheKey={photo} />,
         };
       });
-  // Their printed albums, in the same flow after her books: the cover they chose; a tap shows the order
+  // Their photo books (from Fotos), then their printed albums, in the same flow after her books
   if (!sample) {
+    for (const b of photoBooks) {
+      items.push({
+        id: `photo-book-${b.id}`,
+        title: b.title,
+        sub: b.count >= BOOK_SIZE ? t.bookPreview.ready : t.bookPreview.progress(b.count, BOOK_SIZE),
+        cover: <AlbumCover uri={b.cover} cacheKey={b.coverPath ?? undefined} title={b.title} subtitle={String(new Date().getFullYear())} />,
+      });
+    }
     for (const p of prints) {
       items.push({
         id: `print-${p.id}`,
@@ -110,7 +124,7 @@ export default function FamilyBookScreen() {
         <Text style={styles.sheetText}>{t.print.confirmHint}</Text>
       </BubbleSheet>
 
-      {book && 'books' in book && !chapters.length && !prints.length && !sample ? (
+      {book && 'books' in book && !chapters.length && !prints.length && !photoBooks.length && !sample ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{text.emptyTitle}</Text>
           <Text style={styles.count}>{text.emptyText}</Text>
@@ -128,7 +142,9 @@ export default function FamilyBookScreen() {
                 ? router.push({ pathname: '/review/[id]', params: { id: items[i].id } })
                 : i < books.length
                   ? router.push({ pathname: '/her-book/[id]', params: { id: books[i].id } })
-                  : setOpen(prints[i - books.length])
+                  : i < books.length + photoBooks.length
+                    ? router.push({ pathname: '/book-preview', params: { id: photoBooks[i - books.length].id } })
+                    : setOpen(prints[i - books.length - photoBooks.length])
             }
             label={text.herBook}
           />

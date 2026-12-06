@@ -1,10 +1,10 @@
-import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
+import { BookPages } from '@/components/book-pages';
 import { AlbumCover } from '@/components/album-cover';
 import { OnboardingStep } from '@/components/onboarding-step';
 import { PressScale } from '@/components/press-scale';
@@ -22,7 +22,6 @@ const text = t.print;
 const STEPS = 4;
 
 type Draft = Pick<PrintDraft, 'title' | 'subtitle' | 'address'>;
-type Page = { kind: 'cover' } | { kind: 'photo'; photo: AlbumPhoto } | { kind: 'text'; body: string; by: string };
 
 /** The cover at a given size (shared with the Libro tab: AlbumCover) */
 function Cover({ uri, title, subtitle, side }: { uri: string | null; title: string; subtitle: string; side: number }) {
@@ -114,13 +113,6 @@ export default function PrintFlow() {
     router.replace('/family/book');
   };
 
-  // The preview: the cover, then the book's photos and written pages in turn
-  const pages: Page[] = [{ kind: 'cover' }];
-  for (let i = 0; i < Math.max(photos.length, texts.length) && pages.length < 31; i++) {
-    if (photos[i]) pages.push({ kind: 'photo', photo: photos[i] });
-    if (texts[i]) pages.push({ kind: 'text', ...texts[i] });
-  }
-
   const a = draft.address;
   const addressOk = [a.name, a.street, a.city, a.postcode, a.country].every((x) => x.trim());
 
@@ -147,32 +139,7 @@ export default function PrintFlow() {
     2: {
       q: text.previewQ,
       hint: text.previewHint,
-      body: (
-        <View onLayout={(e) => setPageW(e.nativeEvent.layout.width)}>
-          {pageW ? (
-            <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ width: pageW }}>
-              {pages.map((p, i) => (
-                <View key={i} style={[styles.page, { width: pageW, height: pageW }]}>
-                  {p.kind === 'cover' ? (
-                    <Cover uri={cover?.uri ?? null} title={draft.title} subtitle={draft.subtitle} side={pageW - 8} />
-                  ) : p.kind === 'photo' ? (
-                    <View style={[styles.sheet, styles.photoSheet]}>
-                      <Image source={{ uri: p.photo.url, cacheKey: p.photo.path }} style={styles.photo} contentFit="cover" />
-                    </View>
-                  ) : (
-                    <View style={[styles.sheet, styles.textSheet]}>
-                      <Text style={styles.textBody} numberOfLines={11}>
-                        {p.body}
-                      </Text>
-                      <Text style={styles.textTitle}>{p.by}</Text>
-                    </View>
-                  )}
-                </View>
-              ))}
-            </ScrollView>
-          ) : null}
-        </View>
-      ),
+      body: <BookPages photos={photos} texts={texts} cover={cover?.uri ?? null} title={draft.title} subtitle={draft.subtitle} />,
       footer: <BigButton scale="family" label={t.common.continue} onPress={next} />,
     },
     3: {
@@ -237,16 +204,10 @@ const styles = StyleSheet.create({
   rowText: { flexShrink: 1, fontSize: 18, fontWeight: fontWeight.bold, color: colors.ink },
   rowSub: { fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted },
   rowTextOn: { color: colors.onAccent },
-  page: { padding: 4 },
   sheet: { flex: 1, borderRadius: 20, overflow: 'hidden' },
   coverPick: { alignItems: 'center', gap: 12, marginBottom: 6 },
   pickPill: { height: 40, paddingHorizontal: 18, borderRadius: 20, justifyContent: 'center', backgroundColor: colors.surface },
   pickText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
-  photoSheet: { padding: 18, backgroundColor: colors.background },
-  photo: { flex: 1, borderRadius: 6 },
-  textSheet: { padding: 24, gap: 10, justifyContent: 'space-between', backgroundColor: colors.paper },
-  textTitle: { fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
-  textBody: { fontSize: 16, lineHeight: 23, color: colors.ink },
   summary: { gap: 6, padding: 20, borderRadius: 24, backgroundColor: colors.background },
   sumTitle: { fontSize: 24, fontWeight: fontWeight.heavy, letterSpacing: -0.6, color: colors.ink },
   sumSub: { fontSize: 16, fontWeight: fontWeight.semibold, color: colors.muted },
