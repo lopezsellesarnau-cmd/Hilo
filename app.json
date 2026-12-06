@@ -2,7 +2,7 @@
   "expo": {
     "name": "Hilo",
     "slug": "hilo",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "hilo",
@@ -23,7 +23,7 @@
         "NSPhotoLibraryUsageDescription": "Para compartir fotos con tu familia y añadirlas a las historias de su libro. Solo las ve tu familia."
       },
       "requireFullScreen": true,
-      "buildNumber": "32"
+      "buildNumber": "33"
     },
     "android": {
       "package": "com.arnolop.hilo",
