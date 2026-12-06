@@ -10,7 +10,7 @@ import Svg, { Path } from 'react-native-svg';
 import { BigButton } from '@/components/big-button';
 import { DotBot } from '@/components/dot-bot';
 import { PressScale } from '@/components/press-scale';
-import { t } from '@/i18n';
+import { dateLocale, t } from '@/i18n';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { buy, loadPackages, myFamilyId, packageId, restore, type Period, type Plan } from '@/lib/purchases';
 import { playSound } from '@/lib/sounds';
@@ -63,6 +63,14 @@ export default function PaywallScreen() {
   const billed = (p: PurchasesPackage | undefined) =>
     p ? (period === 'monthly' ? text.perMonth(p.product.priceString) : text.perYear(p.product.priceString)) : '';
   const trial = Boolean(chosen?.product.introPrice);
+  // Yearly against 12 months, from the App Store prices (never a fixed "2 months free"): the % and the full price
+  const saving = (id: Plan) => {
+    const m = packages?.[packageId(id, 'monthly')]?.product;
+    const a = packages?.[packageId(id, 'annual')]?.product;
+    if (!m || !a || a.price >= m.price * 12) return null;
+    const full = new Intl.NumberFormat(dateLocale, { style: 'currency', currency: a.currencyCode }).format(m.price * 12);
+    return { pct: Math.round((1 - a.price / (m.price * 12)) * 100), full };
+  };
 
   const done = () => {
     router.dismissAll();
@@ -136,7 +144,7 @@ export default function PaywallScreen() {
             {text.question}
           </Text>
           <Text style={styles.hint}>{text.hint}</Text>
-          <Switch period={period} onChange={pickPeriod} />
+          <Switch period={period} onChange={pickPeriod} save={saving(plan.id)?.pct ?? null} />
         </View>
 
         <Animated.ScrollView
@@ -154,10 +162,17 @@ export default function PaywallScreen() {
           accessibilityRole="radiogroup">
           {PLANS.map((p, i) => {
             const pkg = packages?.[packageId(p.id, period)];
+            const off = period === 'annual' ? saving(p.id) : null;
             return (
               <PlanCard key={p.id} i={i} x={x} size={card} gap={GAP} tone={p.tone} selected={i === index} onPress={() => goTo(i)}>
                 {i === 1 ? <Text style={styles.cardBadge}>{text.recommended}</Text> : null}
                 <Text style={styles.cardName}>{p.name}</Text>
+                {off ? (
+                  <View style={styles.cardSave}>
+                    <Text style={styles.cardWas}>{off.full}</Text>
+                    <Text style={styles.saveBadge}>{text.save(off.pct)}</Text>
+                  </View>
+                ) : null}
                 <Text style={styles.cardPrice}>{billed(pkg)}</Text>
                 {period === 'annual' && pkg?.product.pricePerMonthString ? (
                   <Text style={styles.cardSmall}>{text.aboutPerMonth(pkg.product.pricePerMonthString)}</Text>
@@ -203,7 +218,7 @@ export default function PaywallScreen() {
 }
 
 /** Monthly / Yearly, like the iOS switch: a white pill slides under the chosen one. */
-function Switch({ period, onChange }: { period: Period; onChange: (p: Period) => void }) {
+function Switch({ period, onChange, save }: { period: Period; onChange: (p: Period) => void; save: number | null }) {
   return (
     <View style={styles.switch} accessibilityRole="radiogroup" accessibilityLabel={text.periodA11y}>
       {(['monthly', 'annual'] as const).map((p) => {
@@ -218,9 +233,12 @@ function Switch({ period, onChange }: { period: Period; onChange: (p: Period) =>
             animateColor
             containerStyle={styles.switchHalf}
             style={[styles.switchPill, on && styles.switchOn]}>
-            <Text style={[styles.switchText, on && styles.switchTextOn]} numberOfLines={1}>
-              {p === 'monthly' ? text.monthly : text.annual}
-            </Text>
+            <View style={styles.switchRow}>
+              <Text style={[styles.switchText, on && styles.switchTextOn]} numberOfLines={1}>
+                {p === 'monthly' ? text.monthly : text.annual}
+              </Text>
+              {p === 'annual' && save ? <Text style={styles.switchSave}>{`-${save}%`}</Text> : null}
+            </View>
           </PressScale>
         );
       })}
@@ -253,6 +271,8 @@ const styles = StyleSheet.create({
   switchHalf: { flexShrink: 1 },
   switchPill: { height: 40, paddingHorizontal: 18, borderRadius: 999, justifyContent: 'center' },
   switchOn: { backgroundColor: colors.background, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6, shadowOffset: { width: 0, height: 2 } },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  switchSave: { overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, fontSize: 12, fontWeight: fontWeight.bold, color: '#FFFFFF', backgroundColor: GREEN },
   switchText: { fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted },
   switchTextOn: { color: colors.ink },
   card: { borderRadius: 30, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.16, shadowRadius: 18, shadowOffset: { width: 0, height: 10 } },
@@ -260,6 +280,9 @@ const styles = StyleSheet.create({
   cardBadge: { fontSize: 12, fontWeight: fontWeight.semibold, color: colors.muted },
   cardName: { fontSize: 21, fontWeight: fontWeight.bold, color: colors.ink },
   cardPrice: { marginTop: 2, fontSize: 16, fontWeight: fontWeight.semibold, color: colors.ink, fontVariant: ['tabular-nums'] },
+  cardSave: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+  cardWas: { fontSize: 13, color: colors.muted, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
+  saveBadge: { overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, fontSize: 11, fontWeight: fontWeight.bold, color: '#FFFFFF', backgroundColor: GREEN },
   cardSmall: { fontSize: 12, color: colors.muted, fontVariant: ['tabular-nums'] },
   bottom: { paddingHorizontal: 24, gap: 10 },
   points: { minHeight: 4 * 26, gap: 4 },
