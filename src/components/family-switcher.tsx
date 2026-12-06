@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { BigButton } from '@/components/big-button';
+import { PencilIcon } from '@/components/icons';
 import { LiveBot } from '@/components/live-bot';
 import { PressScale } from '@/components/press-scale';
 import { t } from '@/i18n';
@@ -144,7 +145,20 @@ export function FamilySwitcher() {
                         <Text style={[styles.rowText, on && styles.rowTextOn]} numberOfLines={1}>
                           {f.name}
                         </Text>
-                        {on ? <Text style={styles.check}>✓</Text> : null}
+                        {on ? (
+                          <View style={styles.onEnd}>
+                            {/* Rename the family shown: the family-name step, filled in */}
+                            <Pressable
+                              onPress={() => hide(() => router.push({ pathname: '/onboarding/family', params: { rename: f.id, current: f.name } }))}
+                              accessibilityRole="button"
+                              accessibilityLabel={text.rename}
+                              hitSlop={8}
+                              style={styles.edit}>
+                              <PencilIcon size={16} color={colors.ink} />
+                            </Pressable>
+                            <Text style={styles.check}>✓</Text>
+                          </View>
+                        ) : null}
                       </PressScale>
                     </PopIn>
                   );
@@ -186,7 +200,8 @@ export function FamilySwitcher() {
 }
 
 const styles = StyleSheet.create({
-  trigger: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: 2 },
+  // marginTop: room between the family's name and the buttons above it (1.3)
+  trigger: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: 2, marginTop: 14 },
   triggerText: { fontSize: 22, fontWeight: fontWeight.heavy, letterSpacing: -0.4, color: colors.ink, flexShrink: 1 },
   chevron: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
   backdrop: { backgroundColor: 'rgba(0,0,0,0.28)' },
@@ -203,6 +218,8 @@ const styles = StyleSheet.create({
   rowAdd: { backgroundColor: 'transparent', borderWidth: 2, borderColor: colors.ink, borderStyle: 'dashed' },
   rowText: { fontSize: family.fontSize.body, fontWeight: fontWeight.bold, color: colors.ink, flexShrink: 1 },
   rowTextOn: { color: colors.onAccent },
+  onEnd: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  edit: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.onAccent },
   check: { fontSize: 18, fontWeight: fontWeight.bold, color: colors.onAccent },
   upsell: { gap: 12, paddingTop: 4 },
   upsellText: { fontSize: family.fontSize.note, lineHeight: 21, color: colors.muted },
