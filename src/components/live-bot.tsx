@@ -96,7 +96,9 @@ type Props = {
 
 type Face = 'stackd' | 'thread';
 
-/* The StackD Bot's bodies, in a 100-unit box. cx/cy is where the face rests, rx/ry how far the eyes travel. */
+/* The StackD Bot's bodies, in a 100-unit box. cx/cy is where the face rests, rx/ry how far the eyes travel.
+   Cloud and clover are one outline (the union of their circles): drawn as overlapping circles, the eyes' clip on
+   iOS cut holes where the circles overlapped and broke the eyes (1.3). */
 const SHAPES = {
   circle: { d: 'M50 0a50 50 0 1 1 0 100a50 50 0 1 1 0-100Z', cx: 50, cy: 50, rx: 50, ry: 50 },
   squircle: { d: 'M36 4h28c18 0 32 14 32 32v28c0 18-14 32-32 32H36C18 96 4 82 4 64V36C4 18 18 4 36 4Z', cx: 50, cy: 50, rx: 46, ry: 46 },
@@ -104,8 +106,8 @@ const SHAPES = {
   arch: { d: 'M50 6c22 0 40 18 40 40v40c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10V46C10 24 28 6 50 6Z', cx: 50, cy: 52, rx: 40, ry: 44 },
   drop: { d: 'M44 8c3-4 9-4 12 0C66 20 86 42 86 62a36 36 0 0 1-72 0C14 42 34 20 44 8Z', cx: 50, cy: 62, rx: 34, ry: 30 },
   triangle: { d: 'M62 25.1L86 70.9Q98 94 72 94H28Q2 94 14 70.9L38 25.1Q50 2 62 25.1Z', cx: 50, cy: 66, rx: 30, ry: 22 },
-  cloud: { d: 'M6 58a24 24 0 1 0 48 0a24 24 0 1 0-48 0ZM24 40a28 28 0 1 0 56 0a28 28 0 1 0-56 0ZM52 56a22 22 0 1 0 44 0a22 22 0 1 0-44 0ZM24 70a22 22 0 1 0 44 0a22 22 0 1 0-44 0ZM52 72a18 18 0 1 0 36 0a18 18 0 1 0-36 0Z', cx: 50, cy: 58, rx: 40, ry: 30 },
-  clover: { d: 'M8 32a24 24 0 1 0 48 0a24 24 0 1 0-48 0ZM44 32a24 24 0 1 0 48 0a24 24 0 1 0-48 0ZM8 68a24 24 0 1 0 48 0a24 24 0 1 0-48 0ZM44 68a24 24 0 1 0 48 0a24 24 0 1 0-48 0ZM16 50a34 34 0 1 0 68 0a34 34 0 1 0-68 0Z', cx: 50, cy: 50, rx: 40, ry: 40 },
+  cloud: { d: 'M27.47 81.87A24 24 0 0 1 24.52 34.63A28 28 0 0 1 79.49 34.70A22 22 0 0 1 96 56A22 22 0 0 1 87.97 72.99A18 18 0 0 1 60 86.97A22 22 0 0 1 27.47 81.87Z', cx: 50, cy: 58, rx: 40, ry: 30 },
+  clover: { d: 'M16 49.89A24 24 0 1 1 49.89 16A34 34 0 0 1 50.11 16A24 24 0 0 1 92 32A24 24 0 0 1 84 49.89A34 34 0 0 1 84 50A34 34 0 0 1 84 50.11A24 24 0 0 1 92 68A24 24 0 0 1 50.11 84A34 34 0 0 1 49.89 84A24 24 0 1 1 16 50.11A34 34 0 0 1 16 49.89Z', cx: 50, cy: 50, rx: 40, ry: 40 },
   hexagon: { d: 'M85.9 70.4L70.4 85.9Q61.9 94.4 50.3 91.3L29.1 85.6Q17.5 82.5 14.4 70.9L8.7 49.7Q5.6 38.1 14.1 29.6L29.6 14.1Q38.1 5.6 49.7 8.7L70.9 14.4Q82.5 17.5 85.6 29.1L91.3 50.3Q94.4 61.9 85.9 70.4Z', cx: 50, cy: 50, rx: 40, ry: 40 },
 };
 export type BotShape = keyof typeof SHAPES;
