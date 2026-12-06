@@ -218,6 +218,11 @@ export const nl: Strings = {
     placeNotFound: 'We kunnen het niet vinden. Probeer plaats en provincie, bijvoorbeeld „Zeist, Utrecht”.',
   },
 
+  shapeStep: {
+    question: (name: string) => (name ? `Welke Hilo voor ${name}?` : 'Welke Hilo voor hen?'),
+    hint: 'Kies een vorm. Je kunt hem altijd wijzigen in Instellingen.',
+  },
+
   placeStep: {
     question: (name: string) => (name ? `Waar woont ${name}?` : 'Waar woont hij of zij?'),
     hint: 'Zodat Hilo in de eigen taal praat en weet wat voor weer het daar is.',

@@ -214,6 +214,11 @@ export const en: Strings = {
     placeNotFound: "We couldn't find it. Try the town and the county, for example “Ilkley, Yorkshire”.",
   },
 
+  shapeStep: {
+    question: (name: string) => (name ? `Which Hilo for ${name}?` : 'Which Hilo for them?'),
+    hint: 'Pick a shape. You can change it any time in Settings.',
+  },
+
   placeStep: {
     question: (name: string) => (name ? `Where does ${name} live?` : 'Where do they live?'),
     hint: 'So Hilo speaks their language and knows the weather there.',

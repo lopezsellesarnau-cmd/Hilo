@@ -156,7 +156,7 @@ export default function PillsStep() {
 
   return (
     <OnboardingStep
-      step={from === 'settings' ? undefined : 6}
+      step={from === 'settings' ? undefined : 7}
       mood={saving ? 'thinking' : 'idle'}
       question={t.pillsStep.question(seniorName)}
       hint={t.pillsStep.hint}

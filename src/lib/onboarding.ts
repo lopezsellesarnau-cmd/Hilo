@@ -24,7 +24,7 @@ export async function nextFamilyRoute(userId: string): Promise<Href> {
   const shown = await loadMe().catch(() => null);
   const me = found.data.find((r) => r.family_id === shown?.familyId) ?? found.data[0];
 
-  // Every grandparent goes through place and pills in turn (talk_time is set by the place step): the first one not done yet
+  // Every grandparent goes through shape, place and pills in turn (talk_time is set by the place step): the first one not done yet
   const { data: seniors, error } = await supabase
     .from('people')
     .select('id, display_name, talk_time')
@@ -35,7 +35,7 @@ export async function nextFamilyRoute(userId: string): Promise<Href> {
   if (!seniors?.length) return { pathname: '/onboarding/senior', params: { memberName: me.display_name } };
   const todo = seniors.find((s) => !s.talk_time);
   if (todo) {
-    return { pathname: '/onboarding/place', params: { seniorId: todo.id, seniorName: todo.display_name } };
+    return { pathname: '/onboarding/shape', params: { seniorId: todo.id, seniorName: todo.display_name } };
   }
 
   return '/family/today';

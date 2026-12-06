@@ -218,6 +218,11 @@ export const es = {
     placeNotFound: 'No lo encontramos. Prueba con el pueblo y la provincia, por ejemplo «Alcoy, Alicante».',
   },
 
+  shapeStep: {
+    question: (name: string) => (name ? `¿Qué Hilo para ${name}?` : '¿Qué Hilo para ellos?'),
+    hint: 'Elige una forma. Puedes cambiarla cuando quieras en Ajustes.',
+  },
+
   placeStep: {
     question: (name: string) => (name ? `¿Dónde vive ${name}?` : '¿Dónde vive?'),
     hint: 'Para que Hilo le hable en su idioma y sepa qué tiempo hace allí.',
