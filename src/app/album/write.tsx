@@ -1,30 +1,24 @@
-import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import Animated, { Easing, LinearTransition, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/big-button';
 import { BubbleSheet } from '@/components/bubble-sheet';
 import { KeyboardLift } from '@/components/keyboard-lift';
-import { LiveBot } from '@/components/live-bot';
 import { PressScale } from '@/components/press-scale';
 import { toast } from '@/components/toast';
-import { lang, t } from '@/i18n';
-import { editPage, hiloWrites, loadAlbumBook, writePage, type AlbumPage, type Writer } from '@/lib/album-book';
+import { t } from '@/i18n';
+import { editPage, loadAlbumBook, writePage, type AlbumPage, type Writer } from '@/lib/album-book';
 import { loadMe } from '@/lib/me';
 import { goBack } from '@/lib/nav';
 import { colors, fontWeight } from '@/theme';
 
 import { Pressable } from '@/components/pressable';
 const text = t.albumBook;
-/** what iOS listens for, in the app's language */
-const LISTEN = { es: 'es-ES', en: 'en-GB', nl: 'nl-NL' }[lang];
 /** the ruled lines of the note, and the text sitting on them */
 const LINE = 34;
-
-type Mode = 'idle' | 'listening' | 'writing' | 'typing';
 
 /** The paper note lands softly, like the onboarding bubble (no 3D: it's a sheet to write on) */
 function useLanding() {
@@ -42,38 +36,20 @@ function useLanding() {
   return useAnimatedStyle(() => ({ opacity: o.value, transform: [{ scaleX: sx.value }, { scaleY: sy.value }] }));
 }
 
-/** While Hilo listens: the button breathes */
-function useBreathing(on: boolean) {
-  const s = useSharedValue(1);
-  useEffect(() => {
-    s.value = on ? withRepeat(withSequence(withTiming(1.04, { duration: 600 }), withTiming(1, { duration: 600 })), -1) : withTiming(1, { duration: 200 });
-  }, [on, s]);
-  return useAnimatedStyle(() => ({ transform: [{ scale: s.value }] }));
-}
-
 /**
- * A page of an album's book (plan step 4). New: a flat paper note to write on, with "Deja que Hilo lo escriba"
- * at the top (they talk, the phone listens, Hilo writes it as a page in their words; they read and change it),
- * then who writes next ("@Carla", or nobody for now) and Guardar. Their own page opens to edit; someone else's,
+ * A page of an album's book (plan step 4). New: a flat paper note to write on ("Deja que Hilo lo escriba" was
+ * removed in 1.3: dictation missed words and didn't save), then who writes next ("@Carla", or nobody for now) and Guardar. Their own page opens to edit; someone else's,
  * to read.
  */
 export default function WritePage() {
   const { id = '', page: pageId } = useLocalSearchParams<{ id: string; page?: string }>();
   const landing = useLanding();
   const [body, setBody] = useState('');
-  const [byHilo, setByHilo] = useState(false);
   const [existing, setExisting] = useState<AlbumPage | null>(null);
   const [writers, setWriters] = useState<Writer[]>([]);
-  const [mode, setMode] = useState<Mode>('idle');
   const [passing, setPassing] = useState(false);
-  // the page typing itself (Hilo's), and where the bot is: the end of the words
-  const [typed, setTyped] = useState('');
-  const [pen, setPen] = useState({ x: 0, y: 0 });
-  const [noteW, setNoteW] = useState(0);
-  const typer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const breathing = useBreathing(mode === 'listening');
 
   // the album's people (and the page, if it's one already written)
   useEffect(() => {
@@ -92,84 +68,6 @@ export default function WritePage() {
   const readOnly = Boolean(existing && !existing.mine);
   const editing = Boolean(existing?.mine);
 
-  // ── "Deja que Hilo lo escriba": listen, then Hilo writes it ──
-  const said = useRef('');
-  const earlier = useRef('');
-  const listening = useRef(false);
-  const [heard, setHeard] = useState('');
-
-  const listen = async () => {
-    setError(null);
-    const perm = await ExpoSpeechRecognitionModule.requestPermissionsAsync();
-    if (!perm.granted) return setError(text.micDenied);
-    said.current = '';
-    earlier.current = '';
-    setHeard('');
-    listening.current = true;
-    setMode('listening');
-    ExpoSpeechRecognitionModule.start({
-      lang: LISTEN,
-      interimResults: true,
-      continuous: true,
-      addsPunctuation: true,
-      // what they say stays on the phone when it can
-      requiresOnDeviceRecognition: ExpoSpeechRecognitionModule.supportsOnDeviceRecognition(),
-      iosTaskHint: 'dictation',
-    });
-  };
-  const stop = () => {
-    if (!listening.current) return;
-    listening.current = false;
-    ExpoSpeechRecognitionModule.stop();
-  };
-  useSpeechRecognitionEvent('result', (e) => {
-    const part = (e.results[0]?.transcript ?? '').trim();
-    if (!part && said.current) return;
-    if (e.isFinal && earlier.current.endsWith(part)) return;
-    const all = [earlier.current, part].filter(Boolean).join(' ');
-    said.current = all;
-    setHeard(all);
-    // iOS closes a piece on a short pause and starts the next from empty: keep the closed piece
-    if (e.isFinal) earlier.current = all;
-  });
-  // A real failure (no mic, no network…): stop listening and write what was heard so far.
-  // "no-speech" is only a quiet moment: the restart on 'end' keeps listening.
-  useSpeechRecognitionEvent('error', (e) => {
-    if (e.error === 'no-speech' || e.error === 'aborted') return;
-    listening.current = false;
-  });
-  useSpeechRecognitionEvent('end', async () => {
-    // iOS ended a piece by itself while they're still talking: listen on
-    if (listening.current) {
-      earlier.current = said.current;
-      ExpoSpeechRecognitionModule.start({ lang: LISTEN, interimResults: true, continuous: true, addsPunctuation: true, iosTaskHint: 'dictation' });
-      return;
-    }
-    const words = said.current.trim();
-    if (!words) return setMode('idle');
-    setMode('writing');
-    const written = await hiloWrites(id, words);
-    setByHilo(written.byHilo || byHilo);
-    // the page types itself, word by word, after what they had already written; the bot follows the words
-    const base = body.trim();
-    const list = written.page.split(/(\s+)/);
-    setMode('typing');
-    let n = 0;
-    const step = () => {
-      n += 2;
-      const shown = list.slice(0, n).join('');
-      setTyped([base, shown].filter(Boolean).join('\n\n'));
-      if (n < list.length) typer.current = setTimeout(step, 55);
-      else {
-        setBody([base, written.page].filter(Boolean).join('\n\n'));
-        setTyped('');
-        setMode('idle');
-      }
-    };
-    step();
-  });
-  useEffect(() => () => { if (typer.current) clearTimeout(typer.current) }, []);
-
   // Guardar: a new page asks who writes next (the sheet); their own page, edited, just saves
   const save = () => {
     if (!body.trim() || saving) return;
@@ -182,7 +80,7 @@ export default function WritePage() {
     setError(null);
     try {
       if (editing && existing) await editPage(existing.id, body.trim());
-      else await writePage(id, body.trim(), byHilo, next);
+      else await writePage(id, body.trim(), false, next);
     } catch {
       setSaving(false);
       return setError(t.common.saveFailed);
@@ -194,7 +92,6 @@ export default function WritePage() {
   };
 
   const others = writers.filter((w) => !w.me);
-  const busy = mode !== 'idle';
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
@@ -205,66 +102,27 @@ export default function WritePage() {
           </Pressable>
           <Text style={styles.label}>{(readOnly && existing ? existing.author : text.writeTitle).toUpperCase()}</Text>
 
-          {/* Hilo writes it from what they say */}
-          {readOnly ? null : (
-            <Animated.View style={[breathing, mode !== 'idle' && styles.right]}>
-              <PressScale
-                onPress={mode === 'listening' ? stop : mode === 'idle' ? listen : undefined}
-                accessibilityRole="button"
-                accessibilityLabel={mode === 'listening' ? text.listening : mode === 'idle' ? text.hiloWrite : text.hiloWriting}
-                style={mode === 'idle' ? styles.hilo : styles.hiloBot}>
-                {/* the bot is the button: listening, then thinking while Hilo writes; words only when it's waiting */}
-                <LiveBot
-                  size={mode === 'idle' ? 32 : 44}
-                  mood={mode === 'listening' ? 'listening' : mode === 'idle' ? 'idle' : 'thinking'}
-                  color={mode === 'idle' ? colors.onAccent : colors.ink}
-                  eyeColor={mode === 'idle' ? colors.ink : colors.onAccent}
-                />
-                {mode === 'idle' ? <Text style={styles.hiloText}>{text.hiloWrite}</Text> : null}
-              </PressScale>
-            </Animated.View>
-          )}
-
           {/* The note: flat paper with ruled lines, square */}
-          <Animated.View style={[styles.note, landing]} onLayout={(e) => setNoteW(e.nativeEvent.layout.width)}>
+          <Animated.View style={[styles.note, landing]}>
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
               {Array.from({ length: 14 }, (_, i) => (
                 <View key={i} style={[styles.rule, { top: 22 + LINE * (i + 1) }]} />
               ))}
             </View>
-            {mode === 'listening' ? (
-              <Text style={[styles.input, styles.heard]}>{[body.trim(), heard].filter(Boolean).join('\n\n') || '…'}</Text>
-            ) : mode === 'typing' ? (
-              <View style={styles.flex}>
-                <Text
-                  style={styles.input}
-                  onTextLayout={(e) => {
-                    const last = e.nativeEvent.lines[e.nativeEvent.lines.length - 1];
-                    if (last) setPen({ x: last.x + last.width + 6, y: last.y });
-                  }}>
-                  {typed}
-                </Text>
-                {/* the bot walks along the words as they appear */}
-                <Animated.View layout={LinearTransition.springify().damping(18)} style={[styles.pen, { left: Math.min(pen.x, noteW - 60), top: pen.y }]} pointerEvents="none">
-                  <LiveBot size={26} mood="speaking" look="left" />
-                </Animated.View>
-              </View>
-            ) : (
-              <TextInput
-                value={body}
-                onChangeText={(v) => {
-                  setBody(v);
-                  setError(null);
-                }}
-                editable={!readOnly && !busy}
-                multiline
-                placeholder={readOnly ? undefined : text.placeholder}
-                placeholderTextColor="rgba(0,0,0,0.35)"
-                maxLength={6000}
-                scrollEnabled={false}
-                style={styles.input}
-              />
-            )}
+            <TextInput
+              value={body}
+              onChangeText={(v) => {
+                setBody(v);
+                setError(null);
+              }}
+              editable={!readOnly}
+              multiline
+              placeholder={readOnly ? undefined : text.placeholder}
+              placeholderTextColor="rgba(0,0,0,0.35)"
+              maxLength={6000}
+              scrollEnabled={false}
+              style={styles.input}
+            />
           </Animated.View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -272,12 +130,7 @@ export default function WritePage() {
 
         {readOnly ? null : (
           <View style={styles.footer}>
-            {/* While listening, the one thing to do is say you're done: then Hilo writes it on the page */}
-            {mode === 'listening' ? (
-              <BigButton scale="family" label={text.doneTalking} onPress={stop} />
-            ) : (
-              <BigButton scale="family" label={saving ? t.common.saving : text.save} onPress={body.trim() && !busy && !saving ? save : undefined} />
-            )}
+            <BigButton scale="family" label={saving ? t.common.saving : text.save} onPress={body.trim() && !saving ? save : undefined} />
           </View>
         )}
       </KeyboardLift>
@@ -314,17 +167,9 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', paddingVertical: 6 },
   backText: { fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
   label: { fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
-  hilo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, minHeight: 56, paddingHorizontal: 20, borderRadius: 28, backgroundColor: colors.ink },
-  // listening or writing: just the bot, on the right, no pill
-  hiloBot: { padding: 4 },
-  right: { alignSelf: 'flex-end' },
-  hiloText: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.onAccent },
   note: { aspectRatio: 1, borderRadius: 28, backgroundColor: colors.paper, padding: 22, paddingTop: 22, overflow: 'hidden' },
   rule: { position: 'absolute', left: 22, right: 22, height: StyleSheet.hairlineWidth, backgroundColor: 'rgba(0,0,0,0.12)' },
   input: { flex: 1, fontSize: 20, lineHeight: LINE, color: colors.ink, textAlignVertical: 'top', paddingTop: 6 },
-  heard: { color: 'rgba(0,0,0,0.5)' },
-  flex: { flex: 1 },
-  pen: { position: 'absolute' },
   people: { gap: 10 },
   person: { height: 60, borderRadius: 30, justifyContent: 'center', paddingHorizontal: 22, backgroundColor: colors.ink },
   personSoft: { backgroundColor: colors.background },
