@@ -114,7 +114,7 @@ export default function TodayScreen() {
         supabase.from('talk_sessions').select('id', { count: 'exact', head: true }).eq('person_id', data.id),
         supabase.from('medications').select('id', { count: 'exact', head: true }).eq('person_id', data.id).eq('active', true),
         supabase.from('people').select('id', { count: 'exact', head: true }).eq('role', 'member').eq('family_id', data.family_id),
-        supabase.from('people').select('display_name').eq('user_id', session.session?.user.id ?? '').maybeSingle(),
+        supabase.from('people').select('display_name').eq('user_id', session.session?.user.id ?? '').eq('family_id', data.family_id).maybeSingle(),
         loadTodayDoses(data.id, data.timezone).catch(() => null),
         loadMonth(data.id, data.timezone).catch(() => []),
       ]);

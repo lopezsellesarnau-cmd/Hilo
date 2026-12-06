@@ -1,6 +1,16 @@
 import { dateLocale, t } from '@/i18n';
 import { supabase } from '@/lib/supabase';
+import { loadMe } from '@/lib/me';
 import { localNow } from '@/lib/time';
+
+/**
+ * The members of the family shown, not every family I belong to: in two families I have a row in each,
+ * and RLS lets me read both, so without this the other family's members (and me twice) showed up.
+ */
+async function familyMembers() {
+  const me = await loadMe();
+  return supabase.from('people').select('id, display_name, user_id').eq('role', 'member').eq('family_id', me?.familyId ?? '');
+}
 
 /** A call to her: who, when, and whether it came from the button, from what she told Hilo, or was a visit */
 export type Call = { name: string; mine: boolean; at: string; source: 'button' | 'talk' | 'visit' };
@@ -14,7 +24,7 @@ export async function loadCalls(seniorId: string, limit = 5): Promise<Call[]> {
       .eq('senior_id', seniorId)
       .order('called_at', { ascending: false })
       .limit(limit),
-    supabase.from('people').select('id, display_name, user_id').eq('role', 'member'),
+    familyMembers(),
     supabase.auth.getSession(),
   ]);
   return (calls ?? []).map((c) => {
@@ -46,7 +56,7 @@ export async function loadContacts(seniorId: string, timeZone: string, days = 84
   const [{ data: talks }, { data: calls }, { data: members }, { data: session }] = await Promise.all([
     supabase.from('talk_sessions').select('started_at').eq('person_id', seniorId).gte('started_at', since),
     supabase.from('family_calls').select('member_id, called_at').eq('senior_id', seniorId).gte('called_at', since),
-    supabase.from('people').select('id, display_name, user_id').eq('role', 'member'),
+    familyMembers(),
     supabase.auth.getSession(),
   ]);
   const dayOf = (iso: string) => localNow(timeZone, new Date(iso)).date;
@@ -103,7 +113,7 @@ export async function loadMonth(seniorId: string, timeZone: string): Promise<Mem
       .eq('senior_id', seniorId)
       .gte('called_at', since)
       .order('called_at', { ascending: false }),
-    supabase.from('people').select('id, display_name, user_id').eq('role', 'member'),
+    familyMembers(),
     supabase.auth.getSession(),
   ]);
   return (members ?? [])
