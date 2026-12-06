@@ -188,8 +188,8 @@ export default function TodayScreen() {
         : talkedAt
           ? { big: text.headTalked(talkedAt), sub: null, mark: false }
           : lastCall && quietDays === 0
-            ? { big: text.headCalled(lastCall.mine ? t.photo.you : lastCall.name), sub: senior?.talk_time ? text.subNotYet(showTime(senior.talk_time)) : null, mark: false }
-            : { big: text.headNotYet, sub: senior?.talk_time ? text.subNotYet(showTime(senior.talk_time)) : null, mark: false };
+            ? { big: text.headCalled(lastCall.mine ? t.photo.you : lastCall.name), sub: null, mark: false }
+            : { big: text.headNotYet, sub: null, mark: false };
 
   const mark = async (kind: 'call' | 'visit') => {
     if (!senior) return;

@@ -77,7 +77,7 @@ export default function SeniorStep() {
     setSaving(false);
     // the screens show the first one now; the other's talk, pills and phone come after (lib/onboarding)
     await chooseGrandparent(ids[0]);
-    router.push({ pathname: '/onboarding/talk', params: { seniorId: ids[0], seniorName: filled[0] } });
+    router.push({ pathname: '/onboarding/place', params: { seniorId: ids[0], seniorName: filled[0] } });
   };
 
   const set = (i: number, v: string) => {

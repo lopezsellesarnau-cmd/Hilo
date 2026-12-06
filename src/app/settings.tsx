@@ -95,7 +95,7 @@ export default function SettingsScreen() {
     load();
   }, [load]);
 
-  const edit = (pathname: '/onboarding/talk' | '/onboarding/place' | '/onboarding/pills' | '/memory') =>
+  const edit = (pathname: '/onboarding/place' | '/onboarding/pills' | '/memory') =>
     senior && router.push({ pathname, params: { seniorId: senior.id, seniorName: senior.display_name, from: 'settings' } });
 
   const pair = () =>
@@ -155,11 +155,6 @@ export default function SettingsScreen() {
           {senior && !grandparent ? (
             <View style={styles.section}>
               <Text style={styles.label}>{senior.display_name.toUpperCase()}</Text>
-              <ListRow
-                title={text.talk}
-                detail={text.talkValue(senior.talk_time)}
-                onPress={() => edit('/onboarding/talk')}
-              />
               <ListRow title={text.where} detail={text.whereValue(senior.locale, senior.city)} onPress={() => edit('/onboarding/place')} />
               <ListRow
                 title={text.pills}

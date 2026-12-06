@@ -13,6 +13,8 @@ import { findPlace, type Place } from '@/lib/place';
 import { supabase } from '@/lib/supabase';
 import { colors, family, fontWeight } from '@/theme';
 
+const deviceTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Madrid';
+
 const LANGUAGES = [
   { value: 'es', label: 'Español' },
   { value: 'en', label: 'English' },
@@ -102,7 +104,9 @@ export default function PlaceStep() {
       : { city: null, latitude: null, longitude: null, country_code: null, region_code: null };
     const { error: e } = await supabase
       .from('people')
-      .update({ locale: language, ...where })
+      // Onboarding (not editing): her time zone, and talk_time, which only marks the grandparent as set up for
+      // nextFamilyRoute now that the "what time does Hilo call" step is gone (1.3)
+      .update(editing ? { locale: language, ...where } : { locale: language, ...where, timezone: deviceTimezone, talk_time: '10:00' })
       .eq('id', seniorId);
     setSaving(false);
     if (e) {
@@ -119,7 +123,7 @@ export default function PlaceStep() {
 
   return (
     <OnboardingStep
-      step={editing ? undefined : 6}
+      step={editing ? undefined : 5}
       mood={saving || placeState === 'searching' ? 'thinking' : 'idle'}
       question={t.placeStep.question(seniorName)}
       hint={t.placeStep.hint}
