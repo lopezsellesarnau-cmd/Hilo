@@ -98,12 +98,14 @@ Deno.serve(async (req) => {
 
   const body = (await req.json().catch(() => ({}))) as { senior_id?: string; messages?: Msg[]; today?: string; lang?: string; start?: boolean };
   const { senior_id, today } = body;
-  const l: Lang = body.lang === 'en' || body.lang === 'nl' ? body.lang : 'es';
   const messages: Msg[] = body.start ? [{ role: 'user', content: '(start)' }] : (body.messages ?? []);
   if (!senior_id || !Array.isArray(messages) || !messages.length) return json({ error: 'input' }, 400);
   // the grandparent, read as the caller: only their own family's
-  const { data: senior } = await db.from('people').select('id, display_name').eq('id', senior_id).maybeSingle();
+  const { data: senior } = await db.from('people').select('id, display_name, locale').eq('id', senior_id).maybeSingle();
   if (!senior) return json({ error: 'senior' }, 404);
+  // Hilo speaks the language chosen for the grandparent in onboarding, not the phone's
+  const pick = senior.locale ?? body.lang;
+  const l: Lang = pick === 'en' || pick === 'nl' ? pick : 'es';
   const { data: me } = await db.from('people').select('display_name').eq('user_id', userData.user.id).limit(1).maybeSingle();
 
   const chat = messages
@@ -124,7 +126,7 @@ Deno.serve(async (req) => {
       .trim();
     if (!reply) return json({ error: 'empty' }, 502);
     const said = reply.slice(0, 800);
-    return json({ reply: said, audio: await speak(said, l) });
+    return json({ reply: said, audio: await speak(said, l), lang: l });
   } catch (e) {
     console.error('family-talk', String(e));
     return json({ error: 'model' }, 502);

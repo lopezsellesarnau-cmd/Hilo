@@ -34,6 +34,7 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
   const [why, setWhy] = useState('');
   const history = useRef<Msg[]>([]);
   const listening = useRef(false);
+  const talkLang = useRef(dateLocale); // the grandparent's language, from family-talk
   const heardRef = useRef('');
   const earlier = useRef('');
   const pause = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -82,6 +83,7 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
       if (__DEV__) setWhy(`server: ${error?.message ?? 'no reply'} ${why ?? ''}`);
       return;
     }
+    if (data.lang) talkLang.current = ({ es: 'es-ES', en: 'en-GB', nl: 'nl-NL' } as Record<string, string>)[data.lang] ?? dateLocale;
     say(data.reply as string, (data.audio as string | null) ?? null);
   };
 
@@ -134,7 +136,7 @@ export function HiloChat({ open, onClose, seniorId, today }: { open: boolean; on
     setWhy('');
     setMood('listening');
     ExpoSpeechRecognitionModule.start({
-      lang: dateLocale,
+      lang: talkLang.current,
       interimResults: true,
       continuous: true,
       addsPunctuation: true,
