@@ -82,6 +82,21 @@ export const en: Strings = {
     failed: "It didn't go through. Try again.",
   },
 
+  guide: {
+    next: 'Next',
+    skip: 'Skip',
+    done: "Let's start",
+    steps: [
+      { title: 'Today', text: "How the grandparent's day is going: their pills, the latest photo and whose turn it is to write." },
+      { title: 'Talk to Hilo', text: 'Tap here and ask Hilo how their day is going, by voice.' },
+      { title: 'Your family', text: 'Tap the name to rename it, switch families or join another one.' },
+      { title: 'Health', text: 'Their pills grouped by time, with an alarm on their phone. Also doctor visits, their weight and their documents.' },
+      { title: 'Photos', text: 'Share photos and write pages. Every 30 make a book you can print.' },
+      { title: 'Book', text: 'Your books, the one in progress too. Open one to see how it will look printed.' },
+      { title: 'Family', text: 'Who has called or visited this month. Tap + to invite the rest of the family.' },
+    ],
+  },
+
   bookPreview: {
     filling: (n: number, of: number) => `${n} of ${of}. This is how it will look printed. At ${of} you can print it.`,
     full: 'Full. This is how it will look printed.',

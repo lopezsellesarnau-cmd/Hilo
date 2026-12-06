@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayDot } from '@/components/day-dot';
 import { FamilySwitcher } from '@/components/family-switcher';
+import { FirstGuide } from '@/components/first-guide';
 import { GrandparentRow } from '@/components/grandparent-row';
 import { TurnCard } from '@/components/turn-card';
 import { LiveBot, useFinger } from '@/components/live-bot';
@@ -175,6 +176,9 @@ export default function TodayScreen() {
   const talkedAt = lastTalk ? localNow(senior?.timezone ?? 'UTC', new Date(lastTalk.started_at)).time.replace(/^0/, '') : null;
   // The grandparent on their own phone: no "call her" for themselves
   const me = useMe();
+  // for the first-time guide: where the Hilo button and the family's name are
+  const hiloRef = useRef<View>(null);
+  const familyRef = useRef<View>(null);
   const self = Boolean(senior && me && me.personId === senior.id);
 
   // The title says what matters in the family today, in this order: a new photo; nobody has called or visited
@@ -223,10 +227,12 @@ export default function TodayScreen() {
               ) : null}
               {/* Talk to Hilo: a small bubble opens from here (the family's own call is gone) */}
               {senior && !self ? (
-                <PressScale onPress={() => setChatOpen(true)} accessibilityRole="button" accessibilityLabel={t.hiloChat.hint} style={v2.call}>
-                  <DotBot shape="circle" size={22} color={colors.onAccent} eyes={colors.ink} />
-                  <Text style={v2.callText}>{t.hiloChat.button}</Text>
-                </PressScale>
+                <View ref={hiloRef} collapsable={false}>
+                  <PressScale onPress={() => setChatOpen(true)} accessibilityRole="button" accessibilityLabel={t.hiloChat.hint} style={v2.call}>
+                    <DotBot shape="circle" size={22} color={colors.onAccent} eyes={colors.ink} />
+                    <Text style={v2.callText}>{t.hiloChat.button}</Text>
+                  </PressScale>
+                </View>
               ) : null}
               <PressScale onPress={() => router.push('/settings')} accessibilityRole="button" accessibilityLabel={t.settings.title} hitSlop={8} style={styles.gear}>
                 <GearIcon size={22} color={colors.ink} />
@@ -234,7 +240,11 @@ export default function TodayScreen() {
             </View>
           </View>
           {/* The family shown (one side, with its grandparents): its name opens the others and "+ Añadir una familia" */}
-          <FamilySwitcher />
+          <View ref={familyRef} collapsable={false} style={styles.familyWrap}>
+            <FamilySwitcher />
+          </View>
+          {/* First time here: a spotlight tour of the tabs and these buttons */}
+          <FirstGuide hilo={hiloRef} family={familyRef} />
           {/* Two grandparents or more: which one Hoy (and every tab) is about */}
           <GrandparentRow />
 
@@ -465,6 +475,7 @@ const v2 = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  familyWrap: { alignSelf: 'flex-start' },
   safe: {
     flex: 1,
     backgroundColor: colors.background,

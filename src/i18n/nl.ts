@@ -86,6 +86,21 @@ export const nl: Strings = {
     failed: 'Het kwam niet aan. Probeer het opnieuw.',
   },
 
+  guide: {
+    next: 'Volgende',
+    skip: 'Overslaan',
+    done: 'Beginnen',
+    steps: [
+      { title: 'Vandaag', text: 'Hoe de dag van opa of oma gaat: de pillen, de nieuwste foto en wie aan de beurt is om te schrijven.' },
+      { title: 'Praat met Hilo', text: 'Tik hier en vraag Hilo met je stem hoe hun dag gaat.' },
+      { title: 'Je familie', text: 'Tik op de naam om hem te wijzigen, van familie te wisselen of bij een andere te komen.' },
+      { title: 'Gezondheid', text: 'De pillen per tijdstip, met een alarm op hun telefoon. Ook doktersbezoeken, gewicht en documenten.' },
+      { title: "Foto's", text: "Deel foto's en schrijf pagina's. Elke 30 vormen een boek dat je kunt laten drukken." },
+      { title: 'Boek', text: 'Jullie boeken, ook het boek in wording. Open er een om te zien hoe het gedrukt wordt.' },
+      { title: 'Familie', text: 'Wie deze maand heeft gebeld of op bezoek is geweest. Tik op + om de rest van de familie uit te nodigen.' },
+    ],
+  },
+
   bookPreview: {
     filling: (n: number, of: number) => `${n} van ${of}. Zo ziet het er gedrukt uit. Bij ${of} kun je het laten drukken.`,
     full: 'Vol. Zo ziet het er gedrukt uit.',

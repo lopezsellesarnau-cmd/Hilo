@@ -86,6 +86,21 @@ export const es = {
     failed: 'No ha llegado. Vuelve a probar.',
   },
 
+  guide: {
+    next: 'Siguiente',
+    skip: 'Saltar',
+    done: 'Empezar',
+    steps: [
+      { title: 'Hoy', text: 'Cómo va el día del abuelo: sus pastillas, la última foto y a quién le toca escribir.' },
+      { title: 'Habla con Hilo', text: 'Toca aquí y pregúntale a Hilo, por voz, cómo va su día.' },
+      { title: 'Tu familia', text: 'Toca el nombre para cambiarlo, cambiar de familia o unirte a otra.' },
+      { title: 'Salud', text: 'Sus pastillas agrupadas por hora, con alarma en su móvil. También citas del médico, su peso y sus documentos.' },
+      { title: 'Fotos', text: 'Comparte fotos y escribe páginas. Cada 30 forman un libro que podéis imprimir.' },
+      { title: 'Libro', text: 'Vuestros libros, también el que está en curso. Abre uno para ver cómo quedará impreso.' },
+      { title: 'Familia', text: 'Quién ha llamado o visitado este mes. Toca + para invitar al resto de la familia.' },
+    ],
+  },
+
   bookPreview: {
     filling: (n: number, of: number) => `${n} de ${of}. Así quedará impreso. Al llegar a ${of} podrás imprimirlo.`,
     full: 'Completo. Así quedará impreso.',
