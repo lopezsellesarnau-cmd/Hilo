@@ -175,6 +175,7 @@ export const es = {
     addHint: 'Con el plan Familia tenéis las dos familias en Hilo: la de tu padre y la de tu madre, con sus abuelos.',
     seePlan: 'Ver el plan Familia',
     join: 'Unirme a otra familia con un código',
+    rename: 'Cambiar el nombre de la familia',
     close: 'Cerrar',
   },
 

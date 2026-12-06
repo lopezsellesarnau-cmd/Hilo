@@ -171,6 +171,7 @@ export const en: Strings = {
     addHint: "With the Family plan you can have both families in Hilo: your father's and your mother's, with their grandparents.",
     seePlan: 'See the Family plan',
     join: 'Join another family with a code',
+    rename: "Change the family's name",
     close: 'Close',
   },
 

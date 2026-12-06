@@ -4,10 +4,12 @@ import { StyleSheet, Text } from 'react-native';
 
 import { BigButton } from '@/components/big-button';
 import { OnboardingStep } from '@/components/onboarding-step';
+import { toast } from '@/components/toast';
 import { TextField } from '@/components/text-field';
 import { t } from '@/i18n';
 import { TERMS_VERSION } from '@/lib/legal';
 import { chooseFamily, loadMe } from '@/lib/me';
+import { goBack } from '@/lib/nav';
 import { supabase } from '@/lib/supabase';
 import { colors, family } from '@/theme';
 
@@ -62,8 +64,14 @@ async function saveFamily(memberName: string, familyName: string, extra: boolean
 }
 
 export default function FamilyStep() {
-  const { memberName = '', extra } = useLocalSearchParams<{ memberName: string; extra?: string }>();
-  const [name, setName] = useState('');
+  const { memberName = '', extra, rename, current = '' } = useLocalSearchParams<{
+    memberName: string;
+    extra?: string;
+    /** a family's id: from the families sheet on Hoy, to change its name (filled in with `current`) */
+    rename?: string;
+    current?: string;
+  }>();
+  const [name, setName] = useState(rename ? current : '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ready = name.trim().length > 0 && !saving;
@@ -73,6 +81,15 @@ export default function FamilyStep() {
     setSaving(true);
     setError(null);
     try {
+      if (rename) {
+        const { error: e } = await supabase.from('families').update({ name: name.trim() }).eq('id', rename);
+        if (e) throw e;
+        await chooseFamily(rename); // every screen picks up the new name
+        setSaving(false);
+        goBack('/family/today');
+        toast(t.common.saved);
+        return;
+      }
       await saveFamily(memberName, name.trim(), extra === '1');
     } catch (e) {
       if (__DEV__) console.warn('saveFamily failed', e);
@@ -88,11 +105,11 @@ export default function FamilyStep() {
 
   return (
     <OnboardingStep
-      step={extra === '1' ? undefined : 3}
+      step={extra === '1' || rename ? undefined : 3}
       mood={saving ? 'thinking' : 'idle'}
       question={text.question}
       hint={text.hint}
-      footer={<BigButton scale="family" label={saving ? t.common.saving : t.common.continue} onPress={ready ? next : undefined} />}>
+      footer={<BigButton scale="family" label={saving ? t.common.saving : rename ? t.common.save : t.common.continue} onPress={ready ? next : undefined} />}>
       <TextField
         label={text.label}
         value={name}

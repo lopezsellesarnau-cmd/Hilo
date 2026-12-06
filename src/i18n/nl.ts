@@ -175,6 +175,7 @@ export const nl: Strings = {
     addHint: 'Met het Familie-abonnement heb je beide families in Hilo: die van je vader en die van je moeder, met hun grootouders.',
     seePlan: 'Bekijk het Familie-abonnement',
     join: 'Met een code bij een andere familie',
+    rename: 'Naam van de familie wijzigen',
     close: 'Sluiten',
   },
 
