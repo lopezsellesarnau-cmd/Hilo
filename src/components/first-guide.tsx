@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type RefObject } from 'react';
 import { Modal, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { BigButton } from '@/components/big-button';
@@ -25,7 +25,6 @@ const CARD_GAP = 14;
 export function FirstGuide({ hilo, family }: { hilo: RefObject<View | null>; family: RefObject<View | null> }) {
   const me = useMe();
   const { width: W, height: H } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
@@ -47,10 +46,13 @@ export function FirstGuide({ hilo, family }: { hilo: RefObject<View | null>; fam
     const frame = requestAnimationFrame(() => {
       const target = targets[i];
       if ('tab' in target) {
-        const bar = { x: 16, w: W - 32, h: 62 };
-        const cx = bar.x + (bar.w * (target.tab + 0.5)) / 5;
-        const cy = H - Math.max(insets.bottom, 12) - bar.h / 2 + 6;
-        return setRect({ x: cx - 34, y: cy - 30, w: 68, h: 60 });
+        // measured on the iPhone 16 simulator (iOS 26): the 5 tabs span the width less 28 a side,
+        // and an icon with its label is centred 17 above the safe area
+        const side = 28;
+        const cx = side + ((W - side * 2) * (target.tab + 0.5)) / 5;
+        // the phone's own bottom inset: inside the tabs, useSafeAreaInsets() also counts the tab bar (83, not 34)
+        const cy = H - Math.max(initialWindowMetrics?.insets.bottom ?? 0, 12) - 17;
+        return setRect({ x: cx - 33, y: cy - 30, w: 66, h: 60 });
       }
       const node = target.ref.current;
       if (!node) return next();
