@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,6 +32,7 @@ export default function DocumentScreen() {
   const [sure, setSure] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showText, setShowText] = useState(false);
+  const titleInput = useRef<TextInput>(null);
 
   // Not open on this phone (the folder is locked after a restart): back to the list
   useEffect(() => {
@@ -52,10 +53,16 @@ export default function DocumentScreen() {
   if (!doc) return null;
   const pdf = docKind(doc) === 'PDF';
 
-  const saveTitle = async () => {
-    if (title.trim() === doc.meta.title || !title.trim()) return setTitle(doc.meta.title);
-    if (await renameDocument(doc, title)) toast(t.common.saved);
+  const saveTitle = async (next = title) => {
+    if (next.trim() === doc.meta.title || !next.trim()) return setTitle(doc.meta.title);
+    if (await renameDocument(doc, next)) toast(t.common.saved);
     else toast.error(t.common.saveFailed);
+  };
+  // the name the file came with (not for scans and camera photos, which have none of their own)
+  const fileName = /^(scan\.pdf|foto\.jpg)$/i.test(doc.meta.name) ? '' : doc.meta.name.replace(/\.[a-z0-9]{2,4}$/i, '').trim();
+  const toFileName = () => {
+    setTitle(fileName);
+    saveTitle(fileName);
   };
 
   const openPdf = async () => {
@@ -87,15 +94,27 @@ export default function DocumentScreen() {
           </Pressable>
 
           <TextInput
+            ref={titleInput}
             value={title}
             onChangeText={setTitle}
-            onEndEditing={saveTitle}
+            onEndEditing={() => saveTitle()}
             multiline
             submitBehavior="blurAndSubmit"
             returnKeyType="done"
             accessibilityLabel={text.titleLabel}
             style={styles.title}
           />
+          {/* Rename (the title above is the field), or go back to the file's own name */}
+          <View style={styles.nameRow}>
+            <PressScale onPress={() => titleInput.current?.focus()} accessibilityRole="button" style={styles.nameBtn}>
+              <Text style={styles.nameBtnText}>{text.rename}</Text>
+            </PressScale>
+            {fileName && fileName !== title.trim() ? (
+              <PressScale onPress={toFileName} accessibilityRole="button" accessibilityHint={fileName} style={styles.nameBtn}>
+                <Text style={styles.nameBtnText}>{text.useFileName}</Text>
+              </PressScale>
+            ) : null}
+          </View>
           <Text style={styles.sub}>
             {text.added(new Date(doc.createdAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'long', year: 'numeric' }))}
           </Text>
@@ -157,6 +176,9 @@ const styles = StyleSheet.create({
   back: { alignSelf: 'flex-start', paddingVertical: 4 },
   backText: { fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
   title: { marginTop: 18, padding: 0, fontSize: 40, lineHeight: 44, fontWeight: fontWeight.bold, letterSpacing: -1.6, color: colors.ink },
+  nameRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  nameBtn: { height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: colors.surface },
+  nameBtnText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
   sub: { marginTop: 8, marginBottom: 24, fontSize: 16, fontWeight: fontWeight.semibold, color: colors.muted },
   tags: { marginTop: -12, marginBottom: 24, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   tag: { overflow: 'hidden', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, fontSize: 14, fontWeight: fontWeight.bold, color: colors.ink, backgroundColor: colors.surface },

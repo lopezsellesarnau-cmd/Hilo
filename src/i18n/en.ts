@@ -789,6 +789,8 @@ export const en: Strings = {
     nextDoc: 'Next document',
     swipe: 'Tap to open · swipe for the next one',
     docsLabel: 'Documents',
+    rename: 'Rename',
+    useFileName: 'Use file name',
     add: 'Add a document',
     addHint: 'Photo, scan or PDF. It is locked on this phone before it leaves.',
     fromCamera: 'Take a photo',

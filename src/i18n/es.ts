@@ -796,6 +796,8 @@ export const es = {
     nextDoc: 'Siguiente documento',
     swipe: 'Toca para abrir · desliza para el siguiente',
     docsLabel: 'Documentos',
+    rename: 'Cambiar nombre',
+    useFileName: 'Usar el nombre del archivo',
     add: 'Añadir un documento',
     addHint: 'Foto, escaneo o PDF. Se cierra con llave en este móvil antes de salir.',
     fromCamera: 'Hacer una foto',

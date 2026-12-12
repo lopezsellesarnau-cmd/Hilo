@@ -793,6 +793,8 @@ export const nl: Strings = {
     nextDoc: 'Volgend document',
     swipe: 'Tik om te openen · veeg voor de volgende',
     docsLabel: 'Documenten',
+    rename: 'Naam wijzigen',
+    useFileName: 'Bestandsnaam gebruiken',
     add: 'Document toevoegen',
     addHint: 'Foto, scan of pdf. Het wordt op deze telefoon op slot gezet voordat het vertrekt.',
     fromCamera: 'Foto maken',
