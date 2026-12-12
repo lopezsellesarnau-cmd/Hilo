@@ -79,7 +79,9 @@ export default function AlbumScreen() {
   const shown = at ?? Math.max(0, (pages?.length ?? 1) - 1);
   const page = pages?.[shown] ?? null;
   const turnWriter = writers.find((w) => w.id === turn);
-  const write = () => router.push({ pathname: '/album/write', params: { id } });
+  // Escribir: carry on with my page if nobody has written after it; otherwise a new page
+  const last = pages?.[pages.length - 1];
+  const write = () => router.push({ pathname: '/album/write', params: last?.mine ? { id, page: last.id } : { id } });
 
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>

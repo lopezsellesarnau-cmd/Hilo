@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 
@@ -25,7 +25,12 @@ export function TiltPhoto({
   style,
   children,
   fill,
+  onPress,
+  accessibilityLabel,
 }: {
+  /** a short tap without moving (the tilt still follows the finger) */
+  onPress?: () => void;
+  accessibilityLabel?: string;
   /** the photo; or leave it out and put anything inside (a page of the album's book) */
   uri?: string;
   children?: ReactNode;
@@ -48,6 +53,8 @@ export function TiltPhoto({
   const touching = useSharedValue(0);
   const clock = useSharedValue(0);
   const [area, setArea] = useState({ w: 0, h: 0 });
+  // where and when the finger came down, to tell a tap from a drag
+  const down = useRef({ x: 0, y: 0, at: 0 });
 
   useFrameCallback((f) => {
     clock.set(f.timeSinceFirstFrame / 1000);
@@ -102,13 +109,22 @@ export function TiltPhoto({
       pointerEvents={touch ? 'auto' : 'none'}
       onStartShouldSetResponder={() => touch}
       onMoveShouldSetResponder={() => touch}
+      accessible={onPress ? true : undefined}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={accessibilityLabel}
+      onAccessibilityTap={onPress}
       onResponderGrant={(e) => {
+        down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, at: Date.now() };
         touching.set(withTiming(1, { duration: 150 }));
         lift.set(withSpring(1.03, SPRING));
         aim(e);
       }}
       onResponderMove={aim}
-      onResponderRelease={letGo}
+      onResponderRelease={(e) => {
+        letGo();
+        const d = down.current;
+        if (onPress && Date.now() - d.at < 400 && Math.hypot(e.nativeEvent.pageX - d.x, e.nativeEvent.pageY - d.y) < 10) onPress();
+      }}
       onResponderTerminate={letGo}>
       <Animated.View style={[styles.card, { width: size, height: size, borderRadius: radius, shadowOpacity: shadow }, card]}>
         <View style={[styles.clip, { borderRadius: radius }, fill ? { backgroundColor: fill } : null]}>

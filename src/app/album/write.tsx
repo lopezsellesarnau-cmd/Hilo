@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { KeyboardLift } from '@/components/keyboard-lift';
 import { PressScale } from '@/components/press-scale';
 import { toast } from '@/components/toast';
 import { t } from '@/i18n';
-import { editPage, loadAlbumBook, writePage, type AlbumPage, type Writer } from '@/lib/album-book';
+import { cachedAlbumBook, editPage, loadAlbumBook, writePage, type AlbumPage, type Writer } from '@/lib/album-book';
 import { loadMe } from '@/lib/me';
 import { goBack } from '@/lib/nav';
 import { colors, fontWeight } from '@/theme';
@@ -44,9 +44,14 @@ function useLanding() {
 export default function WritePage() {
   const { id = '', page: pageId } = useLocalSearchParams<{ id: string; page?: string }>();
   const landing = useLanding();
-  const [body, setBody] = useState('');
-  const [existing, setExisting] = useState<AlbumPage | null>(null);
-  const [writers, setWriters] = useState<Writer[]>([]);
+  // the book the album screen just loaded, so the page shows at once
+  const [cached] = useState(() => cachedAlbumBook(id));
+  const cachedPage = pageId ? cached?.pages.find((x) => x.id === pageId) ?? null : null;
+  const [body, setBody] = useState(cachedPage?.body ?? '');
+  const [existing, setExisting] = useState<AlbumPage | null>(cachedPage);
+  const [writers, setWriters] = useState<Writer[]>(cached?.writers ?? []);
+  // once they type, the fresh load no longer replaces the text
+  const typed = useRef(false);
   const [passing, setPassing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +65,7 @@ export default function WritePage() {
         setWriters(b.writers);
         const p = pageId ? b.pages.find((x) => x.id === pageId) ?? null : null;
         setExisting(p);
-        if (p) setBody(p.body);
+        if (p && !typed.current) setBody(p.body);
       })
       .catch(() => setError(t.common.loadFailed));
   }, [id, pageId]);
@@ -112,6 +117,7 @@ export default function WritePage() {
             <TextInput
               value={body}
               onChangeText={(v) => {
+                typed.current = true;
                 setBody(v);
                 setError(null);
               }}

@@ -21,7 +21,13 @@ export type AlbumPage = {
 };
 export type Writer = { id: string; name: string; me: boolean; grandparent: boolean };
 
-export async function loadAlbumBook(albumId: string, familyId: string): Promise<{ pages: AlbumPage[]; writers: Writer[]; turn: string | null }> {
+export type AlbumBook = { pages: AlbumPage[]; writers: Writer[]; turn: string | null };
+
+/** The last book loaded per album: opening a page shows it at once, without waiting for the network */
+const lastBook = new Map<string, AlbumBook>();
+export const cachedAlbumBook = (albumId: string) => lastBook.get(albumId) ?? null;
+
+export async function loadAlbumBook(albumId: string, familyId: string): Promise<AlbumBook> {
   const me = await loadMe();
   const [{ data: pages, error: e1 }, { data: people, error: e2 }, { data: turn }] = await Promise.all([
     supabase.from('album_pages').select('id, body, written, created_at, author_id').eq('album_id', albumId).order('created_at'),
@@ -30,7 +36,7 @@ export async function loadAlbumBook(albumId: string, familyId: string): Promise<
   ]);
   if (e1 || e2) throw e1 ?? e2;
   const name = (id: string) => people?.find((p) => p.id === id)?.display_name ?? '';
-  return {
+  const book: AlbumBook = {
     pages: (pages ?? []).map((p) => ({
       id: p.id,
       body: p.body,
@@ -46,12 +52,15 @@ export async function loadAlbumBook(albumId: string, familyId: string): Promise<
       .map((p) => ({ id: p.id, name: p.display_name, me: p.id === me?.personId, grandparent: p.role === 'senior' })),
     turn: turn?.person_id ?? null,
   };
+  lastBook.set(albumId, book);
+  return book;
 }
 
 /** Saves a page and passes the pen (null: nobody for now). Returns the page's id. */
 export async function writePage(albumId: string, body: string, byHilo: boolean, next: string | null): Promise<string> {
   const { data, error } = await supabase.rpc('write_album_page', { album: albumId, page: body, by_hilo: byHilo, next_person: next });
   if (error || !data) throw error ?? new Error('write_album_page');
+  lastBook.delete(albumId);
   // the one whose turn it is now hears about it (step 4c; quiet if the server doesn't have it yet)
   if (next) supabase.functions.invoke('page-turn', { body: { album_id: albumId } }).catch(() => {});
   return data as string;
@@ -61,6 +70,11 @@ export async function writePage(albumId: string, body: string, byHilo: boolean, 
 export async function editPage(id: string, body: string) {
   const { error } = await supabase.rpc('edit_album_page', { page_id: id, page: body });
   if (error) throw error;
+  // the copy in memory too, or reopening the page shows the old text
+  for (const book of lastBook.values()) {
+    const page = book.pages.find((p) => p.id === id);
+    if (page) page.body = body;
+  }
 }
 
 /** Albums where it's my turn to write, in the family shown (for Hoy) */
