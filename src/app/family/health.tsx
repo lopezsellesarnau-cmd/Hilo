@@ -16,6 +16,7 @@ import { isGrandparent, useMe } from '@/lib/me';
 import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { showTime, type Dose } from '@/lib/time';
+import { loadProfile, type HealthProfile } from '@/lib/health-profile';
 import { loadVisitNotes, type VisitNotes } from '@/lib/visit-notes';
 import { loadVisits, visitDay, visitWhen, type Visit } from '@/lib/visits';
 import { colors, fontWeight } from '@/theme';
@@ -58,6 +59,72 @@ function Line({ a, b, dark, right }: { a: string; b: string; dark?: boolean; rig
     </View>
   );
 }
+/** The health profile on Health: a medical ID card, one tap opens the profile */
+function ProfileCard({ name, profile, onPress }: { name: string; profile: HealthProfile | 'locked' | null; onPress: () => void }) {
+  const text = t.health;
+  const p = profile && profile !== 'locked' ? profile : null;
+  const chips = p ? [...p.allergies.map((x) => ({ x, alert: true })), ...p.conditions.map((x) => ({ x, alert: false }))] : [];
+  const shown = chips.slice(0, 4);
+  const contacts = p ? [p.doctor.name, p.emergency.name && `${text.callLabel} ${p.emergency.name}`].filter(Boolean).join(' · ') : '';
+  return (
+    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${t.profile.title}: ${name}`} style={pc.card}>
+      <View style={pc.top}>
+        <View style={pc.names}>
+          <Text style={pc.label}>{t.profile.title.toUpperCase()}</Text>
+          <Text style={pc.name} numberOfLines={1} adjustsFontSizeToFit>
+            {name}
+          </Text>
+        </View>
+        <View style={[pc.blood, !p?.bloodType && pc.bloodEmpty]} accessible accessibilityLabel={`${t.profile.bloodType}: ${p?.bloodType ?? '?'}`}>
+          <Text style={[pc.bloodText, !p?.bloodType && pc.bloodTextEmpty]}>{p?.bloodType ?? '?'}</Text>
+        </View>
+      </View>
+      {shown.length ? (
+        <View style={pc.chips}>
+          {shown.map(({ x, alert }) => (
+            <View key={`${alert}-${x}`} style={[pc.chip, alert && pc.chipAlert]}>
+              <Text style={[pc.chipText, alert && pc.chipTextAlert]} numberOfLines={1}>
+                {alert ? `! ${x}` : x}
+              </Text>
+            </View>
+          ))}
+          {chips.length > shown.length ? <Text style={pc.more}>+{chips.length - shown.length}</Text> : null}
+        </View>
+      ) : (
+        <Text style={pc.empty}>{profile === 'locked' ? text.docsLocked : text.profileEmpty}</Text>
+      )}
+      <View style={pc.foot}>
+        <Text style={pc.contacts} numberOfLines={1}>
+          {contacts || text.profileAdd}
+        </Text>
+        <Text style={pc.arrow}>→</Text>
+      </View>
+    </PressScale>
+  );
+}
+
+const pc = StyleSheet.create({
+  card: { marginTop: 28, marginBottom: -16, padding: 22, gap: 16, borderRadius: 30, backgroundColor: colors.surface },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  names: { flex: 1, gap: 2 },
+  label: { fontSize: 12, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
+  name: { fontSize: 40, lineHeight: 44, fontWeight: fontWeight.bold, letterSpacing: -1.6, color: colors.ink },
+  blood: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  bloodEmpty: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(0,0,0,0.2)' },
+  bloodText: { fontSize: 20, fontWeight: fontWeight.heavy, letterSpacing: -0.5, color: colors.onAccent },
+  bloodTextEmpty: { color: 'rgba(0,0,0,0.3)' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: colors.ink },
+  chipAlert: { backgroundColor: colors.error, borderColor: colors.error },
+  chipText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
+  chipTextAlert: { color: '#fff' },
+  more: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.muted },
+  empty: { fontSize: 17, lineHeight: 23, color: colors.muted },
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.15)' },
+  contacts: { flex: 1, fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted },
+  arrow: { fontSize: 20, fontWeight: fontWeight.bold, color: colors.ink },
+});
+
 type BlockId = 'pills' | 'weight' | 'docs' | 'visits' | 'notes';
 const DAY = 86_400_000;
 const kg = (n: number) => n.toFixed(1).replace('.', ',');
@@ -76,12 +143,15 @@ export default function HealthScreen() {
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const [tz, setTz] = useState('UTC');
   const [open, setOpen] = useState<BlockId | null>(null);
+  // the health profile, opened on this phone ('locked': the family's folder isn't open here)
+  const [profile, setProfile] = useState<HealthProfile | 'locked' | null>(null);
 
   const load = useCallback(async () => {
     const { data: s } = await selectedSenior('id, family_id, timezone, display_name');
     if (!s) return;
     setSenior(s as Senior);
     setTz(s.timezone);
+    if (!grandparent) loadProfile(s.id).then(setProfile).catch(() => setProfile(null));
     loadVisits(s.id)
       .then((v) => {
         setVisits(v);
@@ -102,7 +172,7 @@ export default function HealthScreen() {
     setDoses(d);
     const list = (w ?? []).map((r) => ({ kg: Number(r.kg), at: r.measured_at as string }));
     setWeights(list);
-  }, []);
+  }, [grandparent]);
 
   useFocusEffect(
     useCallback(() => {
@@ -252,6 +322,11 @@ export default function HealthScreen() {
               <LockIcon />
             </View>
           </View>
+
+          {/* The health profile as a medical ID: their name, blood type, allergies in red, conditions, who to call */}
+          {!grandparent && senior ? (
+            <ProfileCard name={senior.display_name} profile={profile} onPress={() => router.push('/health-profile')} />
+          ) : null}
 
           <View style={styles.grid}>
             {ROWS.map((row, r) => {
