@@ -104,7 +104,10 @@ function ProfileCard({ name, profile, onPress }: { name: string; profile: Health
 }
 
 const pc = StyleSheet.create({
-  card: { marginTop: 28, marginBottom: -16, padding: 22, gap: 16, borderRadius: 30, backgroundColor: colors.surface },
+  doctor: { marginTop: 10, marginBottom: -16, height: 60, borderRadius: 30, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.ink },
+  doctorText: { fontSize: 18, fontWeight: fontWeight.bold, color: colors.onAccent },
+  doctorArrow: { fontSize: 20, fontWeight: fontWeight.bold, color: colors.onAccent },
+  card: { marginTop: 28, padding: 22, gap: 16, borderRadius: 30, backgroundColor: colors.surface },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   names: { flex: 1, gap: 2 },
   label: { fontSize: 12, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
@@ -325,7 +328,13 @@ export default function HealthScreen() {
 
           {/* The health profile as a medical ID: their name, blood type, allergies in red, conditions, who to call */}
           {!grandparent && senior ? (
-            <ProfileCard name={senior.display_name} profile={profile} onPress={() => router.push('/health-profile')} />
+            <>
+              <ProfileCard name={senior.display_name} profile={profile} onPress={() => router.push('/health-profile')} />
+              <PressScale onPress={() => router.push('/doctor-summary')} accessibilityRole="button" style={pc.doctor}>
+                <Text style={pc.doctorText}>{text.forDoctor}</Text>
+                <Text style={pc.doctorArrow}>→</Text>
+              </PressScale>
+            </>
           ) : null}
 
           <View style={styles.grid}>

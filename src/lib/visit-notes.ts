@@ -12,9 +12,9 @@ export type VisitNotes = { expected: number; taken: number; missed: Missed[]; ta
 
 const DAY = 86_400_000;
 
-export async function loadVisitNotes(seniorId: string, timeZone: string): Promise<VisitNotes> {
-  // The last 7 full days, in her time zone (today is still going on)
-  const days = Array.from({ length: 7 }, (_, i) => localNow(timeZone, new Date(Date.now() - (i + 1) * DAY))).reverse();
+export async function loadVisitNotes(seniorId: string, timeZone: string, n = 7): Promise<VisitNotes> {
+  // The last n full days (7 for the visit notes, 30 for the doctor's summary), in her time zone (today is still going on)
+  const days = Array.from({ length: n }, (_, i) => localNow(timeZone, new Date(Date.now() - (i + 1) * DAY))).reverse();
   const first = days[0].date;
   const last = days[days.length - 1].date;
 
@@ -24,7 +24,7 @@ export async function loadVisitNotes(seniorId: string, timeZone: string): Promis
       .from('talk_sessions')
       .select('started_at')
       .eq('person_id', seniorId)
-      .gte('started_at', new Date(Date.now() - 9 * DAY).toISOString()),
+      .gte('started_at', new Date(Date.now() - (n + 2) * DAY).toISOString()),
   ]);
   const ids = (meds ?? []).map((m) => m.id);
   const { data: events } = ids.length
