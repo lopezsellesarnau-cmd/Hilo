@@ -114,10 +114,10 @@ export default function AlbumScreen() {
       ) : (
         <>
           {page ? (
-            // one page at a time: a paper card that leans toward the finger, like the photos (only Escribir opens)
+            // one page at a time: a paper card that leans toward the finger, like the photos; a tap opens it (own page: to edit)
             <View style={styles.pageArea}>
               <Animated.View key={page.id} entering={reduce ? undefined : ZoomIn.springify().damping(14)}>
-                <TiltPhoto size={cardSize} radius={28} fill={colors.paper} shadow={0.6}>
+                <TiltPhoto size={cardSize} radius={28} fill={colors.paper} shadow={0.6} onPress={() => router.push({ pathname: '/album/write', params: { id, page: page.id } })} accessibilityLabel={page.author}>
                   <View style={styles.pageInner}>
                     <Text style={styles.pageText} numberOfLines={13}>
                       {page.body}
