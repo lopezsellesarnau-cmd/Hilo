@@ -77,6 +77,12 @@ export async function editPage(id: string, body: string) {
   }
 }
 
+/** Its author deletes it (the server deletes a page saved empty) */
+export async function deletePage(id: string) {
+  await editPage(id, '');
+  for (const book of lastBook.values()) book.pages = book.pages.filter((p) => p.id !== id);
+}
+
 /** Albums where it's my turn to write, in the family shown (for Hoy) */
 export async function myTurns(): Promise<{ albumId: string; title: string }[]> {
   const me = await loadMe();

@@ -10,7 +10,7 @@ import { KeyboardLift } from '@/components/keyboard-lift';
 import { PressScale } from '@/components/press-scale';
 import { toast } from '@/components/toast';
 import { t } from '@/i18n';
-import { cachedAlbumBook, editPage, loadAlbumBook, writePage, type AlbumPage, type Writer } from '@/lib/album-book';
+import { cachedAlbumBook, deletePage, editPage, loadAlbumBook, writePage, type AlbumPage, type Writer } from '@/lib/album-book';
 import { loadMe } from '@/lib/me';
 import { goBack } from '@/lib/nav';
 import { colors, fontWeight } from '@/theme';
@@ -54,6 +54,9 @@ export default function WritePage() {
   const typed = useRef(false);
   const [passing, setPassing] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Borrar página (only their own): asked in the bubble first
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // the album's people (and the page, if it's one already written)
@@ -96,6 +99,21 @@ export default function WritePage() {
     goBack({ pathname: '/album/[id]', params: { id, show: 'book' } });
   };
 
+  const remove = async () => {
+    if (!existing || deleting) return;
+    setDeleting(true);
+    try {
+      await deletePage(existing.id);
+    } catch {
+      setDeleting(false);
+      setAsking(false);
+      return setError(text.deleteFailed);
+    }
+    setAsking(false);
+    toast(text.deleted);
+    goBack({ pathname: '/album/[id]', params: { id, show: 'book' } });
+  };
+
   const others = writers.filter((w) => !w.me);
 
   return (
@@ -132,6 +150,12 @@ export default function WritePage() {
           </Animated.View>
 
           {error ? <Text style={styles.error}>{error}</Text> : null}
+
+          {editing ? (
+            <Pressable onPress={() => setAsking(true)} accessibilityRole="button" hitSlop={12} style={styles.delete}>
+              <Text style={styles.deleteText}>{text.deletePage}</Text>
+            </Pressable>
+          ) : null}
         </ScrollView>
 
         {readOnly ? null : (
@@ -163,6 +187,11 @@ export default function WritePage() {
           </>
         )}
       </BubbleSheet>
+      {/* Borrar página: are you sure? */}
+      <BubbleSheet open={asking} onClose={() => setAsking(false)} title={text.deleteAsk} hint={text.deleteHint} busy={deleting}>
+        <BigButton scale="family" label={deleting ? '…' : text.deleteYes} onPress={deleting ? undefined : remove} />
+        <BigButton scale="family" variant="outline" label={text.deleteNo} onPress={() => setAsking(false)} />
+      </BubbleSheet>
     </SafeAreaView>
   );
 }
@@ -181,6 +210,8 @@ const styles = StyleSheet.create({
   personSoft: { backgroundColor: colors.background },
   personText: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
   personTextSoft: { color: colors.ink },
+  delete: { alignSelf: 'center', paddingVertical: 8 },
+  deleteText: { fontSize: 17, fontWeight: fontWeight.semibold, color: colors.error },
   error: { fontSize: 15, fontWeight: '600', color: colors.error },
   footer: { paddingHorizontal: 20, paddingBottom: 16, paddingTop: 8 },
 });

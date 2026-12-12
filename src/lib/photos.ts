@@ -150,13 +150,13 @@ export async function unseenPhotos(): Promise<number> {
 /** The newest photo, for the card on Today: who shared it, the caption, the notes, and whether it's new to you */
 export type LatestPhoto = { id: string; url: string; path: string; caption: string | null; by: string; notes: number; fresh: boolean };
 
-export async function loadLatestPhoto(): Promise<LatestPhoto | null> {
+/** The newest photo of the family, or only of one book (Today: the book in progress, like Fotos) */
+export async function loadLatestPhoto(albumId?: string): Promise<LatestPhoto | null> {
   const { data: me } = await myRow('id, family_id, photos_seen_at');
   if (!me) return null;
-  const { data: row } = await supabase
-    .from('family_photos')
-    .select('id, path, caption, added_by, created_at, photo_notes(count)')
-    .eq('family_id', me.family_id)
+  let query = supabase.from('family_photos').select('id, path, caption, added_by, created_at, photo_notes(count)').eq('family_id', me.family_id);
+  if (albumId) query = query.eq('album_id', albumId);
+  const { data: row } = await query
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();

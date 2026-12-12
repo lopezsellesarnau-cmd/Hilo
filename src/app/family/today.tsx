@@ -20,6 +20,7 @@ import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { iCalled, iVisited, loadCalls, loadMonth, type Call, type MemberCalls } from '@/lib/calls';
 import { useMe } from '@/lib/me';
+import { currentBook } from '@/lib/album-book';
 import { loadLatestPhoto, type LatestPhoto } from '@/lib/photos';
 import { registerFamilyPush } from '@/lib/push';
 import { onGrandparentChange, selectedSenior } from '@/lib/grandparents';
@@ -120,7 +121,9 @@ export default function TodayScreen() {
         loadMonth(data.id, data.timezone).catch(() => []),
       ]);
     setTalks(talkedToday(rows ?? [], data.timezone));
-    loadLatestPhoto()
+    // the newest photo of the book in progress, the same one Fotos shows (none yet: no photo card)
+    currentBook()
+      .then((b) => (b ? loadLatestPhoto(b.id) : null))
       .then(setPhoto)
       .catch(() => {});
     loadVisits(data.id)
