@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/big-button';
 import { Pressable } from '@/components/pressable';
+import { toast } from '@/components/toast';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { loadDoctorSummary, SUMMARY_DAYS, type DoctorSummary } from '@/lib/doctor-summary';
@@ -46,6 +47,21 @@ export default function DoctorSummaryScreen() {
   const [senior, setSenior] = useState<Senior | null>(null);
   const [sum, setSum] = useState<DoctorSummary | null>(null);
   const [failed, setFailed] = useState(false);
+  const [sharing, setSharing] = useState(false);
+
+  // loaded only when tapped: expo-print is native, and a build without it still opens the sheet
+  const sharePdf = async () => {
+    if (!senior || !sum || sharing) return;
+    setSharing(true);
+    try {
+      const { shareSummaryPdf } = await import('@/lib/doctor-summary-pdf');
+      await shareSummaryPdf(senior.display_name, senior.timezone, sum);
+    } catch (e) {
+      if (__DEV__) console.warn('sharePdf', e);
+      toast.error(text.pdfFailed);
+    }
+    setSharing(false);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -145,6 +161,9 @@ export default function DoctorSummaryScreen() {
               ) : null}
 
               <Text style={styles.foot}>{text.foot}</Text>
+              <View style={styles.share}>
+                <BigButton scale="family" label={sharing ? text.making : text.sharePdf} onPress={sharing ? undefined : sharePdf} />
+              </View>
             </>
           ) : null}
         </ScrollView>
@@ -172,5 +191,6 @@ const styles = StyleSheet.create({
   aStrong: { fontWeight: fontWeight.bold },
   b: { fontSize: 15, lineHeight: 20, color: colors.muted },
   none: { fontSize: 16, lineHeight: 22, color: colors.muted },
+  share: { marginTop: 24 },
   foot: { marginTop: 32, fontSize: 13, lineHeight: 18, color: colors.muted },
 });

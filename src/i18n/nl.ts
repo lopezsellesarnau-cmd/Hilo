@@ -687,6 +687,9 @@ export const nl: Strings = {
     next: 'Volgende afspraak',
     docs: 'Laatste documenten',
     contacts: 'Contacten',
+    sharePdf: 'Delen als pdf',
+    making: 'De pdf maken…',
+    pdfFailed: 'De pdf maken lukte niet. Probeer het opnieuw.',
     foot: 'Geschreven door de familie in Hilo. Pillen worden door de grootouder op hun telefoon afgevinkt; controleer het met hen.',
   },
   health: {

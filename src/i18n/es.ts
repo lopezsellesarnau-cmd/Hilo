@@ -690,6 +690,9 @@ export const es = {
     next: 'Próxima cita',
     docs: 'Últimos documentos',
     contacts: 'Contactos',
+    sharePdf: 'Compartir en PDF',
+    making: 'Haciendo el PDF…',
+    pdfFailed: 'No se ha podido hacer el PDF. Inténtalo otra vez.',
     foot: 'Escrito por la familia en Hilo. Las pastillas las marca el abuelo en su móvil; confírmalo con él.',
   },
   health: {

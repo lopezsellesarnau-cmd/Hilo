@@ -683,6 +683,9 @@ export const en: Strings = {
     next: 'Next visit',
     docs: 'Latest documents',
     contacts: 'Contacts',
+    sharePdf: 'Share as PDF',
+    making: 'Making the PDF…',
+    pdfFailed: "Couldn't make the PDF. Try again.",
     foot: 'Written by the family in Hilo. Pills are ticked by the grandparent on their phone; check with them.',
   },
   health: {
