@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
-import Animated, { FadeIn, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CalendarIcon, CapsuleIcon, FolderIcon, HEALTH_COLORS as C, IdCardIcon, ScaleIcon } from '@/components/health-icons';
 import { LockIcon } from '@/components/icons';
 import { PressScale } from '@/components/press-scale';
 import { loadTodayDoses } from '@/components/today-pills';
@@ -17,161 +17,117 @@ import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { showTime, type Dose } from '@/lib/time';
 import { ageOf, loadProfile, profileSuggestions, type HealthProfile } from '@/lib/health-profile';
-import { loadVisitNotes, type VisitNotes } from '@/lib/visit-notes';
-import { loadVisits, visitDay, visitWhen, type Visit } from '@/lib/visits';
+import { loadVisits, type Visit } from '@/lib/visits';
 import { colors, fontWeight } from '@/theme';
 
 /**
- * Salud (v2, frame "3 · Health"): the folder for her health. A grid that opens like the StackD Image accordion:
- * press a block and it takes its row, the row grows, the other row folds down to one line. Inside, a short
- * look (today's pills, the weight line, the last documents, the next visit) and an arrow to its own page.
+ * Salud (1.4, sketch ~/hilo/sketches/health-widgets.html): long black widgets like Live Activities, one per part,
+ * all on one screen. Each has a 3D icon in StackD Finish's palette, a label, one value and one small picture.
+ * A tap opens that part's own page. "For the doctor" is the thin one at the bottom.
  */
 
 type Senior = { id: string; family_id: string; timezone: string; display_name: string };
+const DAY = 86_400_000;
+const kg = (n: number) => n.toFixed(1).replace('.', ',');
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${kg(Math.abs(n))}`;
+const dayIn = (iso: string | number, timeZone: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone });
 
-/** The weight line, small: the last points, oldest on the left */
-function Spark({ points, width = 280, height = 70 }: { points: number[]; width?: number; height?: number }) {
-  if (points.length < 2) return null;
-  const lo = Math.min(...points) - 0.3;
-  const hi = Math.max(...points) + 0.3;
-  const xy = points.map((v, i) => [4 + (i / (points.length - 1)) * (width - 8), 6 + (height - 12) * (1 - (v - lo) / (hi - lo))] as const);
-  const d = xy.map(([x, y], i) => (i ? `C${(xy[i - 1][0] + x) / 2} ${xy[i - 1][1]} ${(xy[i - 1][0] + x) / 2} ${y} ${x} ${y}` : `M${x} ${y}`)).join(' ');
+/** One long widget: icon, label, value, a quiet line, and a picture on the right */
+function Widget({ icon, label, value, unit, sub, right, onPress, a11y }: { icon: ReactNode; label: string; value: ReactNode; unit?: string; sub?: string; right?: ReactNode; onPress?: () => void; a11y: string }) {
   return (
-    <Svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-      <Path d={d} fill="none" stroke={colors.ink} strokeWidth={4} strokeLinecap="round" />
-    </Svg>
-  );
-}
-
-/** A line in an open block: bold first line, quiet second */
-function Line({ a, b, dark, right }: { a: string; b: string; dark?: boolean; right?: ReactNode }) {
-  return (
-    <View style={[styles.line, dark && styles.lineDark]}>
-      <View style={styles.lineText}>
-        <Text style={[styles.lineA, dark && styles.onInk]} numberOfLines={1}>
-          {a}
+    <PressScale onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={a11y} style={s.wg}>
+      {icon}
+      <View style={s.mid}>
+        <Text style={s.lab} numberOfLines={1}>
+          {label}
         </Text>
-        <Text style={[styles.lineB, dark && styles.lineBDark]} numberOfLines={1}>
-          {b}
+        <Text style={s.val} numberOfLines={1}>
+          {value}
+          {unit ? <Text style={s.unit}>{` ${unit}`}</Text> : null}
         </Text>
-      </View>
-      {right}
-    </View>
-  );
-}
-/** The health profile on Health: a medical ID card, one tap opens the profile */
-function ProfileCard({ name, profile, found, onPress }: { name: string; profile: HealthProfile | 'locked' | null; found: number; onPress: () => void }) {
-  const text = t.health;
-  const p = profile && profile !== 'locked' ? profile : null;
-  const chips = p ? [...p.allergies.map((x) => ({ x, alert: true })), ...p.conditions.map((x) => ({ x, alert: false }))] : [];
-  const shown = chips.slice(0, 4);
-  const contacts = p ? [p.doctor.name, p.emergency.name && `${text.callLabel} ${p.emergency.name}`].filter(Boolean).join(' · ') : '';
-  return (
-    <PressScale onPress={onPress} accessibilityRole="button" accessibilityLabel={`${t.profile.title}: ${name}`} style={pc.card}>
-      <View style={pc.top}>
-        <View style={pc.names}>
-          <Text style={pc.label}>{t.profile.title.toUpperCase()}</Text>
-          <Text style={pc.name} numberOfLines={1} adjustsFontSizeToFit>
-            {name}
-            {p?.birthDate ? <Text style={pc.age}>{`  ${ageOf(p.birthDate)}`}</Text> : null}
+        {sub ? (
+          <Text style={s.sub} numberOfLines={1}>
+            {sub}
           </Text>
-        </View>
-        <View style={[pc.blood, !p?.bloodType && pc.bloodEmpty]} accessible accessibilityLabel={`${t.profile.bloodType}: ${p?.bloodType ?? '?'}`}>
-          <Text style={[pc.bloodText, !p?.bloodType && pc.bloodTextEmpty]}>{p?.bloodType ?? '?'}</Text>
-        </View>
+        ) : null}
       </View>
-      {shown.length ? (
-        <View style={pc.chips}>
-          {shown.map(({ x, alert }) => (
-            <View key={`${alert}-${x}`} style={[pc.chip, alert && pc.chipAlert]}>
-              <Text style={[pc.chipText, alert && pc.chipTextAlert]} numberOfLines={1}>
-                {alert ? `! ${x}` : x}
-              </Text>
-            </View>
-          ))}
-          {chips.length > shown.length ? <Text style={pc.more}>+{chips.length - shown.length}</Text> : null}
-        </View>
-      ) : (
-        <Text style={pc.empty}>{profile === 'locked' ? text.docsLocked : text.profileEmpty}</Text>
-      )}
-      <View style={pc.foot}>
-        <Text style={[pc.contacts, found > 0 && pc.foundHint]} numberOfLines={1}>
-          {found ? t.profile.found(found) : contacts || text.profileAdd}
-        </Text>
-        <Text style={pc.arrow}>→</Text>
-      </View>
+      {right ? <View style={s.right}>{right}</View> : null}
     </PressScale>
   );
 }
 
-const pc = StyleSheet.create({
-  doctor: { marginTop: 10, marginBottom: -16, height: 60, borderRadius: 30, paddingHorizontal: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.ink },
-  doctorText: { fontSize: 18, fontWeight: fontWeight.bold, color: colors.onAccent },
-  doctorArrow: { fontSize: 20, fontWeight: fontWeight.bold, color: colors.onAccent },
-  card: { marginTop: 28, padding: 22, gap: 16, borderRadius: 30, backgroundColor: colors.surface },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  names: { flex: 1, gap: 2 },
-  label: { fontSize: 12, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
-  name: { fontSize: 40, lineHeight: 44, fontWeight: fontWeight.bold, letterSpacing: -1.6, color: colors.ink },
-  age: { fontSize: 24, fontWeight: fontWeight.bold, letterSpacing: -0.6, color: colors.muted },
-  blood: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
-  bloodEmpty: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(0,0,0,0.2)' },
-  bloodText: { fontSize: 20, fontWeight: fontWeight.heavy, letterSpacing: -0.5, color: colors.onAccent },
-  bloodTextEmpty: { color: 'rgba(0,0,0,0.3)' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  chip: { height: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: colors.ink },
-  chipAlert: { backgroundColor: colors.error, borderColor: colors.error },
-  chipText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
-  chipTextAlert: { color: '#fff' },
-  more: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.muted },
-  empty: { fontSize: 17, lineHeight: 23, color: colors.muted },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.15)' },
-  contacts: { flex: 1, fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted },
-  foundHint: { color: colors.ink, fontWeight: fontWeight.bold },
-  arrow: { fontSize: 20, fontWeight: fontWeight.bold, color: colors.ink },
-});
+/** A small ring: done (green with a tick) or how far along */
+function Ring({ p, color, tick, size = 28, label }: { p: number; color: string; tick?: boolean; size?: number; label?: string }) {
+  const L = 251.3;
+  return (
+    <View style={s.mini}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Circle cx={50} cy={50} r={40} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={12} />
+        <Circle cx={50} cy={50} r={40} fill="none" stroke={color} strokeWidth={12} strokeLinecap="round" strokeDasharray={L} strokeDashoffset={L * (1 - p)} transform="rotate(-90 50 50)" />
+        {tick ? <Path d="M35 51l10 10 20-22" fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" /> : null}
+      </Svg>
+      {label ? <Text style={s.miniText}>{label}</Text> : null}
+    </View>
+  );
+}
 
-type BlockId = 'pills' | 'weight' | 'docs' | 'visits' | 'notes';
-const DAY = 86_400_000;
-const kg = (n: number) => n.toFixed(1).replace('.', ',');
-const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${kg(Math.abs(n))}`;
+/** The weight line, small and cyan, ending in a dot */
+function Spark({ points, width = 86, height = 34 }: { points: number[]; width?: number; height?: number }) {
+  if (points.length < 2) return null;
+  const lo = Math.min(...points) - 0.3;
+  const hi = Math.max(...points) + 0.3;
+  const xy = points.map((v, i) => [2 + (i / (points.length - 1)) * (width - 4), 4 + (height - 8) * (1 - (v - lo) / (hi - lo))] as const);
+  const d = xy.map(([x, y], i) => (i ? `C${(xy[i - 1][0] + x) / 2} ${xy[i - 1][1]} ${(xy[i - 1][0] + x) / 2} ${y} ${x} ${y}` : `M${x} ${y}`)).join(' ');
+  const [ex, ey] = xy[xy.length - 1];
+  return (
+    <Svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+      <Defs>
+        <LinearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={C.cyan} stopOpacity={0.25} />
+          <Stop offset="1" stopColor={C.cyan} stopOpacity={0} />
+        </LinearGradient>
+        <LinearGradient id="spark-line" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor={C.cyan} stopOpacity={0.25} />
+          <Stop offset="1" stopColor={C.cyan} />
+        </LinearGradient>
+      </Defs>
+      <Path d={`${d} L${ex} ${height} L2 ${height}Z`} fill="url(#spark-fill)" />
+      <Path d={d} fill="none" stroke="url(#spark-line)" strokeWidth={2.4} strokeLinecap="round" />
+      <Circle cx={ex} cy={ey} r={7} fill={C.cyan} opacity={0.2} />
+      <Circle cx={ex} cy={ey} r={3.4} fill={C.cyan} />
+    </Svg>
+  );
+}
 
 export default function HealthScreen() {
   const grandparent = isGrandparent(useMe());
   const text = t.health;
-  const reduce = useReducedMotion();
   const [senior, setSenior] = useState<Senior | null>(null);
   const [docCount, setDocCount] = useState<number | null>(null);
-  // "Ready for Friday": only with a visit in the next two weeks
-  const [notes, setNotes] = useState<VisitNotes | null>(null);
   const [doses, setDoses] = useState<Dose[] | null>(null);
   const [weights, setWeights] = useState<WeightPoint[]>([]);
   const [visits, setVisits] = useState<Visit[] | null>(null);
   const [tz, setTz] = useState('UTC');
-  const [open, setOpen] = useState<BlockId | null>(null);
   // the health profile, opened on this phone ('locked': the family's folder isn't open here)
   const [profile, setProfile] = useState<HealthProfile | 'locked' | null>(null);
   const [found, setFound] = useState(0);
+  const [today, setToday] = useState('');
 
   const load = useCallback(async () => {
-    const { data: s } = await selectedSenior('id, family_id, timezone, display_name');
-    if (!s) return;
-    setSenior(s as Senior);
-    setTz(s.timezone);
+    const { data: sr } = await selectedSenior('id, family_id, timezone, display_name');
+    if (!sr) return;
+    setSenior(sr as Senior);
+    setTz(sr.timezone);
+    setToday(dayIn(Date.now(), sr.timezone));
     if (!grandparent)
-      loadProfile(s.id)
+      loadProfile(sr.id)
         .then((pr) => {
           setProfile(pr);
           if (pr !== 'locked') profileSuggestions(pr).then((f) => setFound(f.length)).catch(() => {});
         })
         .catch(() => setProfile(null));
-    loadVisits(s.id)
-      .then((v) => {
-        setVisits(v);
-        const soon = v[0] && Date.parse(v[0].startsAt) - Date.now() < 14 * DAY;
-        if (soon) loadVisitNotes(s.id, s.timezone).then(setNotes).catch(() => {});
-        else setNotes(null);
-      })
+    loadVisits(sr.id)
+      .then(setVisits)
       .catch(() => {});
     // How many documents (the server can count them; it can't read them)
     supabase
@@ -179,12 +135,11 @@ export default function HealthScreen() {
       .select('id', { count: 'exact', head: true })
       .then(({ count }) => setDocCount(count ?? 0));
     const [d, { data: w }] = await Promise.all([
-      loadTodayDoses(s.id, s.timezone).catch(() => null),
-      supabase.from('weights').select('kg, measured_at').eq('person_id', s.id).order('measured_at', { ascending: false }).limit(400),
+      loadTodayDoses(sr.id, sr.timezone).catch(() => null),
+      supabase.from('weights').select('kg, measured_at').eq('person_id', sr.id).order('measured_at', { ascending: false }).limit(400),
     ]);
     setDoses(d);
-    const list = (w ?? []).map((r) => ({ kg: Number(r.kg), at: r.measured_at as string }));
-    setWeights(list);
+    setWeights((w ?? []).map((r) => ({ kg: Number(r.kg), at: r.measured_at as string })));
   }, [grandparent]);
 
   useFocusEffect(
@@ -193,142 +148,38 @@ export default function HealthScreen() {
     }, [load]),
   );
 
-  const taken = doses?.filter((d) => d.takenAt).length ?? 0;
-  const last = weights[0];
-  // The weight over the three months before the last weighing, oldest first
-  const recent = last ? weights.filter((w) => Date.parse(w.at) > Date.parse(last.at) - 92 * 86_400_000).reverse() : [];
-  const delta = recent.length >= 2 ? recent[recent.length - 1].kg - recent[0].kg : null;
-  const opened = cachedDocs().slice(0, 3); // only if the folder is open on this phone
-  const next = visits?.[0];
-  // The weight a month before the last one
-  const monthAgo = last ? weights.find((w) => Date.parse(w.at) <= Date.parse(last.at) - 25 * DAY) : undefined;
-  const weightLine = last ? `${kg(last.kg)} kg` : text.noWeight;
-  const weightSub = last && monthAgo ? text.inAMonth(signed(last.kg - monthAgo.kg)) : '';
-  const missedLine = (n: VisitNotes) =>
-    n.missed.length
-      ? `${n.missed
-          .slice(0, 2)
-          .map((m) => `${m.name} · ${new Date(`${m.date}T12:00:00`).toLocaleDateString(dateLocale, { weekday: 'short' }).replace('.', '')} ${showTime(m.time)}`)
-          .join(', ')}${n.missed.length > 2 ? ` +${n.missed.length - 2}` : ''}`
-      : text.noneMissed;
-  const shareNotes = () => {
-    if (!notes || !senior || !next) return;
-    Share.share({
-      message: [
-        text.notesHead(senior.display_name, next.title, visitWhen(next.startsAt, tz)),
-        `${text.pillsTaken(notes.taken, notes.expected)}${notes.missed.length ? ` ${text.missedList(notes.missed.map((m) => `${m.name} ${new Date(`${m.date}T12:00:00`).toLocaleDateString(dateLocale, { weekday: 'short', day: 'numeric' })} ${showTime(m.time)}`).join(', '))}` : ''}`,
-        last ? `${text.weight}: ${weightLine}${weightSub ? ` (${weightSub})` : ''}` : '',
-        text.talked(notes.talkedDays, notes.days),
-      ]
-        .filter(Boolean)
-        .join('\n'),
-    });
-  };
-  const go = (label: string, onPress: () => void, dark?: boolean) => (
-    <PressScale onPress={onPress} accessibilityRole="button" style={[styles.go, dark && styles.goDark]}>
-      <Text style={[styles.goText, dark && styles.goTextDark]}>{label} →</Text>
-    </PressScale>
-  );
+  // Profile: the first thing a doctor must know, an allergy first
+  const p = profile && profile !== 'locked' ? profile : null;
+  const firstAllergy = p?.allergies[0];
+  const headline = firstAllergy ?? p?.conditions[0] ?? p?.doctor.name;
+  const kind = firstAllergy ? t.profile.allergies : p?.conditions[0] ? t.profile.conditions : p?.doctor.name ? t.profile.doctor : '';
+  const who = [senior?.display_name, p?.birthDate ? String(ageOf(p.birthDate)) : '', p?.bloodType].filter(Boolean).join(' · ');
 
-  const blocks: Record<BlockId, { small: string; big: string; dark?: boolean; soon?: boolean; detail?: ReactNode; more?: ReactNode }> = {
-    pills: {
-      small: text.pills,
-      big: doses?.length ? `${taken}/${doses.length}` : '–',
-      dark: true,
-      detail: doses?.length ? (
-        doses.map((d) => (
-          <View key={d.key} style={styles.doseRow}>
-            <View style={styles.doseText}>
-              <Text style={[styles.doseName, styles.onInk]} numberOfLines={1}>
-                {d.name}
-              </Text>
-              <Text style={styles.doseTime}>{showTime(d.time)}</Text>
-            </View>
-            <View style={[styles.cap, d.takenAt ? styles.capOn : styles.capOff]} />
-          </View>
-        ))
-      ) : (
-        <Text style={[styles.doseTime, styles.pad]}>{text.pillsNone}</Text>
-      ),
-      // the big cards and "Next 21:00": its own page, like the frame "4 · Her pills"
-      more: go(text.herPills, () => router.push('/her-pills'), true),
-    },
-    weight: {
-      small: text.weight,
-      big: last ? String(last.kg).replace('.', ',') : '–',
-      detail: (
-        <>
-          <Spark points={recent.map((w) => w.kg)} />
-          {delta !== null ? (
-            <Line
-              a={text.since(`${delta > 0 ? '+' : delta < 0 ? '−' : '±'}${Math.abs(delta).toFixed(1).replace('.', ',')}`, new Date(recent[0].at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' }))}
-              b={last ? `${String(last.kg).replace('.', ',')} kg · ${new Date(last.at).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' })}` : ''}
-            />
-          ) : (
-            <Text style={[styles.lineB, styles.pad]}>{text.weightEmpty}</Text>
-          )}
-        </>
-      ),
-      // the tape and the full chart: its own white page, like the frame "6 · Weight"
-      more: go(text.weigh, () => router.push('/weight')),
-    },
-    docs: {
-      small: text.docs,
-      big: docCount === null ? '' : String(docCount),
-      detail: opened.length ? (
-        opened.map((d) => <Line key={d.id} a={d.meta.title} b={new Date(d.meta.date ? `${d.meta.date}T12:00:00` : d.createdAt).toLocaleDateString(dateLocale, { day: 'numeric', month: 'short', year: 'numeric' })} />)
-      ) : (
-        <Text style={[styles.lineB, styles.pad]}>{docCount ? text.docsLocked : text.docsNone}</Text>
-      ),
-      // Ask Hilo (frame 5) only when there's something to find
-      more: (
-        <View style={styles.goRow}>
-          {go(text.openDocs, () => router.push('/documents'))}
-          {docCount ? go(t.docs.askLabel, () => router.push('/ask')) : null}
-        </View>
-      ),
-    },
-    visits: {
-      small: text.visits,
-      big: next ? visitDay(next.startsAt, tz) : visits ? '–' : '',
-      detail: next ? (
-        <>
-          <Text style={styles.visitWhat} numberOfLines={2}>
-            {next.title}
-          </Text>
-          <Text style={styles.lineB}>{[visitWhen(next.startsAt, tz), next.place].filter(Boolean).join(' · ')}</Text>
-          {visits && visits.length > 1 ? <Line a={visits[1].title} b={visitWhen(visits[1].startsAt, tz)} /> : null}
-        </>
-      ) : (
-        <Text style={[styles.lineB, styles.pad]}>{t.visits.none}</Text>
-      ),
-      // the list and the form with the wheels
-      more: go(text.allVisits, () => router.push('/visits')),
-    },
-    notes: {
-      small: next ? text.readyFor(visitDay(next.startsAt, tz)) : '',
-      big: text.visitNotes,
-      detail: notes ? (
-        <>
-          <Line a={text.pillsTaken(notes.taken, notes.expected)} b={missedLine(notes)} />
-          <Line a={weightLine} b={weightSub || text.weight} />
-          <Line a={text.talked(notes.talkedDays, notes.days)} b={text.lastDays} />
-        </>
-      ) : null,
-      more: go(text.shareNotes, shareNotes),
-    },
-  };
-  // A grandparent doesn't get the documents: they're opened with the family's own keys (members only)
-  const ROWS: BlockId[][] = [['pills', 'weight'], grandparent ? ['visits'] : ['docs', 'visits'], ...(notes && next ? [['notes'] as BlockId[]] : [])];
-  const openRow = ROWS.findIndex((r) => r.includes(open as BlockId));
-  const layout = reduce ? undefined : LinearTransition.springify().damping(16).stiffness(280).mass(0.8);
+  // Pills
+  const taken = doses?.filter((d) => d.takenAt).length ?? 0;
+  const nextDose = doses?.find((d) => !d.takenAt);
+
+  // Weight: the line over three months, the change in a month
+  const last = weights[0];
+  const recent = last ? weights.filter((w) => Date.parse(w.at) > Date.parse(last.at) - 92 * DAY).reverse() : [];
+  const monthAgo = last ? weights.find((w) => Date.parse(w.at) <= Date.parse(last.at) - 25 * DAY) : undefined;
+
+  // Documents: the newest, if the folder is open on this phone
+  const newest = cachedDocs()[0];
+
+  // Next visit: its day on the calendar, how many days to go
+  const next = visits?.[0];
+  const days = next ? Math.round((Date.parse(dayIn(next.startsAt, tz)) - Date.parse(today || dayIn(next.startsAt, tz))) / DAY) : 0;
+  const nd = next ? new Date(next.startsAt) : null;
+  const weekday = nd ? nd.toLocaleDateString(dateLocale, { weekday: 'short', timeZone: tz }).replace('.', '') : '';
+  const visitValue = nd ? `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${nd.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: tz })}` : '–';
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={s.safe} edges={['top', 'left', 'right']}>
       <WideFrame>
-        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen}>
-          <View style={styles.head}>
-            <Text style={styles.title} accessibilityRole="header">
+        <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={s.screen}>
+          <View style={s.head}>
+            <Text style={s.title} accessibilityRole="header">
               {text.title}
             </Text>
             <View accessible accessibilityLabel={text.locked}>
@@ -336,69 +187,86 @@ export default function HealthScreen() {
             </View>
           </View>
 
-          {/* The health profile as a medical ID: their name, blood type, allergies in red, conditions, who to call */}
-          {!grandparent && senior ? (
-            <>
-              <ProfileCard name={senior.display_name} profile={profile} found={found} onPress={() => router.push('/health-profile')} />
-              <PressScale onPress={() => router.push('/doctor-summary')} accessibilityRole="button" style={pc.doctor}>
-                <Text style={pc.doctorText}>{text.forDoctor}</Text>
-                <Text style={pc.doctorArrow}>→</Text>
-              </PressScale>
-            </>
-          ) : null}
+          <View style={s.list}>
+            {!grandparent && senior ? (
+              <Widget
+                icon={<IdCardIcon />}
+                label={who}
+                value={<Text style={firstAllergy ? s.alert : undefined}>{headline ?? (profile === 'locked' ? t.profile.title : text.profileAdd)}</Text>}
+                sub={found ? t.profile.found(found) : undefined}
+                right={kind ? <View style={[s.chip, firstAllergy && s.chipAlert]}><Text style={[s.chipText, firstAllergy && s.alert]}>{kind}</Text></View> : null}
+                onPress={() => router.push('/health-profile')}
+                a11y={`${t.profile.title}: ${[who, kind, headline].filter(Boolean).join(', ')}`}
+              />
+            ) : null}
 
-          <View style={styles.grid}>
-            {ROWS.map((row, r) => {
-              const tall = openRow === r;
-              const fold = openRow >= 0 && !tall;
-              return (
-                <Animated.View key={r} layout={layout} style={[styles.row, fold && styles.rowFold]}>
-                  {row.map((id) => {
-                    const b = blocks[id];
-                    const me = open === id;
-                    if (tall && !me) return null; // the open block takes the whole row
-                    return (
-                      <Animated.View key={id} layout={layout} style={styles.cell}>
-                        {me ? (
-                          // open: only the header closes it, so the tape and the tabs inside get their touches
-                          <View style={[styles.block, styles.blockOpen, b.dark && styles.dark]}>
-                            <View style={styles.openHead}>
-                              <Text style={[styles.small, b.dark && styles.smallDark]}>{b.small}</Text>
-                              <PressScale onPress={() => setOpen(null)} accessibilityRole="button" accessibilityLabel={t.common.close} hitSlop={10} style={[styles.close, b.dark && styles.closeDark]}>
-                                <Text style={[styles.closeText, b.dark && styles.onInk]}>✕</Text>
-                              </PressScale>
-                            </View>
-                            <Animated.View entering={reduce ? undefined : FadeIn.delay(120).duration(220)} style={styles.detail}>
-                              {b.detail}
-                            </Animated.View>
-                            {b.more ? (
-                              <Animated.View entering={reduce ? undefined : FadeIn.delay(220).duration(220)} style={styles.more}>
-                                {b.more}
-                              </Animated.View>
-                            ) : null}
-                          </View>
-                        ) : (
-                          <PressScale
-                            onPress={b.soon ? undefined : () => setOpen(id)}
-                            disabled={b.soon}
-                            accessibilityRole="button"
-                            accessibilityLabel={`${b.small}: ${b.big}`}
-                            accessibilityState={{ expanded: false }}
-                            style={[styles.block, fold && styles.blockFold, b.dark && styles.dark]}>
-                            <View style={fold ? styles.foldLine : undefined}>
-                              <Text style={[styles.small, b.dark && styles.smallDark]}>{b.small}</Text>
-                              <Text style={[b.soon ? styles.soon : fold ? styles.bigFold : styles.big, b.dark && styles.onInk]} numberOfLines={1} adjustsFontSizeToFit>
-                                {b.big}
-                              </Text>
-                            </View>
-                          </PressScale>
-                        )}
-                      </Animated.View>
-                    );
-                  })}
-                </Animated.View>
-              );
-            })}
+            <Widget
+              icon={<CapsuleIcon />}
+              label={text.pillsToday}
+              value={doses?.length ? text.ofTotal(taken, doses.length) : text.pillsNone}
+              unit={doses?.length ? text.takenLower : undefined}
+              sub={doses?.length ? (nextDose ? text.nextAt(showTime(nextDose.time)) : text.allTaken) : undefined}
+              right={doses?.length ? doses.slice(0, 4).map((d) => (d.takenAt ? <Ring key={d.key} p={1} color={C.green} tick label={showTime(d.time)} /> : <Ring key={d.key} p={d === nextDose ? 0.25 : 0} color={C.pink} label={showTime(d.time)} />)) : null}
+              onPress={() => router.push('/her-pills')}
+              a11y={`${text.pillsToday}: ${doses?.length ? text.pillsTaken(taken, doses.length) : text.pillsNone}`}
+            />
+
+            <Widget
+              icon={<ScaleIcon />}
+              label={text.weight}
+              value={last ? kg(last.kg) : text.noWeight}
+              unit={last ? 'kg' : undefined}
+              sub={last && monthAgo ? text.inAMonth(signed(last.kg - monthAgo.kg)) : undefined}
+              right={<Spark points={recent.map((w) => w.kg)} />}
+              onPress={() => router.push('/weight')}
+              a11y={`${text.weight}: ${last ? `${kg(last.kg)} kg` : text.noWeight}`}
+            />
+
+            {!grandparent ? (
+              <Widget
+                icon={<FolderIcon />}
+                label={text.docs}
+                value={docCount === null ? '' : docCount ? String(docCount) : text.docsNone}
+                unit={docCount ? text.saved : undefined}
+                sub={newest?.meta.title}
+                right={
+                  found ? (
+                    <View style={s.chip}>
+                      <View style={s.dot} />
+                      <Text style={s.chipText}>{text.foundShort(found)}</Text>
+                    </View>
+                  ) : null
+                }
+                onPress={() => router.push('/documents')}
+                a11y={`${text.docs}: ${docCount ?? ''}`}
+              />
+            ) : null}
+
+            <Widget
+              icon={<CalendarIcon weekday={nd ? weekday.slice(0, 3).toUpperCase() : '–'} day={nd ? nd.toLocaleDateString('en-GB', { day: 'numeric', timeZone: tz }) : ''} />}
+              label={text.nextVisit}
+              value={visitValue}
+              sub={next ? [next.title, next.place].filter(Boolean).join(' · ') : t.visits.none}
+              right={next ? <Ring p={Math.max(0.08, 1 - days / 7)} color={C.amber} size={40} label={text.inDays(days)} /> : null}
+              onPress={() => router.push('/visits')}
+              a11y={`${text.nextVisit}: ${next ? `${next.title}, ${visitValue}, ${text.inDays(days)}` : t.visits.none}`}
+            />
+
+            {!grandparent && senior ? (
+              <PressScale onPress={() => router.push('/doctor-summary')} accessibilityRole="button" accessibilityLabel={text.forDoctor} style={s.thin}>
+                <Svg width={20} height={22} viewBox="0 0 20 24">
+                  <Path d="M3 1h10l6 6v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="none" stroke="#fff" strokeWidth={1.8} />
+                  <Path d="M10 9v6M7 12h6" stroke={C.pink} strokeWidth={2} strokeLinecap="round" />
+                </Svg>
+                <Text style={s.thinText}>
+                  {text.forDoctor}
+                  <Text style={s.thinSub}>{`  ${text.onePage}`}</Text>
+                </Text>
+                <View style={s.pdf}>
+                  <Text style={s.pdfText}>PDF</Text>
+                </View>
+              </PressScale>
+            ) : null}
           </View>
         </ScrollView>
       </WideFrame>
@@ -406,58 +274,30 @@ export default function HealthScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const MUTED = 'rgba(255,255,255,0.55)';
+const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
-  screen: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 120 },
-  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  openHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  closeDark: { backgroundColor: 'rgba(255,255,255,0.14)' },
-  closeText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
+  screen: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 120 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
   title: { fontSize: 48, fontWeight: fontWeight.bold, letterSpacing: -2, color: colors.ink },
-  locked: { marginTop: 6, fontSize: 15, color: colors.muted },
-  grid: { marginTop: 28, gap: 12 },
-  row: { flexDirection: 'row', gap: 12 },
-  rowFold: {},
-  cell: { flex: 1 },
-  block: { minHeight: 178, borderRadius: 30, padding: 20, justifyContent: 'space-between', backgroundColor: colors.surface },
-  blockFold: { minHeight: 72, paddingVertical: 0, justifyContent: 'center' },
-  blockOpen: { minHeight: 340, justifyContent: 'flex-start' },
-  dark: { backgroundColor: colors.ink },
-  foldLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  small: { fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted },
-  smallDark: { color: 'rgba(255,255,255,0.55)' },
-  big: { marginTop: 70, fontSize: 56, fontWeight: fontWeight.bold, letterSpacing: -2.5, color: colors.ink },
-  bigFold: { fontSize: 28, fontWeight: fontWeight.bold, letterSpacing: -1, color: colors.ink },
-  onInk: { color: colors.onAccent },
-  soon: { marginTop: 70, fontSize: 22, fontWeight: fontWeight.bold, letterSpacing: -0.5, color: 'rgba(0,0,0,0.25)' },
-  detail: { marginTop: 14 },
-  pad: { paddingVertical: 12 },
-  more: { marginTop: 'auto', paddingTop: 16 },
-  goRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  go: { alignSelf: 'flex-start', height: 44, borderRadius: 22, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: colors.ink },
-  goDark: { backgroundColor: colors.onAccent },
-  goText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
-  goTextDark: { color: colors.ink },
-  line: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.12)' },
-  lineDark: { borderTopColor: 'rgba(255,255,255,0.18)' },
-  lineText: { flex: 1, paddingRight: 12 },
-  lineA: { fontSize: 19, fontWeight: fontWeight.bold, letterSpacing: -0.4, color: colors.ink },
-  lineB: { marginTop: 2, fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted },
-  lineBDark: { color: 'rgba(255,255,255,0.55)' },
-  visitWhat: { fontSize: 30, lineHeight: 33, fontWeight: fontWeight.bold, letterSpacing: -1, color: colors.ink, marginBottom: 6 },
-  doseRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.18)' },
-  doseText: { flex: 1, paddingRight: 12 },
-  doseName: { fontSize: 22, fontWeight: fontWeight.bold, letterSpacing: -0.6 },
-  doseTime: { marginTop: 2, fontSize: 15, fontWeight: fontWeight.semibold, color: 'rgba(255,255,255,0.55)' },
-  cap: { width: 44, height: 24, borderRadius: 12 },
-  capOn: { backgroundColor: colors.onAccent },
-  capOff: { borderWidth: 2.5, borderColor: 'rgba(255,255,255,0.3)' },
-  weightDetail: { gap: 16 },
-  kg: { fontSize: 96, lineHeight: 96, fontWeight: fontWeight.bold, letterSpacing: -3.5, color: colors.ink, fontVariant: ['tabular-nums'] },
-  kgUnit: { fontSize: 24, letterSpacing: 0, color: 'rgba(0,0,0,0.3)' },
-  tape: { marginTop: 4 },
-  save: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
-  saving: { opacity: 0.5 },
-  saveText: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.onAccent },
+  list: { marginTop: 20, gap: 12 },
+  wg: { height: 96, borderRadius: 32, backgroundColor: '#0d0d0e', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 18 },
+  mid: { flex: 1, minWidth: 0 },
+  lab: { fontSize: 13, fontWeight: '500' as const, color: MUTED },
+  val: { marginTop: 1, fontSize: 22, fontWeight: fontWeight.semibold, letterSpacing: -0.3, color: '#fff' },
+  unit: { fontSize: 15, fontWeight: '500' as const, letterSpacing: 0, color: MUTED },
+  sub: { marginTop: 1, fontSize: 13, color: MUTED },
+  alert: { color: '#ff8f86' },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mini: { alignItems: 'center', gap: 3 },
+  miniText: { fontSize: 10, fontWeight: '500' as const, color: MUTED },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)' },
+  chipAlert: { backgroundColor: 'rgba(255,90,79,0.2)' },
+  chipText: { fontSize: 12, fontWeight: fontWeight.semibold, color: '#fff' },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.red },
+  thin: { height: 50, borderRadius: 25, backgroundColor: '#0d0d0e', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 16, paddingRight: 8 },
+  thinText: { flex: 1, fontSize: 15, fontWeight: fontWeight.semibold, color: '#fff' },
+  thinSub: { fontWeight: fontWeight.regular, color: MUTED },
+  pdf: { height: 34, paddingHorizontal: 14, borderRadius: 17, backgroundColor: '#fff', justifyContent: 'center' },
+  pdfText: { fontSize: 14, fontWeight: fontWeight.semibold, color: '#000' },
 });

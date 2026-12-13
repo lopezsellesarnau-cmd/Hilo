@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hilo · Health, long widgets with 3D icons (sketch 4)</title>
+<style>
+  :root { --cyan:#5ee7ff; --violet:#a78bfa; --pink:#ff7ab6; --amber:#ffc56b; --green:#3ddc6a; --red:#ff5a4f; --w:#0d0d0e; --muted:rgba(255,255,255,.55); }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: -apple-system, "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif; background: #dcdcd9; color: #0b0b0a; padding: 32px 24px 60px; -webkit-font-smoothing: antialiased; }
+  h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  .intro { color: #6b6b6b; margin: 6px 0 24px; font-size: 15px; max-width: 760px; line-height: 1.45; }
+  .phone { width: 393px; height: 852px; background: #f2f2f7; border-radius: 54px; overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.18); padding: 62px 16px 0; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px; }
+  .head h2 { font-size: 34px; font-weight: 700; letter-spacing: 0.2px; }
+  .head span { font-size: 15px; color: #8e8e93; }
+  .tabbar { position: absolute; left: 16px; right: 16px; bottom: 22px; height: 62px; border-radius: 31px; background: rgba(255,255,255,0.9); box-shadow: 0 4px 20px rgba(0,0,0,.08); display: flex; justify-content: space-around; align-items: center; font-size: 11px; font-weight: 500; color: #333; }
+  .tabbar .on { background: #e9e9ee; padding: 8px 14px; border-radius: 22px; }
+  .fold { position: absolute; left: 0; right: 0; top: 762px; border-top: 1px dashed rgba(0,0,0,0.2); font-size: 10px; color: #8e8e93; text-align: right; padding: 2px 12px 0 0; }
+  svg { display: block; overflow: visible; }
+
+  .list { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .wg { position: relative; height: 96px; border-radius: 30px; background: var(--w); color: #fff; display: flex; align-items: center; gap: 12px; padding: 0 18px 0 12px; cursor: pointer; transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+  .wg:hover { transform: scale(.985); }
+  .wg .icon { width: 72px; height: 72px; flex: none; }
+  .wg .mid { flex: 1; min-width: 0; }
+  .wg .lab { font-size: 13px; font-weight: 500; color: var(--muted); }
+  .wg .val { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; margin-top: 1px; white-space: nowrap; }
+  .wg .val em { font-style: normal; font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 3px; }
+  .wg .sub { font-size: 13px; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wg .right { flex: none; display: flex; align-items: center; gap: 8px; }
+
+  /* the thin one, like Low Battery */
+  .thin { height: 50px; border-radius: 25px; padding: 0 8px 0 16px; gap: 10px; }
+  .thin .t { flex: 1; font-size: 15px; font-weight: 600; }
+  .thin .t span { font-weight: 400; color: var(--muted); margin-left: 6px; }
+  .thin .btn { height: 34px; padding: 0 14px; border-radius: 17px; background: #fff; color: #000; font-size: 14px; font-weight: 600; display: grid; place-items: center; }
+
+  /* Finish's rainbow edge: slides along the outline, a soft glow, fading towards the bottom */
+  .edge { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; -webkit-mask-image: linear-gradient(to bottom, #000 25%, transparent 90%); mask-image: linear-gradient(to bottom, #000 25%, transparent 90%); filter: drop-shadow(0 0 5px rgba(167,139,250,.9)); }
+  .edge::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 1.6px; background: linear-gradient(90deg, var(--cyan), var(--violet), var(--pink), var(--amber), var(--cyan), var(--violet), var(--pink), var(--amber), var(--cyan)); background-size: 200% 100%; animation: slide 7s linear infinite; -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+  @keyframes slide { to { background-position: -200% 0; } }
+
+  /* the profile word rolls (StackD Rolling status), smaller and lighter */
+  .word { height: 28px; display: flex; align-items: flex-end; margin-top: 1px; }
+  .slot { position: relative; display: block; height: 100%; overflow: hidden; transition: width 480ms cubic-bezier(.33,1,.68,1); }
+  .g { position: absolute; left: 0; bottom: 0; font: 600 22px/28px -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif; letter-spacing: -0.3px; white-space: pre; }
+  .g.out { animation: up 480ms cubic-bezier(.33,1,.68,1) both; } .g.in { animation: rise 480ms cubic-bezier(.33,1,.68,1) both; }
+  @keyframes up { to { transform: translateY(-100%); } } @keyframes rise { from { transform: translateY(100%); } to { transform: none; } }
+  .word.alert .g { color: #ff8f86; }
+  .chip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 12px; background: rgba(255,255,255,.12); color: #fff; white-space: nowrap; transition: background .4s, color .4s; }
+  .chip.alert { background: rgba(255,90,79,.2); color: #ff8f86; }
+  .dots { display: flex; gap: 3px; margin-top: 6px; } .dots i { width: 4px; height: 4px; border-radius: 2px; background: #fff; opacity: .3; transition: all .3s; } .dots i.on { opacity: 1; width: 10px; }
+
+  /* small visuals on the right */
+  .mini { text-align: center; width: 30px; }
+  .mini svg { width: 28px; height: 28px; margin: 0 auto; }
+  .mini b { display: block; font-size: 10px; font-weight: 500; color: var(--muted); margin-top: 3px; }
+  .arc { transition: stroke-dashoffset 1.2s cubic-bezier(.33,1,.68,1); }
+  .spark path.line { stroke-dasharray: 200; stroke-dashoffset: 200; transition: stroke-dashoffset 1.4s ease; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; padding: 6px 11px; border-radius: 14px; background: rgba(255,255,255,.1); }
+  .badge i { width: 7px; height: 7px; border-radius: 4px; background: var(--red); animation: pulse 1.6s infinite; }
+  @keyframes pulse { 0%,100% { opacity: .4; } 50% { opacity: 1; } }
+
+  /* the 3D icons float a little and blink */
+  .float { animation: float 4s ease-in-out infinite; } .wg:nth-child(2) .float { animation-delay: -.8s; } .wg:nth-child(3) .float { animation-delay: -1.6s; } .wg:nth-child(4) .float { animation-delay: -2.4s; } .wg:nth-child(5) .float { animation-delay: -3.2s; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  .eye { animation: blink 4.6s infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+</style>
+</head>
+<body>
+  <h1>Health, long widgets with 3D icons</h1>
+  <div class="intro">Calmer: every widget is one long capsule with a 3D icon, a label, one value and one small picture on the right. Apple type (SF, semibold, sentence case). Each part has one colour from StackD Finish's notch palette (pills pink, weight cyan, documents violet, visit amber) and the profile has Finish's sliding rainbow edge. The icons are isometric 3D objects with Hilo's eyes. "For the doctor" is a thin widget.</div>
+
+  <div class="phone">
+    <div class="head"><h2>Health</h2><span>Sat 13 Dec</span></div>
+    <div class="list">
+
+      <!-- profile: ID card -->
+      <div class="wg" id="prof">
+        <div class="edge"></div>
+        <svg class="icon float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="card" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa3cf"/><stop offset=".55" stop-color="#ff7ab6"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+            <linearGradient id="cardSide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0478a"/><stop offset="1" stop-color="#6a4bc4"/></linearGradient>
+            <radialGradient id="glowP" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".5"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="84" rx="34" ry="8" fill="url(#glowP)"/>
+          <g transform="rotate(-10 50 50)">
+            <rect x="15" y="30" width="72" height="48" rx="9" fill="url(#cardSide)"/>
+            <rect x="13" y="25" width="72" height="48" rx="9" fill="url(#card)"/>
+            <path d="M22 26h54a9 9 0 0 1 9 9v2H13v-2a9 9 0 0 1 9-9Z" fill="#fff" opacity=".22"/>
+            <circle cx="33" cy="50" r="12" fill="#0d0d0e"/>
+            <rect class="eye" x="28" y="45" width="4" height="9" rx="2" fill="#fff"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#fff"/>
+            <rect x="51" y="42" width="26" height="4.5" rx="2.2" fill="#fff" opacity=".95"/>
+            <rect x="51" y="51" width="18" height="4" rx="2" fill="#fff" opacity=".6"/>
+            <rect x="51" y="59" width="22" height="4" rx="2" fill="#fff" opacity=".6"/>
+            <g transform="translate(70 18)"><circle r="8" fill="#fff"/><path d="M-1.6-4.5h3.2v3h3v3.2h-3v3h-3.2v-3h-3v-3.2h3z" fill="#ff5a4f"/></g>
+          </g>
+        </svg>
+        <div class="mid">
+          <div class="lab">Loli · 81 · A+</div>
+          <div class="word" id="word"></div>
+          <div class="dots" id="dots"></div>
+        </div>
+        <div class="right"><span class="chip" id="kind">Allergy</span></div>
+      </div>
+
+      <!-- pills: capsule -->
+      <div class="wg">
+        <svg class="icon float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="capPink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d6"/><stop offset=".45" stop-color="#ff7ab6"/><stop offset="1" stop-color="#c94a8a"/></linearGradient>
+            <linearGradient id="capWhite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ecebf2"/><stop offset="1" stop-color="#b9b8c4"/></linearGradient>
+            <radialGradient id="glowPk" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+            <clipPath id="capL"><rect x="14" y="36" width="36" height="28"/></clipPath>
+            <clipPath id="capR"><rect x="50" y="36" width="38" height="28"/></clipPath>
+          </defs>
+          <ellipse cx="50" cy="84" rx="30" ry="7" fill="url(#glowPk)"/>
+          <g transform="rotate(-32 50 50)">
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capPink)" clip-path="url(#capL)"/>
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capWhite)" clip-path="url(#capR)"/>
+            <rect x="49" y="37" width="2" height="26" fill="#000" opacity=".15"/>
+            <rect x="22" y="40.5" width="58" height="5" rx="2.5" fill="#fff" opacity=".55"/>
+            <rect class="eye" x="27" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/>
+          </g>
+        </svg>
+        <div class="mid">
+          <div class="lab">Pills today</div>
+          <div class="val">2 of 3 <em>taken</em></div>
+          <div class="sub">Next at 21:00</div>
+        </div>
+        <div class="right" id="rings"></div>
+      </div>
+
+      <!-- weight: isometric scale -->
+      <div class="wg">
+        <svg class="icon float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="scTop" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6fbff"/><stop offset="1" stop-color="#7eeeff"/></linearGradient>
+            <radialGradient id="glowC" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5ee7ff" stop-opacity=".45"/><stop offset="1" stop-color="#5ee7ff" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="34" ry="7" fill="url(#glowC)"/>
+          <path d="M14 52 L50 70 L50 80 L14 62 Z" fill="#2fb8d4"/>
+          <path d="M50 70 L86 52 L86 62 L50 80 Z" fill="#1d8fa8"/>
+          <path d="M50 34 L86 52 L50 70 L14 52 Z" fill="url(#scTop)"/>
+          <path d="M50 37 L80 52 L50 67 L20 52 Z" fill="#fff" opacity=".35"/>
+          <ellipse cx="50" cy="50" rx="15" ry="7.5" fill="#0d0d0e"/>
+          <ellipse cx="50" cy="50" rx="12" ry="6" fill="#141416"/>
+          <path d="M50 50 L57 46" stroke="#5ee7ff" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="50" cy="50" r="1.6" fill="#5ee7ff"/>
+          <g transform="matrix(1 .5 0 1 0 0)"><rect class="eye" x="26" y="45" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/><rect class="eye" x="33" y="45" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/></g>
+        </svg>
+        <div class="mid">
+          <div class="lab">Weight</div>
+          <div class="val">64,2 <em>kg</em></div>
+          <div class="sub">−0,8 kg this month</div>
+        </div>
+        <div class="right">
+          <svg class="spark" width="86" height="34" viewBox="0 0 86 34"><defs><linearGradient id="sp" x1="0" x2="1"><stop offset="0" stop-color="#5ee7ff" stop-opacity=".25"/><stop offset="1" stop-color="#5ee7ff"/></linearGradient><linearGradient id="spf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ee7ff" stop-opacity=".25"/><stop offset="1" stop-color="#5ee7ff" stop-opacity="0"/></linearGradient></defs><path d="M2 12 C14 10 20 8 30 11 S48 18 58 20 S76 24 84 27 L84 34 L2 34Z" fill="url(#spf)"/><path class="line" d="M2 12 C14 10 20 8 30 11 S48 18 58 20 S76 24 84 27" fill="none" stroke="url(#sp)" stroke-width="2.4" stroke-linecap="round"/><circle cx="84" cy="27" r="3.4" fill="#5ee7ff"/><circle cx="84" cy="27" r="7" fill="#5ee7ff" opacity=".2"/></svg>
+        </div>
+      </div>
+
+      <!-- documents: folder with papers -->
+      <div class="wg">
+        <svg class="icon float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="fdBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6ff0"/><stop offset="1" stop-color="#5b3fc0"/></linearGradient>
+            <linearGradient id="fdFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3c5ff"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#7a5ce6"/></linearGradient>
+            <radialGradient id="glowV" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#a78bfa" stop-opacity=".5"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="34" ry="7" fill="url(#glowV)"/>
+          <path d="M18 30 Q18 26 22 26 L40 26 L46 32 L78 32 Q82 32 82 36 L82 74 Q82 78 78 78 L22 78 Q18 78 18 74 Z" fill="url(#fdBack)"/>
+          <g transform="rotate(-6 50 50)"><rect x="26" y="22" width="42" height="40" rx="4" fill="#f4f3f8"/><rect x="31" y="29" width="22" height="3.5" rx="1.7" fill="#0d0d0e"/><rect x="31" y="36" width="31" height="3" rx="1.5" fill="#c9c8d2"/><rect x="31" y="42" width="27" height="3" rx="1.5" fill="#c9c8d2"/></g>
+          <g transform="rotate(5 50 50)"><rect x="32" y="26" width="40" height="38" rx="4" fill="#fff"/><rect x="37" y="33" width="20" height="3.5" rx="1.7" fill="#0d0d0e"/><rect x="37" y="40" width="29" height="3" rx="1.5" fill="#d6d5de"/></g>
+          <path d="M15 48 Q14.5 44 18.5 44 L81.5 44 Q85.5 44 85 48 L82 75 Q81.5 79 77.5 79 L22.5 79 Q18.5 79 18 75 Z" fill="url(#fdFront)"/>
+          <path d="M18 46 L82 46" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/>
+          <rect class="eye" x="42" y="56" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="53" y="56" width="4" height="9" rx="2" fill="#0d0d0e"/>
+        </svg>
+        <div class="mid">
+          <div class="lab">Documents</div>
+          <div class="val">4 <em>saved</em></div>
+          <div class="sub">Cardiology · 14 Nov</div>
+        </div>
+        <div class="right"><span class="badge"><i></i>1 found</span></div>
+      </div>
+
+      <!-- next visit: desk calendar -->
+      <div class="wg">
+        <svg class="icon float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="clTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd896"/><stop offset="1" stop-color="#f0a83a"/></linearGradient>
+            <linearGradient id="clPage" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e2ea"/></linearGradient>
+            <radialGradient id="glowA" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc56b" stop-opacity=".45"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="32" ry="7" fill="url(#glowA)"/>
+          <g transform="rotate(-6 50 52)">
+            <rect x="24" y="26" width="56" height="56" rx="11" fill="#9a9aa6"/>
+            <rect x="20" y="22" width="56" height="56" rx="11" fill="url(#clPage)"/>
+            <path d="M31 22 H65 A11 11 0 0 1 76 33 V38 H20 V33 A11 11 0 0 1 31 22 Z" fill="url(#clTop)"/>
+            <text x="48" y="34.5" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="9" font-weight="700" fill="#fff" letter-spacing=".5">FRI</text>
+            <text x="48" y="62" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="22" font-weight="600" fill="#0d0d0e">19</text>
+            <rect class="eye" x="41" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/><rect class="eye" x="51" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/>
+            <rect x="32" y="18" width="4" height="9" rx="2" fill="#3a3a40"/><rect x="60" y="18" width="4" height="9" rx="2" fill="#3a3a40"/>
+          </g>
+        </svg>
+        <div class="mid">
+          <div class="lab">Next visit</div>
+          <div class="val">Fri 10:30</div>
+          <div class="sub">Cardiology · Health centre</div>
+        </div>
+        <div class="right">
+          <div class="mini" style="width:44px"><svg viewBox="0 0 100 100" style="width:40px;height:40px"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="10"/><circle class="arc" data-p=".57" cx="50" cy="50" r="40" fill="none" stroke="#ffc56b" stroke-width="10" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 50 50)"/><text x="50" y="58" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="26" font-weight="600" fill="#fff">3d</text></svg></div>
+        </div>
+      </div>
+
+      <!-- for the doctor: thin -->
+      <div class="wg thin">
+        <svg width="20" height="22" viewBox="0 0 20 24"><path d="M3 1h10l6 6v14a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Z" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M10 9v6M7 12h6" stroke="#ff7ab6" stroke-width="2" stroke-linecap="round"/></svg>
+        <div class="t">For the doctor<span>one page</span></div>
+        <div class="btn">PDF</div>
+      </div>
+    </div>
+    <div class="fold">bottom of the screen</div>
+    <div class="tabbar"><span>Today</span><span class="on">Health</span><span>Photos</span><span>Book</span><span>Family</span></div>
+  </div>
+
+<script>
+  // pills: three small rings, two taken (green), one next (pink, the pills' colour)
+  const rings = [{ t: '9:00', p: 1, c: '#3ddc6a' }, { t: '14:00', p: 1, c: '#3ddc6a' }, { t: '21:00', p: .25, c: '#ff7ab6' }];
+  document.getElementById('rings').innerHTML = rings.map((r) => `<div class="mini"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="12"/><circle class="arc" data-p="${r.p}" cx="50" cy="50" r="40" fill="none" stroke="${r.c}" stroke-width="12" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="251.3" transform="rotate(-90 50 50)"/>${r.p === 1 ? '<path d="M35 51l10 10 20-22" fill="none" stroke="#3ddc6a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg><b>${r.t}</b></div>`).join('');
+
+  setTimeout(() => {
+    document.querySelectorAll('.arc').forEach((a) => (a.style.strokeDashoffset = 251.3 * (1 - Number(a.dataset.p))));
+    document.querySelectorAll('.spark .line').forEach((l) => (l.style.strokeDashoffset = 0));
+  }, 400);
+
+  // the profile word rolls through what a doctor must know
+  const WORDS = [
+    { w: 'Penicillin', k: 'Allergy', alert: true },
+    { w: 'Diabetes', k: 'Condition' },
+    { w: 'Atrial fibrillation', k: 'Condition' },
+    { w: 'Dr. Sanchez', k: 'Doctor' },
+  ];
+  const ctx = document.createElement('canvas').getContext('2d');
+  const wOf = (c) => { ctx.font = '600 22px -apple-system, "SF Pro Display", "Helvetica Neue", sans-serif'; return ctx.measureText(c).width - 0.3; };
+  const wordEl = document.getElementById('word'), kind = document.getElementById('kind'), dots = document.getElementById('dots');
+  dots.innerHTML = WORDS.map(() => '<i></i>').join('');
+  let i = 0, prev = '';
+  function step() {
+    const it = WORDS[i];
+    wordEl.innerHTML = '';
+    wordEl.classList.toggle('alert', Boolean(it.alert));
+    const a = [...prev], b = [...it.w];
+    for (let n = 0; n < Math.max(a.length, b.length); n++) {
+      const slot = document.createElement('span');
+      slot.className = 'slot';
+      slot.style.width = (a[n] ? wOf(a[n]) : 0) + 'px';
+      const delay = n * 28 + 'ms';
+      for (const [ch, cls] of [[a[n], 'out'], [b[n], 'in']]) {
+        if (!ch) continue;
+        const g = document.createElement('span');
+        g.className = `g ${cls}`; g.textContent = ch; g.style.animationDelay = delay;
+        slot.appendChild(g);
+      }
+      wordEl.appendChild(slot);
+      requestAnimationFrame(() => requestAnimationFrame(() => { slot.style.transitionDelay = delay; slot.style.width = (b[n] ? wOf(b[n]) : 0) + 'px'; }));
+    }
+    kind.textContent = it.k;
+    kind.classList.toggle('alert', Boolean(it.alert));
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
+    prev = it.w; i = (i + 1) % WORDS.length;
+  }
+  setTimeout(() => { step(); setInterval(step, 2800); }, 500);
+</script>
+</body>
+</html>
