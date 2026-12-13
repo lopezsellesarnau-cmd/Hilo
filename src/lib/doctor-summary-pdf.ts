@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 
 import { dateLocale, t } from '@/i18n';
 import { SUMMARY_DAYS, type DoctorSummary } from '@/lib/doctor-summary';
+import { ageOf } from '@/lib/health-profile';
 import { showTime } from '@/lib/time';
 import { visitWhen } from '@/lib/visits';
 
@@ -52,7 +53,7 @@ export function summaryHtml(name: string, timeZone: string, sum: DoctorSummary) 
         )
       : '',
   ];
-  const sub = [p?.bloodType ? `${t.profile.bloodType} ${p.bloodType}` : null, s.made(day(new Date().toISOString(), true))].filter(Boolean).join(' · ');
+  const sub = [p?.birthDate ? s.born(ageOf(p.birthDate), day(`${p.birthDate}T12:00:00`, true)) : null, p?.bloodType ? `${t.profile.bloodType} ${p.bloodType}` : null, s.made(day(new Date().toISOString(), true))].filter(Boolean).join(' · ');
 
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
   @page { size: A4; margin: 18mm 18mm 16mm; }

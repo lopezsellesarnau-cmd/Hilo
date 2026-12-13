@@ -10,6 +10,7 @@ import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { loadDoctorSummary, SUMMARY_DAYS, type DoctorSummary } from '@/lib/doctor-summary';
 import { selectedSenior } from '@/lib/grandparents';
+import { ageOf } from '@/lib/health-profile';
 import { goBack } from '@/lib/nav';
 import { showTime } from '@/lib/time';
 import { visitWhen } from '@/lib/visits';
@@ -89,7 +90,7 @@ export default function DoctorSummaryScreen() {
           <Text style={styles.name} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
             {senior?.display_name ?? ' '}
           </Text>
-          <Text style={styles.sub}>{[p?.bloodType ? `${t.profile.bloodType} ${p.bloodType}` : null, text.made(day(new Date().toISOString(), true))].filter(Boolean).join(' · ')}</Text>
+          <Text style={styles.sub}>{[p?.birthDate ? text.born(ageOf(p.birthDate), day(`${p.birthDate}T12:00:00`, true)) : null, p?.bloodType ? `${t.profile.bloodType} ${p.bloodType}` : null, text.made(day(new Date().toISOString(), true))].filter(Boolean).join(' · ')}</Text>
 
           {failed ? <Text style={styles.none}>{t.common.loadFailed}</Text> : null}
           {!sum && !failed ? <ActivityIndicator style={styles.loading} color={colors.ink} /> : null}

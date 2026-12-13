@@ -19,6 +19,8 @@ import { vaultKey, vaultState } from '@/lib/vault';
 
 export type Contact = { name: string; phone: string };
 export type HealthProfile = {
+  /** YYYY-MM-DD, or null when nobody wrote it down */
+  birthDate: string | null;
   allergies: string[];
   conditions: string[];
   operations: string[];
@@ -28,6 +30,7 @@ export type HealthProfile = {
 };
 
 export const emptyProfile = (): HealthProfile => ({
+  birthDate: null,
   allergies: [],
   conditions: [],
   operations: [],
@@ -35,6 +38,13 @@ export const emptyProfile = (): HealthProfile => ({
   doctor: { name: '', phone: '' },
   emergency: { name: '', phone: '' },
 });
+
+/** Their age today, from YYYY-MM-DD */
+export function ageOf(birthDate: string) {
+  const [y, m, d] = birthDate.split('-').map(Number);
+  const now = new Date();
+  return now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
+}
 
 /** null: this phone can't open the family's folder (not let in yet), so it can't read the profile */
 async function familyKey() {

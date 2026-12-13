@@ -9,11 +9,12 @@ import { KeyboardLift } from '@/components/keyboard-lift';
 import { PressScale } from '@/components/press-scale';
 import { Pressable } from '@/components/pressable';
 import { TextField } from '@/components/text-field';
+import { WheelPicker } from '@/components/wheel-picker';
 import { toast } from '@/components/toast';
 import { WideFrame } from '@/components/wide-split';
-import { t } from '@/i18n';
+import { dateLocale, t } from '@/i18n';
 import { selectedSenior } from '@/lib/grandparents';
-import { emptyProfile, loadProfile, saveProfile, type HealthProfile } from '@/lib/health-profile';
+import { ageOf, emptyProfile, loadProfile, saveProfile, type HealthProfile } from '@/lib/health-profile';
 import { goBack } from '@/lib/nav';
 import { colors, fontWeight } from '@/theme';
 
@@ -21,6 +22,53 @@ const text = t.profile;
 type Senior = { id: string; family_id: string; display_name: string };
 type ListKey = 'allergies' | 'conditions' | 'operations';
 const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', '0+', '0-'] as const;
+const pad = (n: number) => String(n).padStart(2, '0');
+const DAYS = Array.from({ length: 31 }, (_, i) => ({ value: pad(i + 1), label: String(i + 1) }));
+const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: pad(i + 1), label: new Date(2000, i, 1).toLocaleDateString(dateLocale, { month: 'short' }).replace('.', '') }));
+// grandparents: born between 1915 and 40 years ago
+const YEARS = Array.from({ length: new Date().getFullYear() - 40 - 1915 + 1 }, (_, i) => String(1915 + i)).map((y) => ({ value: y, label: y }));
+
+/** Date of birth on three wheels (day, month, year), like the visit's day and time. Until set: a button */
+function BirthField({ value, onChange }: { value: string | null; onChange: (v: string | null) => void }) {
+  if (!value) {
+    return (
+      <View style={styles.section}>
+        <Text style={styles.label}>{text.birth.toUpperCase()}</Text>
+        <PressScale onPress={() => onChange('1945-01-01')} accessibilityRole="button" style={styles.addBirth}>
+          <Text style={styles.addBirthText}>+ {text.addBirth}</Text>
+        </PressScale>
+      </View>
+    );
+  }
+  const [y, m, d] = value.split('-');
+  // a day the month doesn't have (31 Feb) becomes its last day
+  const set = (yy: string, mm: string, dd: string) => {
+    const last = new Date(Number(yy), Number(mm), 0).getDate();
+    onChange(`${yy}-${mm}-${pad(Math.min(Number(dd), last))}`);
+  };
+  return (
+    <View style={styles.section}>
+      <View style={styles.birthHead}>
+        <Text style={styles.label}>{text.birth.toUpperCase()}</Text>
+        <Text style={styles.age}>{text.age(ageOf(value))}</Text>
+      </View>
+      <View style={styles.wheels}>
+        <View style={styles.wheel}>
+          <WheelPicker options={DAYS} value={d} onChange={(v) => set(y, m, v)} label={text.day} itemHeight={52} fontSize={26} />
+        </View>
+        <View style={styles.wheelWide}>
+          <WheelPicker options={MONTHS} value={m} onChange={(v) => set(y, v, d)} label={text.month} itemHeight={52} fontSize={26} />
+        </View>
+        <View style={styles.wheelWide}>
+          <WheelPicker options={YEARS} value={y} onChange={(v) => set(v, m, d)} label={text.year} itemHeight={52} fontSize={26} />
+        </View>
+      </View>
+      <Pressable onPress={() => onChange(null)} accessibilityRole="button" hitSlop={8} style={styles.clear}>
+        <Text style={styles.clearText}>{text.clearBirth}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 /** A short list: each item a chip with ✕, and a field to add one more */
 function ListField({ label, hint, items, onChange, alert }: { label: string; hint: string; items: string[]; onChange: (v: string[]) => void; alert?: boolean }) {
@@ -110,6 +158,7 @@ export default function HealthProfileScreen() {
               </View>
             ) : p ? (
               <>
+                <BirthField value={p.birthDate} onChange={(birthDate) => set({ birthDate })} />
                 <ListField label={text.allergies} hint={text.allergiesHint} items={p.allergies} onChange={setList('allergies')} alert />
                 <ListField label={text.conditions} hint={text.conditionsHint} items={p.conditions} onChange={setList('conditions')} />
                 <ListField label={text.operations} hint={text.operationsHint} items={p.operations} onChange={setList('operations')} />
@@ -161,6 +210,15 @@ const styles = StyleSheet.create({
   addBtn: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   addOff: { opacity: 0.3 },
   addText: { fontSize: 26, lineHeight: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
+  addBirth: { alignSelf: 'flex-start', height: 48, paddingHorizontal: 20, borderRadius: 24, justifyContent: 'center', backgroundColor: colors.surface },
+  addBirthText: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.ink },
+  birthHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
+  age: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.ink },
+  wheels: { flexDirection: 'row', alignItems: 'center' },
+  wheel: { flex: 1 },
+  wheelWide: { flex: 1.4 },
+  clear: { alignSelf: 'flex-start', paddingVertical: 4 },
+  clearText: { fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted, textDecorationLine: 'underline' },
   lockedText: { fontSize: 18, lineHeight: 25, color: colors.muted },
   footer: { marginTop: 32, gap: 12 },
   lockNote: { textAlign: 'center', fontSize: 14, color: colors.muted },

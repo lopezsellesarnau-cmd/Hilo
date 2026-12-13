@@ -16,7 +16,7 @@ import { isGrandparent, useMe } from '@/lib/me';
 import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { showTime, type Dose } from '@/lib/time';
-import { loadProfile, type HealthProfile } from '@/lib/health-profile';
+import { ageOf, loadProfile, type HealthProfile } from '@/lib/health-profile';
 import { loadVisitNotes, type VisitNotes } from '@/lib/visit-notes';
 import { loadVisits, visitDay, visitWhen, type Visit } from '@/lib/visits';
 import { colors, fontWeight } from '@/theme';
@@ -73,6 +73,7 @@ function ProfileCard({ name, profile, onPress }: { name: string; profile: Health
           <Text style={pc.label}>{t.profile.title.toUpperCase()}</Text>
           <Text style={pc.name} numberOfLines={1} adjustsFontSizeToFit>
             {name}
+            {p?.birthDate ? <Text style={pc.age}>{`  ${ageOf(p.birthDate)}`}</Text> : null}
           </Text>
         </View>
         <View style={[pc.blood, !p?.bloodType && pc.bloodEmpty]} accessible accessibilityLabel={`${t.profile.bloodType}: ${p?.bloodType ?? '?'}`}>
@@ -112,6 +113,7 @@ const pc = StyleSheet.create({
   names: { flex: 1, gap: 2 },
   label: { fontSize: 12, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
   name: { fontSize: 40, lineHeight: 44, fontWeight: fontWeight.bold, letterSpacing: -1.6, color: colors.ink },
+  age: { fontSize: 24, fontWeight: fontWeight.bold, letterSpacing: -0.6, color: colors.muted },
   blood: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
   bloodEmpty: { backgroundColor: 'transparent', borderWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(0,0,0,0.2)' },
   bloodText: { fontSize: 20, fontWeight: fontWeight.heavy, letterSpacing: -0.5, color: colors.onAccent },
