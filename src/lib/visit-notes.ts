@@ -8,7 +8,8 @@ import { localNow } from '@/lib/time';
  */
 
 export type Missed = { name: string; date: string; time: string };
-export type VisitNotes = { expected: number; taken: number; missed: Missed[]; talkedDays: number; days: number };
+export type DayPills = { date: string; expected: number; taken: number };
+export type VisitNotes = { expected: number; taken: number; missed: Missed[]; talkedDays: number; days: number; perDay: DayPills[] };
 
 const DAY = 86_400_000;
 
@@ -40,7 +41,9 @@ export async function loadVisitNotes(seniorId: string, timeZone: string, n = 7):
 
   let expected = 0;
   const missed: Missed[] = [];
+  const perDay: DayPills[] = [];
   for (const day of days) {
+    const before = { expected, missed: missed.length };
     for (const m of meds ?? []) {
       // Not counted before the pill was added, nor on days it isn't taken
       if (localNow(timeZone, new Date(m.created_at)).date > day.date || !(m.weekdays as number[]).includes(day.weekday)) continue;
@@ -50,8 +53,10 @@ export async function loadVisitNotes(seniorId: string, timeZone: string, n = 7):
         if (!taken.has(`${m.id}|${day.date}|${time}`)) missed.push({ name: m.name, date: day.date, time });
       }
     }
+    const e = expected - before.expected;
+    perDay.push({ date: day.date, expected: e, taken: e - (missed.length - before.missed) });
   }
 
   const talked = new Set((talks ?? []).map((s) => localNow(timeZone, new Date(s.started_at)).date).filter((d) => d >= first && d <= last));
-  return { expected, taken: expected - missed.length, missed, talkedDays: talked.size, days: days.length };
+  return { expected, taken: expected - missed.length, missed, talkedDays: talked.size, days: days.length, perDay };
 }

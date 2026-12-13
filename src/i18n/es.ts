@@ -767,6 +767,13 @@ export const es = {
     since: (delta: string, date: string) => `${delta} kg desde el ${date}`,
   },
   herPills: {
+    heroTitle: 'Sus pastillas',
+    takenToday: (a: number, b: number) => `${a} de ${b} tomadas hoy`,
+    thisWeek: 'Últimos 7 días',
+    daysAll: (a: number, b: number) => `${a} de ${b}`,
+    daysUnit: 'días',
+    missedOn: (when: string) => `Olvidó ${when}`,
+    noneMissed: 'Ninguna olvidada',
     title: 'Sus\npastillas.',
     edit: 'Editar',
     none: 'Hoy no hay pastillas.',

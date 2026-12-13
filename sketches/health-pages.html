@@ -1,0 +1,183 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hilo · Health pages (sketch 6)</title><style>
+:root{--cyan:#5ee7ff;--violet:#a78bfa;--pink:#ff7ab6;--amber:#ffc56b;--green:#3ddc6a;--red:#ff5a4f;--w:#0d0d0e;--m:rgba(255,255,255,.55)}
+*{box-sizing:border-box;margin:0}body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;background:#dcdcd9;padding:32px 24px 60px;-webkit-font-smoothing:antialiased;color:#0b0b0a}
+h1{font-size:26px;font-weight:700;letter-spacing:-.5px}.intro{color:#6b6b6b;margin:6px 0 24px;font-size:15px;max-width:900px;line-height:1.45}
+.row{display:flex;gap:32px;flex-wrap:wrap}.variant h3{font-size:19px;font-weight:700}.variant p{color:#6b6b6b;font-size:14px;margin:4px 0 12px;width:393px;min-height:38px;line-height:1.4}
+.phone{width:393px;height:852px;background:#f2f2f7;border-radius:54px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.18);padding:60px 16px 0}
+.back{font-size:16px;color:#8e8e93;padding:0 6px}.back b{float:right;color:#0b0b0a;font-weight:600}
+svg{display:block;overflow:visible}.float{animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-4px)}}
+.hero-wrap{display:flex;align-items:center;gap:6px;margin:10px 0 18px}.hero{width:104px;height:104px;flex:none}
+.hero-wrap h2{font-size:34px;font-weight:700;letter-spacing:-.4px}.hero-wrap span{display:block;font-size:15px;color:#8e8e93;margin-top:2px}
+.eye{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.list{display:flex;flex-direction:column;gap:10px}
+.wg{background:var(--w);color:#fff;border-radius:28px;padding:16px 18px;display:flex;align-items:center;gap:12px}
+.wg .mid{flex:1;min-width:0}.lab{font-size:13px;font-weight:500;color:var(--m)}.val{font-size:21px;font-weight:600;letter-spacing:-.3px}.val em{font-style:normal;font-size:15px;font-weight:500;color:var(--m);margin-left:3px}.sub{font-size:13px;color:var(--m);margin-top:1px}
+.thin{height:50px;border-radius:25px;background:var(--w);color:#fff;display:flex;align-items:center;gap:10px;padding:0 8px 0 18px;font-size:15px;font-weight:600}.thin span{flex:1}.thin .btn{height:34px;padding:0 14px;border-radius:17px;background:#fff;color:#000;font-size:14px;font-weight:600;display:grid;place-items:center}
+.ring{width:34px;height:34px}.sec{font-size:13px;font-weight:600;color:#8e8e93;margin:18px 6px 8px;text-transform:uppercase;letter-spacing:.4px}
+.pill{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.1)}.pill:first-of-type{border-top:0}.pill b{flex:1;font-size:17px;font-weight:500}.pill i{font-style:normal;font-size:13px;color:var(--m)}
+.cap{width:40px;height:22px;border-radius:11px;border:2px solid rgba(255,255,255,.3)}.cap.on{background:var(--green);border-color:var(--green)}
+.slot{display:block}.slot .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.field{height:50px;border-radius:16px;background:#fff;display:flex;align-items:center;padding:0 16px;color:#b0b0b5;font-size:16px;margin-bottom:8px}
+.wheel{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:16px;height:96px;padding:0 22px;font-size:19px;font-weight:600}.wheel span{color:#c7c7cc;font-weight:500;font-size:15px;display:block;text-align:center;line-height:1.6}.wheel div{text-align:center}
+.save{margin-top:12px;height:54px;border-radius:27px;background:var(--w);color:#fff;font-size:17px;font-weight:600;display:grid;place-items:center}
+.chip{display:inline-block;font-size:14px;font-weight:600;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.12);margin:4px 4px 0 0}.chip.al{background:rgba(255,90,79,.22);color:#ff8f86}
+.sm{width:40px;height:40px;flex:none}
+.paper{background:#fff;border-radius:24px;padding:4px 16px}.prow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid #ececf0}.prow:first-child{border-top:0}.prow .mid{flex:1}.prow .lab{color:#8e8e93}.prow .val{font-size:17px;font-weight:600}.prow .sub{color:#8e8e93}
+</style></head><body>
+<h1>Health pages in the widget style</h1><div class="intro">Each page opens with its widget's 3D icon big (floating, blinking) next to a lighter title, instead of the huge bold "Their pills." Content sits in the same black widgets as the dashboard. Forms stay white so they read as something to fill in. The doctor sheet stays mostly white (a doctor reads it), with the small 3D icons marking each section and the allergies as a black widget on top.</div>
+<div class="row"><div class="variant"><h3>Their pills</h3><p>One black widget per moment of the day, capsules ticked green; the week as rings.</p><div class="phone"><div class="back">‹ Health<b>Edit</b></div>
+<div class="hero-wrap"><svg class="hero float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="capPinkp1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d6"/><stop offset=".45" stop-color="#ff7ab6"/><stop offset="1" stop-color="#c94a8a"/></linearGradient>
+            <linearGradient id="capWhitep1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ecebf2"/><stop offset="1" stop-color="#b9b8c4"/></linearGradient>
+            <radialGradient id="glowPkp1" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+            <clipPath id="capLp1"><rect x="14" y="36" width="36" height="28"/></clipPath>
+            <clipPath id="capRp1"><rect x="50" y="36" width="38" height="28"/></clipPath>
+          </defs>
+          <ellipse cx="50" cy="84" rx="30" ry="7" fill="url(#glowPkp1)"/>
+          <g transform="rotate(-32 50 50)">
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capPinkp1)" clip-path="url(#capLp1)"/>
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capWhitep1)" clip-path="url(#capRp1)"/>
+            <rect x="49" y="37" width="2" height="26" fill="#000" opacity=".15"/>
+            <rect x="22" y="40.5" width="58" height="5" rx="2.5" fill="#fff" opacity=".55"/>
+            <rect class="eye" x="27" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/>
+          </g>
+        </svg><div><h2>Their pills</h2><span>1 of 3 taken today</span></div></div>
+<div class="list">
+<div class="wg slot"><div class="top"><div class="val">Breakfast</div><div class="lab">Taken at 9:04</div></div><div class="pill"><b>Blood pressure</b><i>9:00</i><div class="cap on"></div></div></div>
+<div class="wg slot"><div class="top"><div class="val">Lunch</div><div class="lab">14:00</div></div><div class="pill"><b>Metformin</b><i>14:00</i><div class="cap"></div></div><div class="pill"><b>Vitamin D</b><i>14:00</i><div class="cap"></div></div></div>
+<div class="wg slot" style="opacity:.55"><div class="top"><div class="val">Dinner</div><div class="lab">21:00</div></div><div class="pill"><b>Metformin</b><i>21:00</i><div class="cap"></div></div></div>
+</div>
+<div class="sec">This week</div>
+<div class="wg"><div class="mid"><div class="val" style="white-space:nowrap">6 of 7 <em>days</em></div><div class="sub">Missed Tue 21:00</div></div><div style="display:flex;gap:5px"><svg class="ring" style="width:20px;height:20px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#3ddc6a" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0.0" transform="rotate(-90 50 50)"/></svg><svg class="ring" style="width:20px;height:20px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#ff7ab6" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="85.442" transform="rotate(-90 50 50)"/></svg><svg class="ring" style="width:20px;height:20px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#3ddc6a" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0.0" transform="rotate(-90 50 50)"/></svg><svg class="ring" style="width:20px;height:20px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#3ddc6a" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0.0" transform="rotate(-90 50 50)"/></svg><svg class="ring" style="width:20px;height:20px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#3ddc6a" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0.0" transform="rotate(-90 50 50)"/></svg><svg class="ring" style="width:20px;height:20px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#3ddc6a" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0.0" transform="rotate(-90 50 50)"/></svg><svg class="ring" style="width:20px;height:20px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#3ddc6a" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="0.0" transform="rotate(-90 50 50)"/></svg></div></div></div></div>
+<div class="variant"><h3>Visits</h3><p>Upcoming visits as widgets, the next with its countdown ring; the form below in white.</p><div class="phone"><div class="back">‹ Health</div>
+<div class="hero-wrap"><svg class="hero float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="clTopv1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd896"/><stop offset="1" stop-color="#f0a83a"/></linearGradient>
+            <linearGradient id="clPagev1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e2ea"/></linearGradient>
+            <radialGradient id="glowAv1" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc56b" stop-opacity=".45"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="32" ry="7" fill="url(#glowAv1)"/>
+          <g transform="rotate(-6 50 52)">
+            <rect x="24" y="26" width="56" height="56" rx="11" fill="#9a9aa6"/>
+            <rect x="20" y="22" width="56" height="56" rx="11" fill="url(#clPagev1)"/>
+            <path d="M31 22 H65 A11 11 0 0 1 76 33 V38 H20 V33 A11 11 0 0 1 31 22 Z" fill="url(#clTopv1)"/>
+            <text x="48" y="34.5" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="9" font-weight="700" fill="#fff" letter-spacing=".5">FRI</text>
+            <text x="48" y="62" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="22" font-weight="600" fill="#0d0d0e">19</text>
+            <rect class="eye" x="41" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/><rect class="eye" x="51" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/>
+            <rect x="32" y="18" width="4" height="9" rx="2" fill="#3a3a40"/><rect x="60" y="18" width="4" height="9" rx="2" fill="#3a3a40"/>
+          </g>
+        </svg><div><h2>Visits</h2><span>Next in 3 days</span></div></div>
+<div class="list">
+<div class="wg"><div class="mid"><div class="lab">Fri 19 Dec · 10:30</div><div class="val">Cardiology</div><div class="sub">Health centre, floor 2</div></div><svg class="ring" style="width:44px;height:44px" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="11"/><circle cx="50" cy="50" r="40" fill="none" stroke="#ffc56b" stroke-width="11" stroke-linecap="round" stroke-dasharray="251.3" stroke-dashoffset="108.05900000000001" transform="rotate(-90 50 50)"/><text x="50" y="59" text-anchor="middle" font-size="26" font-weight="600" fill="#fff" font-family="-apple-system">3d</text></svg></div>
+<div class="wg" style="padding:12px 18px"><div class="mid"><div class="lab">Tue 13 Jan · 9:15</div><div class="val" style="font-size:18px">Blood test</div></div><div class="lab">in 31 days</div></div>
+</div>
+<div class="sec">New visit</div>
+<div class="field">Cardiologist</div><div class="field">Hospital, floor 2</div>
+<div class="wheel"><div><span>Sat 12 Dec</span>Sun 13 Dec<span>Mon 14 Dec</span></div><div><span>09 : 45</span>10 : 00<span>11 : 15</span></div></div>
+<div class="save">Save visit</div></div></div>
+<div class="variant"><h3>For the doctor</h3><p>Allergies first in a black widget; the rest as a clean white sheet with a 3D icon per section.</p><div class="phone"><div class="back">‹ Health</div>
+<div class="hero-wrap"><svg class="hero float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="cardd0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa3cf"/><stop offset=".55" stop-color="#ff7ab6"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+            <linearGradient id="cardSided0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b0478a"/><stop offset="1" stop-color="#6a4bc4"/></linearGradient>
+            <radialGradient id="glowPd0" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".5"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="84" rx="34" ry="8" fill="url(#glowPd0)"/>
+          <g transform="rotate(-10 50 50)">
+            <rect x="15" y="30" width="72" height="48" rx="9" fill="url(#cardSided0)"/>
+            <rect x="13" y="25" width="72" height="48" rx="9" fill="url(#cardd0)"/>
+            <path d="M22 26h54a9 9 0 0 1 9 9v2H13v-2a9 9 0 0 1 9-9Z" fill="#fff" opacity=".22"/>
+            <circle cx="33" cy="50" r="12" fill="#0d0d0e"/>
+            <rect class="eye" x="28" y="45" width="4" height="9" rx="2" fill="#fff"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#fff"/>
+            <rect x="51" y="42" width="26" height="4.5" rx="2.2" fill="#fff" opacity=".95"/>
+            <rect x="51" y="51" width="18" height="4" rx="2" fill="#fff" opacity=".6"/>
+            <rect x="51" y="59" width="22" height="4" rx="2" fill="#fff" opacity=".6"/>
+            <g transform="translate(70 18)"><circle r="8" fill="#fff"/><path d="M-1.6-4.5h3.2v3h3v3.2h-3v3h-3.2v-3h-3v-3.2h3z" fill="#ff5a4f"/></g>
+          </g>
+        </svg><div><h2>Loli, 81</h2><span>For the doctor · A+ · 13 Dec 2026</span></div></div>
+<div class="wg" style="display:block;margin-bottom:10px"><div class="lab">Allergies and conditions</div><div style="margin-top:4px"><span class="chip al">! Dust</span><span class="chip al">! Penicillin</span><span class="chip">Diabetes</span><span class="chip">Atrial fibrillation</span></div></div>
+<div class="paper">
+<div class="prow"><svg class="sm float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="capPinkd1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d6"/><stop offset=".45" stop-color="#ff7ab6"/><stop offset="1" stop-color="#c94a8a"/></linearGradient>
+            <linearGradient id="capWhited1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ecebf2"/><stop offset="1" stop-color="#b9b8c4"/></linearGradient>
+            <radialGradient id="glowPkd1" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+            <clipPath id="capLd1"><rect x="14" y="36" width="36" height="28"/></clipPath>
+            <clipPath id="capRd1"><rect x="50" y="36" width="38" height="28"/></clipPath>
+          </defs>
+          <ellipse cx="50" cy="84" rx="30" ry="7" fill="url(#glowPkd1)"/>
+          <g transform="rotate(-32 50 50)">
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capPinkd1)" clip-path="url(#capLd1)"/>
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capWhited1)" clip-path="url(#capRd1)"/>
+            <rect x="49" y="37" width="2" height="26" fill="#000" opacity=".15"/>
+            <rect x="22" y="40.5" width="58" height="5" rx="2.5" fill="#fff" opacity=".55"/>
+            <rect class="eye" x="27" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/>
+          </g>
+        </svg><div class="mid"><div class="lab">Medication</div><div class="val">Blood pressure · 9:00</div><div class=sub>Metformin · 14:00, 21:00</div></div></div>
+<div class="prow"><svg class="sm float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="capPinkd2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d6"/><stop offset=".45" stop-color="#ff7ab6"/><stop offset="1" stop-color="#c94a8a"/></linearGradient>
+            <linearGradient id="capWhited2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ecebf2"/><stop offset="1" stop-color="#b9b8c4"/></linearGradient>
+            <radialGradient id="glowPkd2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+            <clipPath id="capLd2"><rect x="14" y="36" width="36" height="28"/></clipPath>
+            <clipPath id="capRd2"><rect x="50" y="36" width="38" height="28"/></clipPath>
+          </defs>
+          <ellipse cx="50" cy="84" rx="30" ry="7" fill="url(#glowPkd2)"/>
+          <g transform="rotate(-32 50 50)">
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capPinkd2)" clip-path="url(#capLd2)"/>
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capWhited2)" clip-path="url(#capRd2)"/>
+            <rect x="49" y="37" width="2" height="26" fill="#000" opacity=".15"/>
+            <rect x="22" y="40.5" width="58" height="5" rx="2.5" fill="#fff" opacity=".55"/>
+            <rect class="eye" x="27" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/>
+          </g>
+        </svg><div class="mid"><div class="lab">Pills taken, last 30 days</div><div class="val">92 %</div><div class=sub>83 of 90 doses, ticked on their phone</div></div></div>
+<div class="prow"><svg class="sm float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="scTopd3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d6fbff"/><stop offset="1" stop-color="#7eeeff"/></linearGradient>
+            <radialGradient id="glowCd3" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#5ee7ff" stop-opacity=".45"/><stop offset="1" stop-color="#5ee7ff" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="34" ry="7" fill="url(#glowCd3)"/>
+          <path d="M14 52 L50 70 L50 80 L14 62 Z" fill="#2fb8d4"/>
+          <path d="M50 70 L86 52 L86 62 L50 80 Z" fill="#1d8fa8"/>
+          <path d="M50 34 L86 52 L50 70 L14 52 Z" fill="url(#scTopd3)"/>
+          <path d="M50 37 L80 52 L50 67 L20 52 Z" fill="#fff" opacity=".35"/>
+          <ellipse cx="50" cy="50" rx="15" ry="7.5" fill="#0d0d0e"/>
+          <ellipse cx="50" cy="50" rx="12" ry="6" fill="#141416"/>
+          <path d="M50 50 L57 46" stroke="#5ee7ff" stroke-width="2.2" stroke-linecap="round"/>
+          <circle cx="50" cy="50" r="1.6" fill="#5ee7ff"/>
+          <g transform="matrix(1 .5 0 1 0 0)"><rect class="eye" x="26" y="45" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/><rect class="eye" x="33" y="45" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/></g>
+        </svg><div class="mid"><div class="lab">Weight</div><div class="val">64,2 kg</div><div class=sub>−0,8 kg in a month</div></div></div>
+<div class="prow"><svg class="sm float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="fdBackd4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f6ff0"/><stop offset="1" stop-color="#5b3fc0"/></linearGradient>
+            <linearGradient id="fdFrontd4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d3c5ff"/><stop offset=".5" stop-color="#a78bfa"/><stop offset="1" stop-color="#7a5ce6"/></linearGradient>
+            <radialGradient id="glowVd4" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#a78bfa" stop-opacity=".5"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="34" ry="7" fill="url(#glowVd4)"/>
+          <path d="M18 30 Q18 26 22 26 L40 26 L46 32 L78 32 Q82 32 82 36 L82 74 Q82 78 78 78 L22 78 Q18 78 18 74 Z" fill="url(#fdBackd4)"/>
+          <g transform="rotate(-6 50 50)"><rect x="26" y="22" width="42" height="40" rx="4" fill="#f4f3f8"/><rect x="31" y="29" width="22" height="3.5" rx="1.7" fill="#0d0d0e"/><rect x="31" y="36" width="31" height="3" rx="1.5" fill="#c9c8d2"/><rect x="31" y="42" width="27" height="3" rx="1.5" fill="#c9c8d2"/></g>
+          <g transform="rotate(5 50 50)"><rect x="32" y="26" width="40" height="38" rx="4" fill="#fff"/><rect x="37" y="33" width="20" height="3.5" rx="1.7" fill="#0d0d0e"/><rect x="37" y="40" width="29" height="3" rx="1.5" fill="#d6d5de"/></g>
+          <path d="M15 48 Q14.5 44 18.5 44 L81.5 44 Q85.5 44 85 48 L82 75 Q81.5 79 77.5 79 L22.5 79 Q18.5 79 18 75 Z" fill="url(#fdFrontd4)"/>
+          <path d="M18 46 L82 46" stroke="#fff" stroke-opacity=".5" stroke-width="1.4"/>
+          <rect class="eye" x="42" y="56" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="53" y="56" width="4" height="9" rx="2" fill="#0d0d0e"/>
+        </svg><div class="mid"><div class="lab">Latest documents</div><div class="val">Cardiology report</div><div class=sub>14 Nov 2026</div></div></div>
+<div class="prow"><svg class="sm float" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="clTopd5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd896"/><stop offset="1" stop-color="#f0a83a"/></linearGradient>
+            <linearGradient id="clPaged5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e2ea"/></linearGradient>
+            <radialGradient id="glowAd5" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc56b" stop-opacity=".45"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="32" ry="7" fill="url(#glowAd5)"/>
+          <g transform="rotate(-6 50 52)">
+            <rect x="24" y="26" width="56" height="56" rx="11" fill="#9a9aa6"/>
+            <rect x="20" y="22" width="56" height="56" rx="11" fill="url(#clPaged5)"/>
+            <path d="M31 22 H65 A11 11 0 0 1 76 33 V38 H20 V33 A11 11 0 0 1 31 22 Z" fill="url(#clTopd5)"/>
+            <text x="48" y="34.5" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="9" font-weight="700" fill="#fff" letter-spacing=".5">FRI</text>
+            <text x="48" y="62" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="22" font-weight="600" fill="#0d0d0e">19</text>
+            <rect class="eye" x="41" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/><rect class="eye" x="51" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/>
+            <rect x="32" y="18" width="4" height="9" rx="2" fill="#3a3a40"/><rect x="60" y="18" width="4" height="9" rx="2" fill="#3a3a40"/>
+          </g>
+        </svg><div class="mid"><div class="lab">Next visit</div><div class="val">Fri 19 Dec · 10:30</div><div class=sub>Cardiology</div></div></div>
+</div>
+<div class="thin" style="margin-top:12px"><span>Share as PDF</span><div class="btn">PDF</div></div></div></div></div></body></html>

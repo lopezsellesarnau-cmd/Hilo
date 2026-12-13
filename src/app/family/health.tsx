@@ -2,9 +2,11 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CalendarIcon, CapsuleIcon, FolderIcon, HEALTH_COLORS as C, IdCardIcon, ScaleIcon } from '@/components/health-icons';
+import { Float, RainbowEdge, Ring, RollingWord, useFill, useRoll } from '@/components/health-motion';
 import { LockIcon } from '@/components/icons';
 import { PressScale } from '@/components/press-scale';
 import { loadTodayDoses } from '@/components/today-pills';
@@ -33,18 +35,23 @@ const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${kg(Math.ab
 const dayIn = (iso: string | number, timeZone: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone });
 
 /** One long widget: icon, label, value, a quiet line, and a picture on the right */
-function Widget({ icon, label, value, unit, sub, right, onPress, a11y }: { icon: ReactNode; label: string; value: ReactNode; unit?: string; sub?: string; right?: ReactNode; onPress?: () => void; a11y: string }) {
+function Widget({ icon, phase = 0, edge, label, value, unit, sub, right, onPress, a11y }: { icon: ReactNode; phase?: number; edge?: boolean; label: string; value: ReactNode; unit?: string; sub?: string; right?: ReactNode; onPress?: () => void; a11y: string }) {
   return (
     <PressScale onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={a11y} style={s.wg}>
-      {icon}
+      {edge ? <RainbowEdge radius={32} /> : null}
+      <Float phase={phase}>{icon}</Float>
       <View style={s.mid}>
         <Text style={s.lab} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={s.val} numberOfLines={1}>
-          {value}
-          {unit ? <Text style={s.unit}>{` ${unit}`}</Text> : null}
-        </Text>
+        {typeof value === 'string' ? (
+          <Text style={s.val} numberOfLines={1}>
+            {value}
+            {unit ? <Text style={s.unit}>{` ${unit}`}</Text> : null}
+          </Text>
+        ) : (
+          value
+        )}
         {sub ? (
           <Text style={s.sub} numberOfLines={1}>
             {sub}
@@ -57,22 +64,12 @@ function Widget({ icon, label, value, unit, sub, right, onPress, a11y }: { icon:
 }
 
 /** A small ring: done (green with a tick) or how far along */
-function Ring({ p, color, tick, size = 28, label }: { p: number; color: string; tick?: boolean; size?: number; label?: string }) {
-  const L = 251.3;
-  return (
-    <View style={s.mini}>
-      <Svg width={size} height={size} viewBox="0 0 100 100">
-        <Circle cx={50} cy={50} r={40} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={12} />
-        <Circle cx={50} cy={50} r={40} fill="none" stroke={color} strokeWidth={12} strokeLinecap="round" strokeDasharray={L} strokeDashoffset={L * (1 - p)} transform="rotate(-90 50 50)" />
-        {tick ? <Path d="M35 51l10 10 20-22" fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" /> : null}
-      </Svg>
-      {label ? <Text style={s.miniText}>{label}</Text> : null}
-    </View>
-  );
-}
+const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** The weight line, small and cyan, ending in a dot */
 function Spark({ points, width = 86, height = 34 }: { points: number[]; width?: number; height?: number }) {
+  const draw = useFill(1);
+  const line = useAnimatedProps(() => ({ strokeDashoffset: 300 * (1 - draw.value) }));
   if (points.length < 2) return null;
   const lo = Math.min(...points) - 0.3;
   const hi = Math.max(...points) + 0.3;
@@ -92,7 +89,7 @@ function Spark({ points, width = 86, height = 34 }: { points: number[]; width?: 
         </LinearGradient>
       </Defs>
       <Path d={`${d} L${ex} ${height} L2 ${height}Z`} fill="url(#spark-fill)" />
-      <Path d={d} fill="none" stroke="url(#spark-line)" strokeWidth={2.4} strokeLinecap="round" />
+      <AnimatedPath d={d} fill="none" stroke="url(#spark-line)" strokeWidth={2.4} strokeLinecap="round" strokeDasharray={300} animatedProps={line} />
       <Circle cx={ex} cy={ey} r={7} fill={C.cyan} opacity={0.2} />
       <Circle cx={ex} cy={ey} r={3.4} fill={C.cyan} />
     </Svg>
@@ -150,9 +147,17 @@ export default function HealthScreen() {
 
   // Profile: the first thing a doctor must know, an allergy first
   const p = profile && profile !== 'locked' ? profile : null;
-  const firstAllergy = p?.allergies[0];
-  const headline = firstAllergy ?? p?.conditions[0] ?? p?.doctor.name;
-  const kind = firstAllergy ? t.profile.allergies : p?.conditions[0] ? t.profile.conditions : p?.doctor.name ? t.profile.doctor : '';
+  const items = p
+    ? [
+        ...p.allergies.map((w) => ({ w, kind: t.profile.allergies, alert: true })),
+        ...p.conditions.map((w) => ({ w, kind: t.profile.conditions, alert: false })),
+        ...(p.doctor.name ? [{ w: p.doctor.name, kind: t.profile.doctor, alert: false }] : []),
+      ]
+    : [];
+  const roll = items[useRoll(items.length)];
+  const firstAllergy = roll?.alert;
+  const headline = roll?.w;
+  const kind = roll?.kind ?? '';
   const who = [senior?.display_name, p?.birthDate ? String(ageOf(p.birthDate)) : '', p?.bloodType].filter(Boolean).join(' · ');
 
   // Pills
@@ -192,16 +197,18 @@ export default function HealthScreen() {
               <Widget
                 icon={<IdCardIcon />}
                 label={who}
-                value={<Text style={firstAllergy ? s.alert : undefined}>{headline ?? (profile === 'locked' ? t.profile.title : text.profileAdd)}</Text>}
+                edge
+                value={headline ? <RollingWord word={headline} style={[s.val, firstAllergy && s.alert]} /> : (profile === 'locked' ? t.profile.title : text.profileAdd)}
                 sub={found ? t.profile.found(found) : undefined}
                 right={kind ? <View style={[s.chip, firstAllergy && s.chipAlert]}><Text style={[s.chipText, firstAllergy && s.alert]}>{kind}</Text></View> : null}
                 onPress={() => router.push('/health-profile')}
-                a11y={`${t.profile.title}: ${[who, kind, headline].filter(Boolean).join(', ')}`}
+                a11y={`${t.profile.title}: ${[who, ...items.map((x) => x.w)].filter(Boolean).join(', ')}`}
               />
             ) : null}
 
             <Widget
               icon={<CapsuleIcon />}
+              phase={.2}
               label={text.pillsToday}
               value={doses?.length ? text.ofTotal(taken, doses.length) : text.pillsNone}
               unit={doses?.length ? text.takenLower : undefined}
@@ -213,6 +220,7 @@ export default function HealthScreen() {
 
             <Widget
               icon={<ScaleIcon />}
+              phase={.4}
               label={text.weight}
               value={last ? kg(last.kg) : text.noWeight}
               unit={last ? 'kg' : undefined}
@@ -225,6 +233,7 @@ export default function HealthScreen() {
             {!grandparent ? (
               <Widget
                 icon={<FolderIcon />}
+              phase={.6}
                 label={text.docs}
                 value={docCount === null ? '' : docCount ? String(docCount) : text.docsNone}
                 unit={docCount ? text.saved : undefined}
@@ -243,6 +252,7 @@ export default function HealthScreen() {
             ) : null}
 
             <Widget
+              phase={0.8}
               icon={<CalendarIcon weekday={nd ? weekday.slice(0, 3).toUpperCase() : '–'} day={nd ? nd.toLocaleDateString('en-GB', { day: 'numeric', timeZone: tz }) : ''} />}
               label={text.nextVisit}
               value={visitValue}
@@ -284,13 +294,11 @@ const s = StyleSheet.create({
   wg: { height: 96, borderRadius: 32, backgroundColor: '#0d0d0e', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 18 },
   mid: { flex: 1, minWidth: 0 },
   lab: { fontSize: 13, fontWeight: '500' as const, color: MUTED },
-  val: { marginTop: 1, fontSize: 22, fontWeight: fontWeight.semibold, letterSpacing: -0.3, color: '#fff' },
+  val: { marginTop: 1, fontSize: 22, lineHeight: 28, fontWeight: fontWeight.semibold, letterSpacing: -0.3, color: '#fff' },
   unit: { fontSize: 15, fontWeight: '500' as const, letterSpacing: 0, color: MUTED },
   sub: { marginTop: 1, fontSize: 13, color: MUTED },
   alert: { color: '#ff8f86' },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  mini: { alignItems: 'center', gap: 3 },
-  miniText: { fontSize: 10, fontWeight: '500' as const, color: MUTED },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)' },
   chipAlert: { backgroundColor: 'rgba(255,90,79,0.2)' },
   chipText: { fontSize: 12, fontWeight: fontWeight.semibold, color: '#fff' },

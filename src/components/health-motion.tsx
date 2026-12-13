@@ -1,7 +1,8 @@
 import { BlurMask, Canvas, LinearGradient, Mask, Rect, RoundedRect, vec } from '@shopify/react-native-skia';
 import { useEffect, useState, type ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 
 /**
  * The motion of Health (1.4): StackD Finish's rainbow edge, the Rolling status word, and the icons' float.
@@ -97,4 +98,57 @@ export function Float({ children, phase = 0 }: { children: ReactNode; phase?: nu
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-const styles = StyleSheet.create({ word: { position: 'absolute', left: 0, bottom: 0, flexDirection: 'row' } });
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const FILL = { duration: 1200, easing: Easing.bezier(0.33, 1, 0.68, 1) };
+
+/** 0 → p when it shows (and when p changes); straight to p with Reduce Motion */
+export function useFill(p: number) {
+  const reduce = useReducedMotion();
+  const v = useSharedValue(reduce ? p : 0);
+  useEffect(() => {
+    v.value = reduce ? p : withTiming(p, FILL);
+  }, [p, reduce, v]);
+  return v;
+}
+
+export function Ring({ p, color, tick, size = 28, label }: { p: number; color: string; tick?: boolean; size?: number; label?: string }) {
+  const L = 251.3;
+  const fill = useFill(p);
+  const arc = useAnimatedProps(() => ({ strokeDashoffset: L * (1 - fill.value) }));
+  return (
+    <View style={styles.mini}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        <Circle cx={50} cy={50} r={40} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={12} />
+        <AnimatedCircle cx={50} cy={50} r={40} fill="none" stroke={color} strokeWidth={12} strokeLinecap="round" strokeDasharray={L} animatedProps={arc} transform="rotate(-90 50 50)" />
+        {tick ? <Path d="M35 51l10 10 20-22" fill="none" stroke={color} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" /> : null}
+      </Svg>
+      {label ? <Text style={styles.miniText}>{label}</Text> : null}
+    </View>
+  );
+}
+
+/** The top of a Health page: its widget's 3D icon, big and floating, next to the title and one line of status */
+export function PageHero({ icon, title, status, ink = '#0b0b0a', muted = '#8e8e93' }: { icon: ReactNode; title: string; status?: string; ink?: string; muted?: string }) {
+  return (
+    <View style={styles.hero}>
+      <Float>{icon}</Float>
+      <View style={styles.heroText}>
+        <Text style={[styles.heroTitle, { color: ink }]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
+          {title}
+        </Text>
+        {status ? <Text style={[styles.heroStatus, { color: muted }]}>{status}</Text> : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  mini: { alignItems: 'center', gap: 3 },
+  miniText: { fontSize: 10, fontWeight: '500', color: 'rgba(255,255,255,0.55)' },
+  word: { position: 'absolute', left: 0, bottom: 0, flexDirection: 'row' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10, marginBottom: 18 },
+  heroText: { flex: 1 },
+  heroTitle: { fontSize: 34, fontWeight: '700', letterSpacing: -0.4 },
+  heroStatus: { marginTop: 2, fontSize: 15 },
+});

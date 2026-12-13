@@ -760,6 +760,13 @@ export const en: Strings = {
     since: (delta: string, date: string) => `${delta} kg since ${date}`,
   },
   herPills: {
+    heroTitle: 'Their pills',
+    takenToday: (a: number, b: number) => `${a} of ${b} taken today`,
+    thisWeek: 'Last 7 days',
+    daysAll: (a: number, b: number) => `${a} of ${b}`,
+    daysUnit: 'days',
+    missedOn: (when: string) => `Missed ${when}`,
+    noneMissed: 'None missed',
     title: 'Their\npills.',
     edit: 'Edit',
     none: 'No pills today.',
