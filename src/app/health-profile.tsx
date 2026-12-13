@@ -7,6 +7,8 @@ import { BigButton } from '@/components/big-button';
 import { DotBot } from '@/components/dot-bot';
 import { ChoiceChips } from '@/components/choice-chips';
 import { KeyboardLift } from '@/components/keyboard-lift';
+import { IdCardIcon } from '@/components/health-icons';
+import { PageHero } from '@/components/health-motion';
 import { PressScale } from '@/components/press-scale';
 import { Pressable } from '@/components/pressable';
 import { TextField } from '@/components/text-field';
@@ -195,10 +197,7 @@ export default function HealthProfileScreen() {
             <Pressable onPress={() => goBack('/family/health')} accessibilityRole="button" hitSlop={12} style={styles.back}>
               <Text style={styles.backText}>‹ {t.health.title}</Text>
             </Pressable>
-            <Text style={styles.kicker}>{text.title.toUpperCase()}</Text>
-            <Text style={styles.title} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>
-              {senior?.display_name ?? ' '}
-            </Text>
+            <PageHero icon={<IdCardIcon size={104} />} title={senior?.display_name ?? ' '} status={text.title} ink={colors.ink} muted={colors.muted} />
             <Text style={styles.sub}>{text.sub}</Text>
 
             {profile === 'locked' ? (
@@ -245,37 +244,35 @@ const styles = StyleSheet.create({
   screen: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 32 },
   back: { alignSelf: 'flex-start', paddingVertical: 4 },
   backText: { fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
-  kicker: { marginTop: 18, fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
-  title: { marginTop: 4, fontSize: 44, lineHeight: 46, fontWeight: fontWeight.bold, letterSpacing: -1.8, color: colors.ink },
-  sub: { marginTop: 8, fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
+  sub: { fontSize: 16, lineHeight: 22, color: colors.muted },
   section: { marginTop: 28, gap: 12 },
-  label: { fontSize: 13, fontWeight: fontWeight.bold, letterSpacing: 0.8, color: colors.muted },
+  label: { fontSize: 13, fontWeight: fontWeight.semibold, letterSpacing: 0.4, color: colors.muted },
   labelAlert: { color: colors.error },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: colors.ink },
-  chipAlert: { backgroundColor: colors.error },
-  chipText: { fontSize: 16, fontWeight: fontWeight.bold, color: colors.onAccent },
-  chipTextAlert: { color: '#fff' },
+  chip: { height: 38, paddingHorizontal: 14, borderRadius: 19, justifyContent: 'center', backgroundColor: '#0d0d0e' },
+  chipAlert: { backgroundColor: 'rgba(255,90,79,0.14)' },
+  chipText: { fontSize: 15, fontWeight: fontWeight.semibold, color: '#fff' },
+  chipTextAlert: { color: '#e0352b' },
   addRow: { flexDirection: 'row', gap: 8 },
-  addInput: { flex: 1, height: 52, borderRadius: 16, paddingHorizontal: 16, fontSize: 18, color: colors.ink, backgroundColor: colors.surface },
-  addBtn: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  addInput: { flex: 1, height: 52, borderRadius: 18, paddingHorizontal: 16, fontSize: 17, color: colors.ink, backgroundColor: colors.surface },
+  addBtn: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0d0d0e' },
   addOff: { opacity: 0.3 },
-  addText: { fontSize: 26, lineHeight: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
+  addText: { fontSize: 26, lineHeight: 28, fontWeight: fontWeight.regular, color: colors.onAccent },
   addBirth: { alignSelf: 'flex-start', height: 48, paddingHorizontal: 20, borderRadius: 24, justifyContent: 'center', backgroundColor: colors.surface },
-  addBirthText: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.ink },
+  addBirthText: { fontSize: 16, fontWeight: fontWeight.semibold, color: colors.ink },
   birthHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
-  age: { fontSize: 17, fontWeight: fontWeight.bold, color: colors.ink },
+  age: { fontSize: 16, fontWeight: fontWeight.semibold, color: colors.ink },
   wheels: { flexDirection: 'row', alignItems: 'center' },
   wheel: { flex: 1 },
   wheelWide: { flex: 1.4 },
   clear: { alignSelf: 'flex-start', paddingVertical: 4 },
   clearText: { fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted, textDecorationLine: 'underline' },
-  found: { marginTop: 24, padding: 20, gap: 14, borderRadius: 28, backgroundColor: colors.ink },
+  found: { marginTop: 24, padding: 18, gap: 12, borderRadius: 28, backgroundColor: '#0d0d0e' },
   foundHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  foundTitle: { flex: 1, fontSize: 17, fontWeight: fontWeight.bold, color: colors.onAccent },
+  foundTitle: { flex: 1, fontSize: 16, fontWeight: fontWeight.semibold, color: colors.onAccent },
   foundRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.2)' },
   foundText: { flex: 1, gap: 2 },
-  foundLabel: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
+  foundLabel: { fontSize: 18, fontWeight: fontWeight.semibold, color: colors.onAccent },
   foundAlert: { color: '#ff8a80' },
   foundFrom: { fontSize: 14, color: 'rgba(255,255,255,0.6)' },
   foundNo: { height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },

@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScaleIcon } from '@/components/health-icons';
+import { PageHero } from '@/components/health-motion';
 import { PressScale } from '@/components/press-scale';
 import { toast } from '@/components/toast';
 import { inRange, WeightChart, type Range, type WeightPoint } from '@/components/weight-chart';
@@ -18,7 +20,7 @@ import { Pressable } from '@/components/pressable';
 type Senior = { id: string; family_id: string };
 
 /**
- * Peso (v2, frame "6 · Weight"): her weight, on a white page. A giant number, how it moved,
+ * Peso (1.4, widget style): the 3D scale on top with the weight as the title (it follows the tape), how it moved,
  * the 1M / 3M / 1Y line, and the StackD tape to log today's weight.
  */
 export default function WeightScreen() {
@@ -68,15 +70,13 @@ export default function WeightScreen() {
             <Text style={styles.backText}>‹ {text.title}</Text>
           </Pressable>
 
-          <View style={styles.numberRow} accessible accessibilityLabel={`${kg.toFixed(1)} kg`}>
-            <Text style={styles.number} numberOfLines={1}>
-              {kg.toFixed(1).replace('.', ',')}
-            </Text>
-            <Text style={styles.unit}>kg</Text>
-          </View>
-          {delta !== null ? (
-            <Text style={styles.delta}>{text.since(`${delta > 0 ? '+' : delta < 0 ? '−' : '±'}${Math.abs(delta).toFixed(1).replace('.', ',')}`, since)}</Text>
-          ) : null}
+          <PageHero
+            icon={<ScaleIcon size={104} />}
+            title={`${kg.toFixed(1).replace('.', ',')} kg`}
+            status={delta !== null ? text.since(`${delta > 0 ? '+' : delta < 0 ? '−' : '±'}${Math.abs(delta).toFixed(1).replace('.', ',')}`, since) : text.weight}
+            ink={colors.ink}
+            muted={colors.muted}
+          />
 
           <View style={styles.chart}>
             <WeightChart points={weights} range={range} onRange={setRange} labels={text.ranges} today={text.todayShort} empty={text.weightEmpty} />
@@ -99,13 +99,9 @@ const styles = StyleSheet.create({
   screen: { paddingHorizontal: 24, paddingTop: 8, paddingBottom: 24 },
   back: { alignSelf: 'flex-start', paddingVertical: 4 },
   backText: { fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
-  numberRow: { marginTop: 18, flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  number: { fontSize: 120, lineHeight: 120, fontWeight: fontWeight.bold, letterSpacing: -7, color: colors.ink, fontVariant: ['tabular-nums'] },
-  unit: { fontSize: 28, fontWeight: fontWeight.bold, color: 'rgba(0,0,0,0.3)' },
-  delta: { marginTop: 6, fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
-  chart: { marginTop: 24 },
+  chart: { marginTop: 4 },
   tape: { marginTop: 24 },
-  save: { marginTop: 16, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.ink },
+  save: { marginTop: 16, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0d0d0e' },
   saving: { opacity: 0.5 },
-  saveText: { fontSize: 18, fontWeight: fontWeight.bold, color: colors.onAccent },
+  saveText: { fontSize: 17, fontWeight: fontWeight.semibold, color: '#fff' },
 });
