@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import Animated, { Easing, useAnimatedProps, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 /**
@@ -10,12 +12,23 @@ export const HEALTH_COLORS = { cyan: '#5ee7ff', violet: '#a78bfa', pink: '#ff7ab
 const INK = '#0d0d0e';
 type Props = { size?: number };
 
-/** Hilo's eyes: two capsules */
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+/** Hilo's eyes: two capsules that blink every few seconds */
 function Eyes({ x, y, gap, w = 4, h = 9, color = INK }: { x: number; y: number; gap: number; w?: number; h?: number; color?: string }) {
+  const reduce = useReducedMotion();
+  const open = useSharedValue(1);
+  useEffect(() => {
+    if (reduce) return;
+    const shut = { duration: 90, easing: Easing.out(Easing.quad) };
+    // a little different for each icon, so they don't blink together
+    open.value = withRepeat(withSequence(withDelay(3600 + Math.random() * 1600, withTiming(0.1, shut)), withTiming(1, shut)), -1, false);
+  }, [reduce, open]);
+  const props = useAnimatedProps(() => ({ height: h * open.value, y: y + (h * (1 - open.value)) / 2 }));
   return (
     <>
-      <Rect x={x} y={y} width={w} height={h} rx={w / 2} fill={color} />
-      <Rect x={x + gap} y={y} width={w} height={h} rx={w / 2} fill={color} />
+      <AnimatedRect x={x} y={y} width={w} height={h} rx={w / 2} fill={color} animatedProps={props} />
+      <AnimatedRect x={x + gap} y={y} width={w} height={h} rx={w / 2} fill={color} animatedProps={props} />
     </>
   );
 }

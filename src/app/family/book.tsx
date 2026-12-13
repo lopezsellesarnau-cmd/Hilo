@@ -115,7 +115,7 @@ export default function FamilyBookScreen() {
         id: `photo-book-${b.id}`,
         title: b.title,
         sub: b.count >= BOOK_SIZE ? t.bookPreview.ready : t.bookPreview.progress(b.count, BOOK_SIZE),
-        cover: <AlbumCover uri={b.cover} cacheKey={b.coverPath ?? undefined} title={b.title} subtitle={String(new Date().getFullYear())} />,
+        cover: <AlbumCover uri={b.cover} cacheKey={b.coverPath ?? undefined} title={b.title} bare />,
       });
     }
     for (const p of prints) {
@@ -123,7 +123,7 @@ export default function FamilyBookScreen() {
         id: `print-${p.id}`,
         title: p.title,
         sub: `${t.print.printed} · ${t.print.status[p.status]}`,
-        cover: <AlbumCover uri={p.cover} cacheKey={p.coverPath ?? undefined} title={p.title} subtitle={p.subtitle} />,
+        cover: <AlbumCover uri={p.cover} cacheKey={p.coverPath ?? undefined} title={p.title} bare />,
       });
     }
   }
@@ -149,7 +149,7 @@ export default function FamilyBookScreen() {
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.head}>
         <Text style={styles.title} accessibilityRole="header">
-          {text.herBook}
+          {text.tab}
         </Text>
         {book && 'books' in book ? (
           <Text style={styles.count}>
@@ -208,10 +208,10 @@ const styles = StyleSheet.create({
   plusText: { fontSize: 72, lineHeight: 80, fontWeight: '300', color: '#0d0d0e' },
   safe: { flex: 1, backgroundColor: TRAY },
   head: { paddingHorizontal: 24, paddingTop: 16 },
-  title: { fontSize: 56, lineHeight: 58, fontWeight: fontWeight.bold, letterSpacing: -2.6, color: colors.onAccent },
-  count: { marginTop: 8, fontSize: 17, fontWeight: fontWeight.semibold, color: 'rgba(255,255,255,0.45)' },
+  title: { fontSize: 34, lineHeight: 40, fontWeight: fontWeight.bold, letterSpacing: -0.4, color: colors.onAccent },
+  count: { marginTop: 2, fontSize: 15, color: 'rgba(255,255,255,0.55)' },
   empty: { paddingHorizontal: 24, paddingTop: 40 },
-  emptyTitle: { fontSize: 28, fontWeight: fontWeight.bold, color: colors.onAccent },
+  emptyTitle: { fontSize: 22, fontWeight: fontWeight.semibold, color: colors.onAccent },
   flow: { flex: 1, marginTop: 8, marginBottom: 84 },
   sheetText: { fontSize: 16, lineHeight: 22, color: colors.muted },
 });
