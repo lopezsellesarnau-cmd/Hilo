@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import Animated, { useAnimatedProps } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CalendarIcon, CapsuleIcon, FolderIcon, HEALTH_COLORS as C, IdCardIcon, ScaleIcon } from '@/components/health-icons';
-import { Float, RainbowEdge, Ring, RollingWord, useFill, useRoll } from '@/components/health-motion';
+import { Ring, RollingWord, useFill, useRoll } from '@/components/health-motion';
 import { LockIcon } from '@/components/icons';
+import { Widget, widgetValue } from '@/components/widget';
 import { PressScale } from '@/components/press-scale';
 import { loadTodayDoses } from '@/components/today-pills';
 import { type WeightPoint } from '@/components/weight-chart';
@@ -34,36 +35,6 @@ const kg = (n: number) => n.toFixed(1).replace('.', ',');
 const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${kg(Math.abs(n))}`;
 const dayIn = (iso: string | number, timeZone: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone });
 
-/** One long widget: icon, label, value, a quiet line, and a picture on the right */
-function Widget({ icon, phase = 0, edge, label, value, unit, sub, right, onPress, a11y }: { icon: ReactNode; phase?: number; edge?: boolean; label: string; value: ReactNode; unit?: string; sub?: string; right?: ReactNode; onPress?: () => void; a11y: string }) {
-  return (
-    <PressScale onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={a11y} style={s.wg}>
-      {edge ? <RainbowEdge radius={32} /> : null}
-      <Float phase={phase}>{icon}</Float>
-      <View style={s.mid}>
-        <Text style={s.lab} numberOfLines={1}>
-          {label}
-        </Text>
-        {typeof value === 'string' ? (
-          <Text style={s.val} numberOfLines={1}>
-            {value}
-            {unit ? <Text style={s.unit}>{` ${unit}`}</Text> : null}
-          </Text>
-        ) : (
-          value
-        )}
-        {sub ? (
-          <Text style={s.sub} numberOfLines={1}>
-            {sub}
-          </Text>
-        ) : null}
-      </View>
-      {right ? <View style={s.right}>{right}</View> : null}
-    </PressScale>
-  );
-}
-
-/** A small ring: done (green with a tick) or how far along */
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** The weight line, small and cyan, ending in a dot */
@@ -198,7 +169,7 @@ export default function HealthScreen() {
                 icon={<IdCardIcon />}
                 label={who}
                 edge
-                value={headline ? <RollingWord word={headline} style={[s.val, firstAllergy && s.alert]} /> : (profile === 'locked' ? t.profile.title : text.profileAdd)}
+                value={headline ? <RollingWord word={headline} style={[widgetValue, firstAllergy && s.alert]} /> : (profile === 'locked' ? t.profile.title : text.profileAdd)}
                 sub={found ? t.profile.found(found) : undefined}
                 right={kind ? <View style={[s.chip, firstAllergy && s.chipAlert]}><Text style={[s.chipText, firstAllergy && s.alert]}>{kind}</Text></View> : null}
                 onPress={() => router.push('/health-profile')}
@@ -291,14 +262,7 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8 },
   title: { fontSize: 48, fontWeight: fontWeight.bold, letterSpacing: -2, color: colors.ink },
   list: { marginTop: 20, gap: 12 },
-  wg: { height: 96, borderRadius: 32, backgroundColor: '#0d0d0e', flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 12, paddingRight: 18 },
-  mid: { flex: 1, minWidth: 0 },
-  lab: { fontSize: 13, fontWeight: '500' as const, color: MUTED },
-  val: { marginTop: 1, fontSize: 22, lineHeight: 28, fontWeight: fontWeight.semibold, letterSpacing: -0.3, color: '#fff' },
-  unit: { fontSize: 15, fontWeight: '500' as const, letterSpacing: 0, color: MUTED },
-  sub: { marginTop: 1, fontSize: 13, color: MUTED },
   alert: { color: '#ff8f86' },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 28, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.12)' },
   chipAlert: { backgroundColor: 'rgba(255,90,79,0.2)' },
   chipText: { fontSize: 12, fontWeight: fontWeight.semibold, color: '#fff' },

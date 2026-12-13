@@ -456,6 +456,11 @@ export const nl: Strings = {
   },
 
   today: {
+    firstPhoto: 'Voeg de eerste foto toe aan het boek',
+    firstPhotoSub: 'De hele familie ziet hem hier',
+    newInBook: 'Nieuw in het boek',
+    pillsLate: (time: string) => `${time} nog niet genomen`,
+    stepsDone: (a: number, b: number) => `${a} van ${b} klaar`,
     // v2 (25 nov 2026): the big bold line at the top of Hoy
     headTalked: (time: string) => `Sprak\nom ${time}.`,
     headNotYet: 'Nog geen\ngesprek.',

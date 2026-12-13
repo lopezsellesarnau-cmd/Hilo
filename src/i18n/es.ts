@@ -458,6 +458,11 @@ export const es = {
   },
 
   today: {
+    firstPhoto: 'Añade la primera foto al libro',
+    firstPhotoSub: 'Toda la familia la verá aquí',
+    newInBook: 'Nuevo en el libro',
+    pillsLate: (time: string) => `Las de las ${time} sin tomar`,
+    stepsDone: (a: number, b: number) => `${a} de ${b} hechos`,
     // v2 (25 nov 2026): the big bold line at the top of Hoy
     headTalked: (time: string) => `Habló\na las ${time}.`,
     headNotYet: 'Aún sin\ncharla.',

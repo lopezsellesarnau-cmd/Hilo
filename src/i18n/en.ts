@@ -452,6 +452,11 @@ export const en: Strings = {
   },
 
   today: {
+    firstPhoto: 'Add the first photo to the book',
+    firstPhotoSub: 'The whole family sees it here',
+    newInBook: 'New in the book',
+    pillsLate: (time: string) => `${time} not taken yet`,
+    stepsDone: (a: number, b: number) => `${a} of ${b} done`,
     // v2 (25 nov 2026): the big bold line at the top of Hoy
     headTalked: (time: string) => `Talked\nat ${time}.`,
     headNotYet: 'No chat\nyet.',

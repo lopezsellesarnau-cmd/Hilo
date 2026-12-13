@@ -1,0 +1,100 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hilo · Today, minimal (sketch 7)</title><style>
+:root{--cyan:#5ee7ff;--violet:#a78bfa;--pink:#ff7ab6;--amber:#ffc56b;--green:#3ddc6a;--red:#ff5a4f;--w:#0d0d0e;--m:rgba(255,255,255,.55)}
+*{box-sizing:border-box;margin:0}body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;background:#dcdcd9;padding:32px 24px 60px;-webkit-font-smoothing:antialiased;color:#0b0b0a}
+h1{font-size:26px;font-weight:700;letter-spacing:-.5px}.intro{color:#6b6b6b;margin:6px 0 24px;font-size:15px;max-width:900px;line-height:1.45}
+.row{display:flex;gap:32px;flex-wrap:wrap}.variant h3{font-size:19px;font-weight:700}.variant p{color:#6b6b6b;font-size:14px;margin:4px 0 12px;width:393px;min-height:58px;line-height:1.4}
+.phone{width:393px;height:852px;background:#fff;border-radius:54px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.18);padding:60px 16px 0}
+svg{display:block;overflow:visible}.float{animation:float 4s ease-in-out infinite}@keyframes float{50%{transform:translateY(-3px)}}
+.eye{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.top{display:flex;align-items:center;gap:8px;padding:0 4px}.top .day{flex:1;font-size:15px;color:#8e8e93}.top .fam{font-size:15px;font-weight:600}
+.btn{height:36px;padding:0 14px;border-radius:18px;background:#f2f2f4;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}.btn.dark{background:var(--w);color:#fff}.btn.dark i{width:16px;height:16px;border-radius:5px;background:#fff;display:inline-block;position:relative}
+.status{display:flex;align-items:center;gap:12px;margin:18px 4px 18px}.bot{width:58px;height:58px;flex:none}.status h2{font-size:24px;font-weight:600;letter-spacing:-.4px;line-height:1.2}.status span{display:block;font-size:14px;color:#8e8e93;margin-top:3px;font-weight:400;letter-spacing:0}
+.big{position:relative;border-radius:30px;overflow:hidden;background:var(--w);color:#fff}
+.big .ph{width:100%;height:100%}
+.big .cap{position:absolute;left:0;right:0;bottom:0;padding:40px 18px 16px;background:linear-gradient(transparent,rgba(0,0,0,.7));display:flex;align-items:flex-end;gap:10px}
+.big .cap .t{flex:1}.big .cap b{display:block;font-size:19px;font-weight:600}.big .cap span{font-size:13px;color:rgba(255,255,255,.75)}
+.av{width:30px;height:30px;border-radius:15px;border:2px solid var(--w);margin-left:-10px;display:inline-block}.avs{display:flex;padding-left:10px}
+.dots{position:absolute;top:14px;left:0;right:0;display:flex;justify-content:center;gap:5px}.dots i{width:6px;height:6px;border-radius:3px;background:#fff;opacity:.5}.dots i.on{opacity:1;width:16px}
+.tag{position:absolute;top:14px;left:14px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:12px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);color:#fff}
+.wg{margin-top:10px;height:86px;border-radius:28px;background:var(--w);color:#fff;display:flex;align-items:center;gap:10px;padding:0 16px 0 10px}
+.wg .mid{flex:1;min-width:0}.lab{font-size:13px;font-weight:500;color:var(--m)}.val{font-size:20px;font-weight:600;letter-spacing:-.3px}.val em{font-style:normal;font-size:14px;color:var(--m);font-weight:500;margin-left:3px}.sub{font-size:13px;color:var(--m)}
+.go{height:36px;padding:0 14px;border-radius:18px;background:#fff;color:#000;font-size:14px;font-weight:600;display:grid;place-items:center}
+.go.red{background:var(--red);color:#fff}
+.thin{margin-top:10px;height:50px;border-radius:25px;background:var(--w);color:#fff;display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;font-size:15px;font-weight:600}.thin span{flex:1}.thin span em{font-style:normal;font-weight:400;color:var(--m);margin-left:6px}
+.thin .bar{width:60px;height:6px;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.thin .bar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink))}
+.tabbar{position:absolute;left:16px;right:16px;bottom:22px;height:62px;border-radius:31px;background:rgba(255,255,255,.95);box-shadow:0 4px 20px rgba(0,0,0,.1);display:flex;justify-content:space-around;align-items:center;font-size:11px;font-weight:500}.tabbar .on{background:#ececf0;padding:8px 16px;border-radius:22px}
+.stack{position:relative;height:330px;margin-top:4px}.print{position:absolute;border-radius:22px;overflow:hidden;box-shadow:0 14px 30px rgba(0,0,0,.18);border:6px solid #fff;background:#fff}
+.print .ph{width:100%;height:100%}.print .note{position:absolute;left:0;right:0;bottom:0;background:#fff;padding:8px 10px 6px;font-size:13px;font-weight:600}.print .note span{display:block;font-weight:400;color:#8e8e93;font-size:12px}
+.grid{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:4px;height:300px}.grid > div{overflow:hidden;position:relative}.grid > div:first-child{grid-row:span 2}.grid .ph{width:100%;height:100%}
+.grid .more{position:absolute;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;font-size:20px;font-weight:600;color:#fff}
+</style></head><body>
+<h1>Today, minimal</h1><div class="intro">One sentence from Hilo on top (the bot and what matters, in plain words), then the photos from the book as the big widget, and <b>at most one</b> other thing: whatever needs you most. Four tabs: Photos is merged into Book. Same type and black widgets as Health.</div>
+<div class="row">
+<div class="variant"><h3>A · Big photo card</h3><p>The newest photos fill a big card you swipe through; who added them, when. One widget under it: the one thing that matters now (here, pills).</p><div class="phone"><div class="top"><div class="day">Sun 13 Dec</div><div class="btn">Loli</div><div class="btn dark"><i></i>Talk</div></div>
+<div class="status"><svg viewBox="0 0 100 100" class="bot"><path d="M85.9 70.4L70.4 85.9Q61.9 94.4 50.3 91.3L29.1 85.6Q17.5 82.5 14.4 70.9L8.7 49.7Q5.6 38.1 14.1 29.6L29.6 14.1Q38.1 5.6 49.7 8.7L70.9 14.4Q82.5 17.5 85.6 29.1L91.3 50.3Q94.4 61.9 85.9 70.4Z" fill="#0d0d0e"/><rect class="eye" x="35" y="36" width="9" height="19" rx="4.5" fill="#fff"/><rect class="eye" x="56" y="36" width="9" height="19" rx="4.5" fill="#fff"/></svg><h2>Loli talked with Hilo this morning<span>All pills taken · next visit Fri</span></h2></div>
+<div class="big" style="height:400px"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" class="ph"><defs><linearGradient id="sk0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7a8"/><stop offset="1" stop-color="#ff9a8b"/></linearGradient></defs><rect width="300" height="220" fill="url(#sk0)"/><circle cx="200" cy="78" r="26" fill="#ffe9b0" opacity=".9"/><path d="M0 150 Q70 100 150 140 T300 120 V220 H0Z" fill="#6f9c7a"/><path d="M0 180 Q90 140 180 175 T300 165 V220 H0Z" fill="#3d6b5a"/><g fill="#0d0d0e" opacity=".75"><circle cx="110" cy="158" r="7"/><rect x="104" y="164" width="12" height="22" rx="6"/><circle cx="132" cy="162" r="6"/><rect x="127" y="167" width="10" height="19" rx="5"/></g></svg><div class="dots"><i class="on"></i><i></i><i></i></div><div class="tag">New in the book</div>
+<div class="cap"><div class="t"><b>Lunch at the river</b><span>Arnau · 3 photos · 2 h ago</span></div><div class="avs"><i class="av" style="background:#ffb38a"></i><i class="av" style="background:#9bd0ff"></i><i class="av" style="background:#c7a6ff"></i></div></div></div>
+<div class="wg"><svg class="float" style="width:62px;height:62px;flex:none" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="capPinka" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d6"/><stop offset=".45" stop-color="#ff7ab6"/><stop offset="1" stop-color="#c94a8a"/></linearGradient>
+            <linearGradient id="capWhitea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ecebf2"/><stop offset="1" stop-color="#b9b8c4"/></linearGradient>
+            <radialGradient id="glowPka" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+            <clipPath id="capLa"><rect x="14" y="36" width="36" height="28"/></clipPath>
+            <clipPath id="capRa"><rect x="50" y="36" width="38" height="28"/></clipPath>
+          </defs>
+          <ellipse cx="50" cy="84" rx="30" ry="7" fill="url(#glowPka)"/>
+          <g transform="rotate(-32 50 50)">
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capPinka)" clip-path="url(#capLa)"/>
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capWhitea)" clip-path="url(#capRa)"/>
+            <rect x="49" y="37" width="2" height="26" fill="#000" opacity=".15"/>
+            <rect x="22" y="40.5" width="58" height="5" rx="2.5" fill="#fff" opacity=".55"/>
+            <rect class="eye" x="27" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/>
+          </g>
+        </svg><div class="mid"><div class="lab">Pills today</div><div class="val">2 of 3 <em>taken</em></div><div class="sub">Next at 21:00</div></div></div><div class="tabbar"><span class="on">Today</span><span>Health</span><span>Book</span><span>Family</span></div></div></div>
+<div class="variant"><h3>B · Prints</h3><p>The newest photo as a leaning print on the white page (like today's tilt photo), the one under it peeking out. The extra thing as a thin widget; two at most.</p><div class="phone"><div class="top"><div class="day">Sun 13 Dec</div><div class="btn">Loli</div><div class="btn dark"><i></i>Talk</div></div>
+<div class="status"><svg viewBox="0 0 100 100" class="bot"><path d="M85.9 70.4L70.4 85.9Q61.9 94.4 50.3 91.3L29.1 85.6Q17.5 82.5 14.4 70.9L8.7 49.7Q5.6 38.1 14.1 29.6L29.6 14.1Q38.1 5.6 49.7 8.7L70.9 14.4Q82.5 17.5 85.6 29.1L91.3 50.3Q94.4 61.9 85.9 70.4Z" fill="#0d0d0e"/><rect class="eye" x="35" y="36" width="9" height="19" rx="4.5" fill="#fff"/><rect class="eye" x="56" y="36" width="9" height="19" rx="4.5" fill="#fff"/></svg><h2>All good today<span>Talked at 10:12 · 2 of 3 pills</span></h2></div>
+<div class="stack">
+<div class="print" style="left:40px;top:20px;width:250px;height:290px;transform:rotate(6deg)"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" class="ph"><defs><linearGradient id="sk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d8ff"/><stop offset="1" stop-color="#e6f3ff"/></linearGradient></defs><rect width="300" height="220" fill="url(#sk1)"/><circle cx="160" cy="78" r="26" fill="#fff4c4" opacity=".9"/><path d="M0 150 Q70 108 150 140 T300 126 V220 H0Z" fill="#4f8db0"/><path d="M0 180 Q90 140 180 175 T300 165 V220 H0Z" fill="#2f5d7c"/><g fill="#0d0d0e" opacity=".75"><circle cx="130" cy="158" r="7"/><rect x="124" y="164" width="12" height="22" rx="6"/><circle cx="152" cy="162" r="6"/><rect x="147" y="167" width="10" height="19" rx="5"/></g></svg></div>
+<div class="print" style="left:14px;top:6px;width:280px;height:310px;transform:rotate(-4deg)"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" class="ph"><defs><linearGradient id="sk0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7a8"/><stop offset="1" stop-color="#ff9a8b"/></linearGradient></defs><rect width="300" height="220" fill="url(#sk0)"/><circle cx="200" cy="78" r="26" fill="#ffe9b0" opacity=".9"/><path d="M0 150 Q70 100 150 140 T300 120 V220 H0Z" fill="#6f9c7a"/><path d="M0 180 Q90 140 180 175 T300 165 V220 H0Z" fill="#3d6b5a"/><g fill="#0d0d0e" opacity=".75"><circle cx="110" cy="158" r="7"/><rect x="104" y="164" width="12" height="22" rx="6"/><circle cx="132" cy="162" r="6"/><rect x="127" y="167" width="10" height="19" rx="5"/></g></svg><div class="note">Lunch at the river<span>Arnau · 2 h ago · 3 photos</span></div></div>
+</div>
+<div class="thin" style="margin-top:22px"><svg class="float" style="width:34px;height:34px;flex:none" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="clTopb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd896"/><stop offset="1" stop-color="#f0a83a"/></linearGradient>
+            <linearGradient id="clPageb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e2ea"/></linearGradient>
+            <radialGradient id="glowAb" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffc56b" stop-opacity=".45"/><stop offset="1" stop-color="#ffc56b" stop-opacity="0"/></radialGradient>
+          </defs>
+          <ellipse cx="50" cy="86" rx="32" ry="7" fill="url(#glowAb)"/>
+          <g transform="rotate(-6 50 52)">
+            <rect x="24" y="26" width="56" height="56" rx="11" fill="#9a9aa6"/>
+            <rect x="20" y="22" width="56" height="56" rx="11" fill="url(#clPageb)"/>
+            <path d="M31 22 H65 A11 11 0 0 1 76 33 V38 H20 V33 A11 11 0 0 1 31 22 Z" fill="url(#clTopb)"/>
+            <text x="48" y="34.5" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="9" font-weight="700" fill="#fff" letter-spacing=".5">FRI</text>
+            <text x="48" y="62" text-anchor="middle" font-family="-apple-system, Helvetica" font-size="22" font-weight="600" fill="#0d0d0e">19</text>
+            <rect class="eye" x="41" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/><rect class="eye" x="51" y="66" width="3.5" height="7" rx="1.7" fill="#0d0d0e"/>
+            <rect x="32" y="18" width="4" height="9" rx="2" fill="#3a3a40"/><rect x="60" y="18" width="4" height="9" rx="2" fill="#3a3a40"/>
+          </g>
+        </svg><span>Cardiology<em>Fri 10:30 · in 3 days</em></span><div class="go">See</div></div>
+<div class="thin"><span>Your turn in the book<em>from Marta</em></span><div class="go">Write</div></div><div class="tabbar"><span class="on">Today</span><span>Health</span><span>Book</span><span>Family</span></div></div></div>
+<div class="variant"><h3>C · When something's wrong</h3><p>The same page on a bad day: the sentence says it, the urgent widget goes first with one action (Call). Photos as a grid of the week's new ones.</p><div class="phone"><div class="top"><div class="day">Sun 13 Dec</div><div class="btn">Loli</div><div class="btn dark"><i></i>Talk</div></div>
+<div class="status"><svg viewBox="0 0 100 100" class="bot"><path d="M85.9 70.4L70.4 85.9Q61.9 94.4 50.3 91.3L29.1 85.6Q17.5 82.5 14.4 70.9L8.7 49.7Q5.6 38.1 14.1 29.6L29.6 14.1Q38.1 5.6 49.7 8.7L70.9 14.4Q82.5 17.5 85.6 29.1L91.3 50.3Q94.4 61.9 85.9 70.4Z" fill="#0d0d0e"/><rect class="eye" x="35" y="36" width="9" height="19" rx="4.5" fill="#fff"/><rect class="eye" x="56" y="36" width="9" height="19" rx="4.5" fill="#fff"/></svg><h2>Loli hasn't taken the 14:00 pills<span>Metformin · Vitamin D · 1 h late</span></h2></div>
+<div class="wg" style="margin-top:0;background:#2a0f0d"><svg class="float" style="width:62px;height:62px;flex:none" viewBox="0 0 100 100">
+          <defs>
+            <linearGradient id="capPinkc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3d6"/><stop offset=".45" stop-color="#ff7ab6"/><stop offset="1" stop-color="#c94a8a"/></linearGradient>
+            <linearGradient id="capWhitec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#ecebf2"/><stop offset="1" stop-color="#b9b8c4"/></linearGradient>
+            <radialGradient id="glowPkc" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ff7ab6" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ab6" stop-opacity="0"/></radialGradient>
+            <clipPath id="capLc"><rect x="14" y="36" width="36" height="28"/></clipPath>
+            <clipPath id="capRc"><rect x="50" y="36" width="38" height="28"/></clipPath>
+          </defs>
+          <ellipse cx="50" cy="84" rx="30" ry="7" fill="url(#glowPkc)"/>
+          <g transform="rotate(-32 50 50)">
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capPinkc)" clip-path="url(#capLc)"/>
+            <rect x="16" y="37" width="70" height="26" rx="13" fill="url(#capWhitec)" clip-path="url(#capRc)"/>
+            <rect x="49" y="37" width="2" height="26" fill="#000" opacity=".15"/>
+            <rect x="22" y="40.5" width="58" height="5" rx="2.5" fill="#fff" opacity=".55"/>
+            <rect class="eye" x="27" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/><rect class="eye" x="35" y="45" width="4" height="9" rx="2" fill="#0d0d0e"/>
+          </g>
+        </svg><div class="mid"><div class="lab" style="color:#ff8f86">Missed</div><div class="val">Lunch pills</div><div class="sub">Call her or mark them taken</div></div><div class="go red">Call</div></div>
+<div class="big" style="margin-top:10px;height:330px;background:#fff"><div class="grid">
+<div><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" class="ph"><defs><linearGradient id="sk0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd7a8"/><stop offset="1" stop-color="#ff9a8b"/></linearGradient></defs><rect width="300" height="220" fill="url(#sk0)"/><circle cx="200" cy="78" r="26" fill="#ffe9b0" opacity=".9"/><path d="M0 150 Q70 100 150 140 T300 120 V220 H0Z" fill="#6f9c7a"/><path d="M0 180 Q90 140 180 175 T300 165 V220 H0Z" fill="#3d6b5a"/><g fill="#0d0d0e" opacity=".75"><circle cx="110" cy="158" r="7"/><rect x="104" y="164" width="12" height="22" rx="6"/><circle cx="132" cy="162" r="6"/><rect x="127" y="167" width="10" height="19" rx="5"/></g></svg></div><div><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" class="ph"><defs><linearGradient id="sk1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8d8ff"/><stop offset="1" stop-color="#e6f3ff"/></linearGradient></defs><rect width="300" height="220" fill="url(#sk1)"/><circle cx="160" cy="78" r="26" fill="#fff4c4" opacity=".9"/><path d="M0 150 Q70 108 150 140 T300 126 V220 H0Z" fill="#4f8db0"/><path d="M0 180 Q90 140 180 175 T300 165 V220 H0Z" fill="#2f5d7c"/><g fill="#0d0d0e" opacity=".75"><circle cx="130" cy="158" r="7"/><rect x="124" y="164" width="12" height="22" rx="6"/><circle cx="152" cy="162" r="6"/><rect x="147" y="167" width="10" height="19" rx="5"/></g></svg></div><div><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" class="ph"><defs><linearGradient id="sk2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc9de"/><stop offset="1" stop-color="#ffe3c2"/></linearGradient></defs><rect width="300" height="220" fill="url(#sk2)"/><circle cx="120" cy="78" r="26" fill="#fff" opacity=".9"/><path d="M0 150 Q70 116 150 140 T300 132 V220 H0Z" fill="#a989b8"/><path d="M0 180 Q90 140 180 175 T300 165 V220 H0Z" fill="#7a5c8a"/><g fill="#0d0d0e" opacity=".75"><circle cx="150" cy="158" r="7"/><rect x="144" y="164" width="12" height="22" rx="6"/><circle cx="172" cy="162" r="6"/><rect x="167" y="167" width="10" height="19" rx="5"/></g></svg><div class="more">+4</div></div></div>
+<div style="padding:10px 6px 0;color:#0b0b0a"><b style="font-size:17px;font-weight:600">7 new photos in the book</b><div style="font-size:13px;color:#8e8e93">Arnau, Marta · this week</div></div></div><div class="tabbar"><span class="on">Today</span><span>Health</span><span>Book</span><span>Family</span></div></div></div>
+</div></body></html>
