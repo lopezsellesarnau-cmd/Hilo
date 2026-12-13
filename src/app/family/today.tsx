@@ -488,7 +488,7 @@ export default function TodayScreen() {
 
           {/* No photo in the book yet: the card asks for the first one */}
           {senior && !photo ? (
-            <PressScale onPress={() => router.push('/family/photos')} accessibilityRole="button" style={v2.noPhoto}>
+            <PressScale onPress={() => router.push('/album-photos')} accessibilityRole="button" style={v2.noPhoto}>
               <Text style={v2.noPhotoPlus}>+</Text>
               <Text style={v2.noPhotoText}>{text.firstPhoto}</Text>
               <Text style={v2.noPhotoSub}>{text.firstPhotoSub}</Text>

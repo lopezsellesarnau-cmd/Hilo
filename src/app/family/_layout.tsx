@@ -20,7 +20,7 @@ import { colors } from '@/theme';
 /** Same as quiet-alert and Hoy */
 const CALL_DAYS = 3;
 
-/** What the tab badges show: new photos in Fotos; stories waiting in Libro; her new messages, or a call that is due, in Familia */
+/** What the tab badges show: new photos and stories waiting, both in Libro (1.4: Fotos is inside it); her new messages, or a call that is due, in Familia */
 async function loadBadges(): Promise<{ stories: number; callDue: boolean; messages: number; photos: number }> {
   const { data: senior } = await selectedSenior('id, user_id');
   if (!senior) return { stories: 0, callDue: false, messages: 0, photos: 0 };
@@ -106,16 +106,11 @@ export default function FamilyLayout() {
         <NativeTabs.Trigger.Label>{t.health.tab}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="heart" md="favorite" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="photos">
-        <NativeTabs.Trigger.Label>{t.photos.tab}</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf="photo.on.rectangle" md="photo_library" />
-        {badges.photos ? <NativeTabs.Trigger.Badge>{String(badges.photos)}</NativeTabs.Trigger.Badge> : null}
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="book">
         <NativeTabs.Trigger.Label>{t.familyBook.tab}</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf="book.closed" md="menu_book" />
         {/* `hidden` showed a "0" on iOS: no badge at all when nothing waits */}
-        {badges.stories ? <NativeTabs.Trigger.Badge>{String(badges.stories)}</NativeTabs.Trigger.Badge> : null}
+        {badges.stories + badges.photos ? <NativeTabs.Trigger.Badge>{String(badges.stories + badges.photos)}</NativeTabs.Trigger.Badge> : null}
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="talks" hidden={grandparent}>
         <NativeTabs.Trigger.Label>{t.talks.tab}</NativeTabs.Trigger.Label>

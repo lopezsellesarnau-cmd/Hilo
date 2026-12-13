@@ -4,12 +4,15 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BubbleSheet } from '@/components/bubble-sheet';
+import { BubbleSheet, NewBookSheet } from '@/components/bubble-sheet';
+import { toast } from '@/components/toast';
 import { AlbumCover } from '@/components/album-cover';
 import { ChapterCover } from '@/components/chapter-cover';
 import { RecordFlow, TRAY, type FlowItem } from '@/components/record-flow';
 import { dateLocale, t } from '@/i18n';
-import { BOOK_SIZE, loadPhotoBooks, type PhotoBookCard } from '@/lib/album-book';
+import { BOOK_SIZE, createBook, loadPhotoBooks, type PhotoBookCard } from '@/lib/album-book';
+import { seniorId } from '@/lib/grandparents';
+import { isGrandparent, useMe } from '@/lib/me';
 import { loadFamilyBooks, photoLinks, type LifeBook } from '@/lib/book';
 import { myPrints, type PrintOrder } from '@/lib/print';
 import { colors, fontWeight } from '@/theme';
@@ -17,6 +20,9 @@ import { colors, fontWeight } from '@/theme';
 const text = t.familyBook;
 
 /**
+ * 1.4: Fotos lives here too. The album in progress is one more card (it opens the album: photos and pages, + Foto,
+ * + Texto); a full one opens how it will be printed. With no album in progress, the last card is "+" for a new one.
+ *
  * Libro (v2, frame "7 · Her book"): black, her books as records (the StackD Record flow, vertical), oldest first.
  * Each book is up to 3 chapters of her stories (vault Senior-App/13-libro-en-libros-plan). It opens on the first
  * book with a story waiting for the family, or the last one. Tap the middle card to open the book.
@@ -30,6 +36,23 @@ export default function FamilyBookScreen() {
   const [open, setOpen] = useState<PrintOrder | null>(null);
   // the family's photo books not printed yet (the one filling up too): each opens its preview
   const [photoBooks, setPhotoBooks] = useState<PhotoBookCard[]>([]);
+  // "+": naming a new album
+  const [naming, setNaming] = useState(false);
+  const grandparent = isGrandparent(useMe());
+
+  const makeBook = async (title: string) => {
+    const who = await seniorId();
+    if (!who) return false;
+    try {
+      await createBook(who, title);
+    } catch {
+      toast.error(t.common.saveFailed);
+      return false;
+    }
+    toast(t.albumBook.created);
+    router.push('/album-photos');
+    return true;
+  };
 
   useEffect(() => {
     if (!book || !('books' in book)) return;
@@ -66,7 +89,7 @@ export default function FamilyBookScreen() {
   const waiting = chapters.filter((c) => c.status === 'draft').length;
   const firstNew = books.findIndex((b) => b.waiting > 0);
   // Development only: with no stories yet, sample covers so the Record flow can be tried in the simulator
-  const sample = __DEV__ && book !== null && 'books' in book && !chapters.length;
+  const sample = __DEV__ && book !== null && 'books' in book && !chapters.length && !photoBooks.length && !prints.length;
   const items: FlowItem[] = sample
     ? ['Growing up', 'School years', 'Meeting Vicente', 'The house in Altea', 'The children', 'Recipes'].map((title, i) => ({
         id: `sample-${i}`,
@@ -105,6 +128,23 @@ export default function FamilyBookScreen() {
     }
   }
 
+  // no album in progress: the last card makes one (a grandparent doesn't start albums, as in Fotos)
+  const plus = book !== null && !sample && !grandparent && !photoBooks.some((b) => b.count < BOOK_SIZE);
+  if (plus)
+    items.push({
+      id: 'new-album',
+      title: t.albumBook.newBookCard,
+      sub: t.albumBook.newBookHint,
+      cover: (
+        <View style={styles.plus}>
+          <Text style={styles.plusText}>+</Text>
+        </View>
+      ),
+    });
+  // it opens on a story waiting for the family, else the album in progress, else the last book
+  const filling = sample ? -1 : photoBooks.findIndex((b) => b.count < BOOK_SIZE);
+  const last = filling >= 0 ? books.length + filling : plus && items.length > 1 ? items.length - 2 : items.length - 1;
+
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.head}>
@@ -136,20 +176,26 @@ export default function FamilyBookScreen() {
           <RecordFlow
             key={items.length}
             items={items}
-            start={firstNew >= 0 ? firstNew : items.length - 1}
+            start={firstNew >= 0 ? firstNew : last}
             onOpen={(i) =>
               sample
                 ? router.push({ pathname: '/review/[id]', params: { id: items[i].id } })
                 : i < books.length
                   ? router.push({ pathname: '/her-book/[id]', params: { id: books[i].id } })
                   : i < books.length + photoBooks.length
-                    ? router.push({ pathname: '/book-preview', params: { id: photoBooks[i - books.length].id } })
-                    : setOpen(prints[i - books.length - photoBooks.length])
+                    ? // the album in progress opens to add to it; a full one, how it will be printed
+                      photoBooks[i - books.length].count < BOOK_SIZE
+                      ? router.push('/album-photos')
+                      : router.push({ pathname: '/book-preview', params: { id: photoBooks[i - books.length].id } })
+                    : i < books.length + photoBooks.length + prints.length
+                      ? setOpen(prints[i - books.length - photoBooks.length])
+                      : setNaming(true)
             }
             label={text.herBook}
           />
         </View>
       ) : null}
+      <NewBookSheet open={naming} onClose={() => setNaming(false)} onCreate={makeBook} />
     </SafeAreaView>
   );
 }
@@ -158,6 +204,8 @@ export default function FamilyBookScreen() {
 const firstPhoto = (b: LifeBook) => b.chapters.flatMap((c) => c.stories).find((s) => s.photos[0])?.photos[0];
 
 const styles = StyleSheet.create({
+  plus: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#f2f2f4' },
+  plusText: { fontSize: 72, lineHeight: 80, fontWeight: '300', color: '#0d0d0e' },
   safe: { flex: 1, backgroundColor: TRAY },
   head: { paddingHorizontal: 24, paddingTop: 16 },
   title: { fontSize: 56, lineHeight: 58, fontWeight: fontWeight.bold, letterSpacing: -2.6, color: colors.onAccent },

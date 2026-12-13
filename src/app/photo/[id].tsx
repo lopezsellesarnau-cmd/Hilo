@@ -125,7 +125,7 @@ export default function PhotoScreen() {
     if (!ok) return setDeleteError(true);
     playSound('pop');
     toast(text.deleted);
-    goBack('/family/photos');
+    goBack('/album-photos');
   };
 
   useEffect(() => {

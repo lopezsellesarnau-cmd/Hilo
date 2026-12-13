@@ -78,7 +78,7 @@ export default function PrintFlow() {
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const setAddress = (patch: Partial<Address>) => setDraft((d) => ({ ...d, address: { ...d.address, ...patch } }));
-  const back = () => (step > 1 ? setStep(step - 1) : goBack('/family/photos'));
+  const back = () => (step > 1 ? setStep(step - 1) : goBack('/family/book'));
   const next = () => setStep((s) => Math.min(STEPS, s + 1));
 
   const pickCover = async () => {

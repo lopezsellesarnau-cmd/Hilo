@@ -15,6 +15,8 @@ import { seniorId } from '@/lib/grandparents';
 import { isGrandparent, useMe } from '@/lib/me';
 import { loadAlbum, type AlbumPhoto } from '@/lib/photos';
 import { colors, fontWeight, spacing } from '@/theme';
+import { goBack } from '@/lib/nav';
+import { Pressable } from '@/components/pressable';
 
 const text = t.photos;
 const book = t.albumBook;
@@ -23,6 +25,7 @@ const GAP = 8;
 type Item = { kind: 'photo'; photo: AlbumPhoto } | { kind: 'page'; page: AlbumPage };
 
 /**
+ * The album in progress (1.4: Fotos is no longer a tab; it opens from its card in Libro, or "+" there for a new one).
  * Fotos (Dec 2026, Arnau): the book in progress. A book comes first ("+ Nuevo libro", with a name); then every
  * photo ("+ Foto") and written page ("+ Texto") goes into it, together in the grid. At 30 it closes, this page
  * empties for the next one, and the closed one waits in Libro to be printed ("Imprimir" at the bottom).
@@ -90,9 +93,9 @@ export default function PhotosScreen() {
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={styles.screen}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.ink} />}>
-          <Text style={styles.title} accessibilityRole="header">
-            {text.tab}
-          </Text>
+          <Pressable onPress={() => goBack('/family/book')} accessibilityRole="button" hitSlop={12} style={styles.back}>
+            <Text style={styles.backText}>‹ {t.familyBook.tab}</Text>
+          </Pressable>
 
           {current ? (
             <>
@@ -192,11 +195,12 @@ const styles = StyleSheet.create({
     maxWidth: spacing.contentMax,
     alignSelf: 'center',
     paddingHorizontal: spacing.screenX,
-    paddingTop: spacing.screenTop + spacing.tabsTop,
+    paddingTop: 8,
     paddingBottom: 48,
     gap: 14,
   },
-  title: { fontSize: 44, fontWeight: fontWeight.heavy, letterSpacing: -1.4, color: colors.ink },
+  back: { alignSelf: 'flex-start', paddingVertical: 4 },
+  backText: { fontSize: 17, fontWeight: fontWeight.semibold, color: colors.muted },
   head: { gap: 6 },
   label: { fontSize: 12, fontWeight: fontWeight.bold, letterSpacing: 1, color: colors.muted },
   bookName: { fontSize: 28, lineHeight: 31, fontWeight: fontWeight.heavy, letterSpacing: -0.8, color: colors.ink },

@@ -86,7 +86,7 @@ export default function AlbumScreen() {
   return (
     <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <View style={styles.head}>
-        <Pressable onPress={() => goBack('/family/photos')} accessibilityRole="button" hitSlop={12} style={styles.back}>
+        <Pressable onPress={() => goBack('/album-photos')} accessibilityRole="button" hitSlop={12} style={styles.back}>
           <Text style={styles.backText}>‹ {t.common.back}</Text>
         </Pressable>
         {album ? (
