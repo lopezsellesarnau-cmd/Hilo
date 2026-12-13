@@ -16,7 +16,7 @@ import { isGrandparent, useMe } from '@/lib/me';
 import { selectedSenior } from '@/lib/grandparents';
 import { supabase } from '@/lib/supabase';
 import { showTime, type Dose } from '@/lib/time';
-import { ageOf, loadProfile, type HealthProfile } from '@/lib/health-profile';
+import { ageOf, loadProfile, profileSuggestions, type HealthProfile } from '@/lib/health-profile';
 import { loadVisitNotes, type VisitNotes } from '@/lib/visit-notes';
 import { loadVisits, visitDay, visitWhen, type Visit } from '@/lib/visits';
 import { colors, fontWeight } from '@/theme';
@@ -60,7 +60,7 @@ function Line({ a, b, dark, right }: { a: string; b: string; dark?: boolean; rig
   );
 }
 /** The health profile on Health: a medical ID card, one tap opens the profile */
-function ProfileCard({ name, profile, onPress }: { name: string; profile: HealthProfile | 'locked' | null; onPress: () => void }) {
+function ProfileCard({ name, profile, found, onPress }: { name: string; profile: HealthProfile | 'locked' | null; found: number; onPress: () => void }) {
   const text = t.health;
   const p = profile && profile !== 'locked' ? profile : null;
   const chips = p ? [...p.allergies.map((x) => ({ x, alert: true })), ...p.conditions.map((x) => ({ x, alert: false }))] : [];
@@ -95,8 +95,8 @@ function ProfileCard({ name, profile, onPress }: { name: string; profile: Health
         <Text style={pc.empty}>{profile === 'locked' ? text.docsLocked : text.profileEmpty}</Text>
       )}
       <View style={pc.foot}>
-        <Text style={pc.contacts} numberOfLines={1}>
-          {contacts || text.profileAdd}
+        <Text style={[pc.contacts, found > 0 && pc.foundHint]} numberOfLines={1}>
+          {found ? t.profile.found(found) : contacts || text.profileAdd}
         </Text>
         <Text style={pc.arrow}>→</Text>
       </View>
@@ -127,6 +127,7 @@ const pc = StyleSheet.create({
   empty: { fontSize: 17, lineHeight: 23, color: colors.muted },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.15)' },
   contacts: { flex: 1, fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted },
+  foundHint: { color: colors.ink, fontWeight: fontWeight.bold },
   arrow: { fontSize: 20, fontWeight: fontWeight.bold, color: colors.ink },
 });
 
@@ -150,13 +151,20 @@ export default function HealthScreen() {
   const [open, setOpen] = useState<BlockId | null>(null);
   // the health profile, opened on this phone ('locked': the family's folder isn't open here)
   const [profile, setProfile] = useState<HealthProfile | 'locked' | null>(null);
+  const [found, setFound] = useState(0);
 
   const load = useCallback(async () => {
     const { data: s } = await selectedSenior('id, family_id, timezone, display_name');
     if (!s) return;
     setSenior(s as Senior);
     setTz(s.timezone);
-    if (!grandparent) loadProfile(s.id).then(setProfile).catch(() => setProfile(null));
+    if (!grandparent)
+      loadProfile(s.id)
+        .then((pr) => {
+          setProfile(pr);
+          if (pr !== 'locked') profileSuggestions(pr).then((f) => setFound(f.length)).catch(() => {});
+        })
+        .catch(() => setProfile(null));
     loadVisits(s.id)
       .then((v) => {
         setVisits(v);
@@ -331,7 +339,7 @@ export default function HealthScreen() {
           {/* The health profile as a medical ID: their name, blood type, allergies in red, conditions, who to call */}
           {!grandparent && senior ? (
             <>
-              <ProfileCard name={senior.display_name} profile={profile} onPress={() => router.push('/health-profile')} />
+              <ProfileCard name={senior.display_name} profile={profile} found={found} onPress={() => router.push('/health-profile')} />
               <PressScale onPress={() => router.push('/doctor-summary')} accessibilityRole="button" style={pc.doctor}>
                 <Text style={pc.doctorText}>{text.forDoctor}</Text>
                 <Text style={pc.doctorArrow}>→</Text>

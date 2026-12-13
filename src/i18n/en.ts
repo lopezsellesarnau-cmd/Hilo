@@ -677,6 +677,12 @@ export const en: Strings = {
     lockNote: 'Locked on this phone. Only the family can read it.',
     locked: "The profile is locked with the family's documents. Open the documents on this phone first.",
     openDocs: 'Open the documents',
+    found: (n: number) => (n === 1 ? 'Hilo found 1 thing in the documents' : `Hilo found ${n} things in the documents`),
+    foundIn: (title: string) => `In "${title}"`,
+    foundAllergy: (name: string) => `Allergy: ${name}`,
+    no: 'No',
+    added: (name: string) => `${name} added`,
+    dismissed: "Hilo won't suggest it again",
   },
   summary: {
     title: 'For the doctor',

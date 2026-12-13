@@ -684,6 +684,12 @@ export const es = {
     lockNote: 'Cifrado en este móvil. Solo la familia puede leerlo.',
     locked: 'El perfil está cifrado con los documentos de la familia. Abre primero los documentos en este móvil.',
     openDocs: 'Abrir los documentos',
+    found: (n: number) => (n === 1 ? 'Hilo ha encontrado 1 cosa en los documentos' : `Hilo ha encontrado ${n} cosas en los documentos`),
+    foundIn: (title: string) => `En «${title}»`,
+    foundAllergy: (name: string) => `Alergia: ${name}`,
+    no: 'No',
+    added: (name: string) => `${name} añadido`,
+    dismissed: 'Hilo no lo volverá a sugerir',
   },
   summary: {
     title: 'Para el médico',

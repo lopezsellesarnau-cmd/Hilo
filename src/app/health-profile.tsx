@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BigButton } from '@/components/big-button';
+import { DotBot } from '@/components/dot-bot';
 import { ChoiceChips } from '@/components/choice-chips';
 import { KeyboardLift } from '@/components/keyboard-lift';
 import { PressScale } from '@/components/press-scale';
@@ -14,7 +15,9 @@ import { toast } from '@/components/toast';
 import { WideFrame } from '@/components/wide-split';
 import { dateLocale, t } from '@/i18n';
 import { selectedSenior } from '@/lib/grandparents';
-import { ageOf, emptyProfile, loadProfile, saveProfile, type HealthProfile } from '@/lib/health-profile';
+import { ageOf, emptyProfile, loadProfile, profileSuggestions, saveProfile, type HealthProfile } from '@/lib/health-profile';
+import { type Finding } from '@/lib/doc-findings';
+import { useHiloShape } from '@/lib/hilo-shape';
 import { goBack } from '@/lib/nav';
 import { colors, fontWeight } from '@/theme';
 
@@ -100,6 +103,35 @@ function ListField({ label, hint, items, onChange, alert }: { label: string; hin
   );
 }
 
+/** What Hilo found in the documents: Hilo on a black card, each thing with where it was, Add or No */
+function Found({ items, onAnswer }: { items: Finding[]; onAnswer: (f: Finding, add: boolean) => void }) {
+  const shape = useHiloShape();
+  return (
+    <View style={styles.found}>
+      <View style={styles.foundHead}>
+        <DotBot shape={shape} size={30} color={colors.onAccent} eyes={colors.ink} />
+        <Text style={styles.foundTitle}>{text.found(items.length)}</Text>
+      </View>
+      {items.map((f) => (
+        <View key={f.key} style={styles.foundRow}>
+          <View style={styles.foundText}>
+            <Text style={[styles.foundLabel, f.kind === 'allergy' && styles.foundAlert]}>{f.kind === 'allergy' ? text.foundAllergy(f.label) : f.label}</Text>
+            <Text style={styles.foundFrom} numberOfLines={1}>
+              {text.foundIn(f.docTitle)}
+            </Text>
+          </View>
+          <PressScale onPress={() => onAnswer(f, false)} accessibilityRole="button" accessibilityLabel={`${text.no}: ${f.label}`} style={styles.foundNo}>
+            <Text style={styles.foundNoText}>{text.no}</Text>
+          </PressScale>
+          <PressScale onPress={() => onAnswer(f, true)} accessibilityRole="button" accessibilityLabel={`${text.add}: ${f.label}`} style={styles.foundYes}>
+            <Text style={styles.foundYesText}>{text.add}</Text>
+          </PressScale>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 /**
  * The grandparent's health profile (1.4): allergies first (in red), conditions, operations, blood type, their doctor
  * and who to call. Locked on this phone with the family key before it's saved, like the documents.
@@ -108,6 +140,7 @@ export default function HealthProfileScreen() {
   const [senior, setSenior] = useState<Senior | null>(null);
   const [profile, setProfile] = useState<HealthProfile | 'locked' | null>(null);
   const [saving, setSaving] = useState(false);
+  const [found, setFound] = useState<Finding[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -115,7 +148,9 @@ export default function HealthProfileScreen() {
         const { data: s } = await selectedSenior('id, family_id, display_name');
         if (!s) return;
         setSenior(s as Senior);
-        setProfile(await loadProfile(s.id));
+        const loaded = await loadProfile(s.id);
+        setProfile(loaded);
+        if (loaded !== 'locked') profileSuggestions(loaded).then(setFound).catch(() => {});
       })().catch(() => toast.error(t.common.loadFailed));
     }, []),
   );
@@ -123,6 +158,21 @@ export default function HealthProfileScreen() {
   const p = profile && profile !== 'locked' ? profile : null;
   const set = (patch: Partial<HealthProfile>) => setProfile((x) => ({ ...(x && x !== 'locked' ? x : emptyProfile()), ...patch }));
   const setList = (k: ListKey) => (v: string[]) => set({ [k]: v } as Partial<HealthProfile>);
+
+  // Add or No: saved at once (with the rest of the page as it is), and it leaves the list
+  const answer = async (f: Finding, add: boolean) => {
+    if (!senior || !p) return;
+    const list = f.kind === 'allergy' ? 'allergies' : 'conditions';
+    const next: HealthProfile = add ? { ...p, [list]: [...p[list], f.label] } : { ...p, dismissed: [...p.dismissed, f.key] };
+    setProfile(next);
+    setFound((x) => x.filter((y) => y.key !== f.key));
+    try {
+      await saveProfile(senior.id, senior.family_id, next);
+      toast(add ? text.added(f.label) : text.dismissed);
+    } catch {
+      toast.error(t.common.saveFailed);
+    }
+  };
 
   const save = async () => {
     if (!senior || !p || saving) return;
@@ -158,6 +208,7 @@ export default function HealthProfileScreen() {
               </View>
             ) : p ? (
               <>
+                {found.length ? <Found items={found} onAnswer={answer} /> : null}
                 <BirthField value={p.birthDate} onChange={(birthDate) => set({ birthDate })} />
                 <ListField label={text.allergies} hint={text.allergiesHint} items={p.allergies} onChange={setList('allergies')} alert />
                 <ListField label={text.conditions} hint={text.conditionsHint} items={p.conditions} onChange={setList('conditions')} />
@@ -219,6 +270,18 @@ const styles = StyleSheet.create({
   wheelWide: { flex: 1.4 },
   clear: { alignSelf: 'flex-start', paddingVertical: 4 },
   clearText: { fontSize: 15, fontWeight: fontWeight.semibold, color: colors.muted, textDecorationLine: 'underline' },
+  found: { marginTop: 24, padding: 20, gap: 14, borderRadius: 28, backgroundColor: colors.ink },
+  foundHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  foundTitle: { flex: 1, fontSize: 17, fontWeight: fontWeight.bold, color: colors.onAccent },
+  foundRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(255,255,255,0.2)' },
+  foundText: { flex: 1, gap: 2 },
+  foundLabel: { fontSize: 19, fontWeight: fontWeight.bold, color: colors.onAccent },
+  foundAlert: { color: '#ff8a80' },
+  foundFrom: { fontSize: 14, color: 'rgba(255,255,255,0.6)' },
+  foundNo: { height: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  foundNoText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.onAccent },
+  foundYes: { height: 40, paddingHorizontal: 16, borderRadius: 20, justifyContent: 'center', backgroundColor: colors.onAccent },
+  foundYesText: { fontSize: 15, fontWeight: fontWeight.bold, color: colors.ink },
   lockedText: { fontSize: 18, lineHeight: 25, color: colors.muted },
   footer: { marginTop: 32, gap: 12 },
   lockNote: { textAlign: 'center', fontSize: 14, color: colors.muted },

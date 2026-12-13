@@ -8,6 +8,9 @@ import {
   to_string,
 } from 'react-native-libsodium';
 
+import { lang } from '@/i18n';
+import { suggestions, type Finding, type FindLang } from '@/lib/doc-findings';
+import { listDocuments } from '@/lib/documents';
 import { loadMe } from '@/lib/me';
 import { supabase } from '@/lib/supabase';
 import { vaultKey, vaultState } from '@/lib/vault';
@@ -27,6 +30,8 @@ export type HealthProfile = {
   bloodType: string | null;
   doctor: Contact;
   emergency: Contact;
+  /** What the family said No to among Hilo's suggestions from the documents ("condition:diabetes") */
+  dismissed: string[];
 };
 
 export const emptyProfile = (): HealthProfile => ({
@@ -37,6 +42,7 @@ export const emptyProfile = (): HealthProfile => ({
   bloodType: null,
   doctor: { name: '', phone: '' },
   emergency: { name: '', phone: '' },
+  dismissed: [],
 });
 
 /** Their age today, from YYYY-MM-DD */
@@ -44,6 +50,12 @@ export function ageOf(birthDate: string) {
   const [y, m, d] = birthDate.split('-').map(Number);
   const now = new Date();
   return now.getFullYear() - y - (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d) ? 1 : 0);
+}
+
+/** Hilo's suggestions from the documents for this profile (the folder is open when the profile is) */
+export async function profileSuggestions(profile: HealthProfile): Promise<Finding[]> {
+  const docs = await listDocuments().catch(() => []);
+  return suggestions(docs.map((d) => ({ id: d.id, title: d.meta.title, text: d.meta.text })), profile, lang as FindLang);
 }
 
 /** null: this phone can't open the family's folder (not let in yet), so it can't read the profile */

@@ -681,6 +681,12 @@ export const nl: Strings = {
     lockNote: 'Versleuteld op deze telefoon. Alleen de familie kan het lezen.',
     locked: 'Het profiel is versleuteld met de documenten van de familie. Open eerst de documenten op deze telefoon.',
     openDocs: 'Documenten openen',
+    found: (n: number) => (n === 1 ? 'Hilo vond 1 ding in de documenten' : `Hilo vond ${n} dingen in de documenten`),
+    foundIn: (title: string) => `In "${title}"`,
+    foundAllergy: (name: string) => `Allergie: ${name}`,
+    no: 'Nee',
+    added: (name: string) => `${name} toegevoegd`,
+    dismissed: 'Hilo stelt het niet meer voor',
   },
   summary: {
     title: 'Voor de arts',
