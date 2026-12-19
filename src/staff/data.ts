@@ -347,7 +347,11 @@ export function useAccessLog(orgId: string, days: number, enabled: boolean): Loa
 }
 
 /** A sample sentence in Hilo's talk voice (voice-sample function): its words and the mp3 in base64. */
-export async function voiceSample(locale: string, speed: number, name: string): Promise<{ text: string; audio: string } | null> {
+export async function voiceSample(
+  locale: string,
+  speed: number,
+  name: string,
+): Promise<{ text: string; audio: string } | null> {
   const { data, error } = await supabase.functions.invoke('voice-sample', { body: { locale, speed, name } });
   if (error && __DEV__) console.warn('voice-sample', error);
   return error || !data?.audio ? null : (data as { text: string; audio: string });
@@ -449,7 +453,10 @@ export function useLoneliness(personId: string): Loaded<LonelinessCheck[]> {
   return { data, error, reload };
 }
 
-export async function addLoneliness(personId: string, a: { companionship: number; left_out: number; isolated: number }) {
+export async function addLoneliness(
+  personId: string,
+  a: { companionship: number; left_out: number; isolated: number },
+) {
   const { error } = await supabase.rpc('staff_add_loneliness', { person: personId, ...a });
   return !error;
 }
@@ -475,7 +482,9 @@ export function useFirstDay(orgId: string): string | null {
       .then(({ data }) => {
         if (!live || !data) return;
         const d = new Date(data.created_at);
-        setDay(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+        setDay(
+          `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+        );
       });
     return () => {
       live = false;
@@ -570,4 +579,54 @@ export async function addClinicalNote(personId: string, n: NewClinicalNote): Pro
 export async function undoClinicalNote(id: string): Promise<boolean> {
   const { error } = await supabase.rpc('clinician_undo_note', { note_id: id });
   return !error;
+}
+
+/** staff_today(): the organisation's day so far (times and counts, never what anyone said). */
+export type TodayEvent = {
+  at: string;
+  kind: 'talk' | 'call' | 'done' | 'missed';
+  person: string;
+  /** talk: its length */
+  minutes: number | null;
+  /** call: the family member; done: the staff member */
+  by: string | null;
+  /** talk: the day's feeling, 1 good · 2 so-so · 3 bad */
+  feeling: number | null;
+};
+export type TodayNext = { at: string; kind: 'talk'; person: string } | { at: string; kind: 'pills'; count: number };
+export type StaffToday = {
+  now: string;
+  people: { id: string; paired: boolean; talked: boolean; feeling: number | null }[];
+  pills: { due: number; taken: number; later: number };
+  events: TodayEvent[];
+  next: TodayNext[];
+};
+
+/** The day so far, refreshed every minute while the page is open (and on "reload"). */
+export function useStaffToday(): Loaded<StaffToday> {
+  const [data, setData] = useState<StaffToday | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      supabase.rpc('staff_today').then(({ data: t, error: e }) => {
+        if (!live) return;
+        // A failed refresh keeps what's on screen; only the first load shows the error
+        if (e) return setData((d) => (d ? d : (setError(true), null)));
+        setError(false);
+        setData(t as StaffToday);
+      });
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [attempt]);
+
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+
+  return { data, error, reload };
 }
