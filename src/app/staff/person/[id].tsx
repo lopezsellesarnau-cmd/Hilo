@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -18,7 +18,7 @@ import { LonelinessCard } from '@/staff/loneliness-card';
 import { VoiceCard } from '@/staff/voice-card';
 import { toast } from '@/components/toast';
 import { PairCard } from '@/staff/pair-card';
-import { useStaff } from '@/staff/session';
+import { seesTimeline, useStaff } from '@/staff/session';
 import { staffColors, staffFont, staffText } from '@/staff/theme';
 
 const date = (iso: string, withYear = false) =>
@@ -99,15 +99,24 @@ export default function PersonPage() {
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <View style={styles.topBar}>
         <Back />
-        {alerts.length ? (
-          <View style={styles.chipDark}>
-            <Text style={styles.chipDarkText}>High priority today</Text>
-          </View>
-        ) : (
-          <View style={styles.chipGrey}>
-            <Text style={styles.chipText}>No alerts today</Text>
-          </View>
-        )}
+        <View style={styles.topRight}>
+          {seesTimeline(me.role) ? (
+            <Link href={`/staff/timeline/${person.id}` as Href} asChild>
+              <Pressable style={styles.timelineBtn} accessibilityRole="link">
+                <Text style={styles.timelineText}>Clinical timeline →</Text>
+              </Pressable>
+            </Link>
+          ) : null}
+          {alerts.length ? (
+            <View style={styles.chipDark}>
+              <Text style={styles.chipDarkText}>High priority today</Text>
+            </View>
+          ) : (
+            <View style={styles.chipGrey}>
+              <Text style={styles.chipText}>No alerts today</Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {person.paired ? null : <PairCard personId={person.id} name={person.display_name} />}
@@ -123,7 +132,11 @@ export default function PersonPage() {
           </View>
           <View style={styles.heroBottom}>
             <View style={styles.heroBot}>
-              <PersonBot shape={shapesFor((people.data ?? []).filter((p) => p.role === 'senior'))[person.id]} size={210} light />
+              <PersonBot
+                shape={shapesFor((people.data ?? []).filter((p) => p.role === 'senior'))[person.id]}
+                size={210}
+                light
+              />
             </View>
             <View style={styles.heroFade} />
           </View>
@@ -410,6 +423,15 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16 },
   back: { fontFamily: staffFont, fontSize: 15, color: staffColors.muted, paddingVertical: 12 },
   chipDark: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 99, backgroundColor: staffColors.ink },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  timelineBtn: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 99,
+    borderWidth: 1,
+    borderColor: staffColors.ink,
+  },
+  timelineText: { fontFamily: staffFont, fontSize: 14, fontWeight: '600', color: staffColors.ink },
   chipDarkText: { fontFamily: staffFont, fontSize: 14, color: '#fff' },
   chipGrey: {
     alignSelf: 'flex-start',

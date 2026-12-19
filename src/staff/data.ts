@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Place } from '@/lib/place';
 import { supabase } from '@/lib/supabase';
 
+import type { StaffRole } from './session';
+
 /** One row of staff_people(): only the safe columns (see the organizations migration). */
 export type StaffPerson = {
   id: string;
@@ -270,7 +272,7 @@ export async function pairingCode(personId: string): Promise<string | null> {
 }
 
 /** One staff member of the organisation. */
-export type TeamMember = { user_id: string; display_name: string; role: 'admin' | 'carer'; created_at: string };
+export type TeamMember = { user_id: string; display_name: string; role: StaffRole; created_at: string };
 
 /** The organisation's team (for "Carer" and the Team page), by name. */
 export function useTeam(): Loaded<TeamMember[]> {
@@ -481,4 +483,91 @@ export function useFirstDay(orgId: string): string | null {
   }, [orgId]);
 
   return day;
+}
+
+/** staff_open_timeline(): everything about one person, from every source (see the clinician_timeline migration). */
+export type TimelineDay = {
+  day: string;
+  talks: number;
+  minutes: number;
+  due: number;
+  taken: number;
+  /** her own answer to "How are you?": 1 good, 2 so-so, 3 bad */
+  feeling: 1 | 2 | 3 | null;
+  calls: number;
+};
+
+export type ClinicalNote = {
+  id: string;
+  at: string;
+  by: string | null;
+  note: string | null;
+  systolic: number | null;
+  diastolic: number | null;
+  pulse: number | null;
+  kg: number | null;
+  mine_undo: boolean;
+};
+
+export type Timeline = {
+  person: { name: string; since: string; paired: boolean; timezone: string };
+  today: string;
+  days: TimelineDay[];
+  missed: { day: string; time: string; name: string }[];
+  medications: { name: string; times: string[]; weekdays: number[]; since: string }[];
+  weights: { at: string; kg: number; source: 'family' | 'talk' | 'scale' | 'clinic' }[];
+  appointments: { at: string; title: string; place: string | null }[];
+  calls: { at: string; by: string | null; source: 'button' | 'talk' }[];
+  carer_notes: { at: string; by: string | null; note: string | null }[];
+  loneliness: { at: string; by: string | null; score: number }[];
+  clinical: ClinicalNote[];
+};
+
+/** Opens the timeline (logged in staff_access_log). `days`: 7-120 local days, today included. */
+export function useTimeline(personId: string, days: number): Loaded<Timeline> {
+  const [data, setData] = useState<Timeline | null>(null);
+  const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let live = true;
+    supabase.rpc('staff_open_timeline', { person: personId, days }).then(({ data: t, error: e }) => {
+      if (!live) return;
+      setError(!!e);
+      if (!e) setData(t as Timeline);
+    });
+    return () => {
+      live = false;
+    };
+  }, [personId, days, attempt]);
+
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  return { data, error, reload };
+}
+
+export type NewClinicalNote = {
+  note?: string;
+  systolic?: number;
+  diastolic?: number;
+  pulse?: number;
+  kg?: number;
+};
+
+/** A clinician's note or readings; a weight is also saved for her family (source 'clinic'). */
+export async function addClinicalNote(personId: string, n: NewClinicalNote): Promise<string | null> {
+  const { data, error } = await supabase.rpc('clinician_add_note', {
+    person: personId,
+    note: n.note ?? null,
+    systolic: n.systolic ?? null,
+    diastolic: n.diastolic ?? null,
+    pulse: n.pulse ?? null,
+    kg: n.kg ?? null,
+  });
+  return error ? null : (data as string);
+}
+
+/** Own notes only, within 18 hours. */
+export async function undoClinicalNote(id: string): Promise<boolean> {
+  const { error } = await supabase.rpc('clinician_undo_note', { note_id: id });
+  return !error;
 }

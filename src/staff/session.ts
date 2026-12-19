@@ -2,11 +2,17 @@ import { createContext, useContext, useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 
+/** admin = coordinator; clinician = the organisation's nurse or doctor (sees the clinical timeline) */
+export type StaffRole = 'admin' | 'carer' | 'clinician';
+
+/** Coordinators and clinicians open the clinical timeline; carers don't (the database says the same). */
+export const seesTimeline = (role: StaffRole) => role === 'admin' || role === 'clinician';
+
 export type StaffMember = {
   userId: string;
   orgId: string;
   orgName: string;
-  role: 'admin' | 'carer';
+  role: StaffRole;
   name: string;
   email: string;
 };

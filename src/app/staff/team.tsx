@@ -17,7 +17,8 @@ const initials = (name: string) =>
     .map((w) => w[0]?.toUpperCase())
     .join('');
 
-const roleName = (role: TeamMember['role']) => (role === 'admin' ? 'Coordinator' : 'Carer');
+const roleName = (role: TeamMember['role']) =>
+  role === 'admin' ? 'Coordinator' : role === 'clinician' ? 'Clinician' : 'Carer';
 
 /**
  * Team: the organisation's staff, and for coordinators the access log (who opened whose page or the reports,

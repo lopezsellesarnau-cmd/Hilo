@@ -110,7 +110,7 @@ export function Sidebar({ me, compact }: { me: StaffMember; compact: boolean }) 
             <Text style={styles.meName} numberOfLines={1}>
               {me.name}
             </Text>
-            <Text style={styles.meRole}>{me.role === 'admin' ? 'Coordinator' : 'Carer'}</Text>
+            <Text style={styles.meRole}>{me.role === 'admin' ? 'Coordinator' : me.role === 'clinician' ? 'Clinician' : 'Carer'}</Text>
           </View>
         )}
         <Pressable
