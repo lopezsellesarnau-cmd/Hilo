@@ -66,7 +66,8 @@ async function load(): Promise<StaffSession> {
       orgId: row.org_id,
       orgName: org?.name ?? '',
       role: row.role,
-      name: row.display_name,
+      // Staff made by hand before sign-up existed can have no name: never undefined for the pages
+      name: row.display_name ?? '',
       email: user.email ?? '',
       bot: org?.bot_shape ? { shape: org.bot_shape } : null,
     },

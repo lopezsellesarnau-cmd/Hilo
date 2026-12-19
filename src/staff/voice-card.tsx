@@ -26,11 +26,14 @@ export function VoiceCard({
   name,
   speed,
   onSpeed,
+  compact,
 }: {
   locale: string;
   name: string;
   speed: number;
   onSpeed: (v: number) => void;
+  /** One quiet row (the person page) instead of the big black card (New person) */
+  compact?: boolean;
 }) {
   const [line, setLine] = useState<string | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'playing' | 'failed'>('idle');
@@ -67,6 +70,42 @@ export function VoiceCard({
       setState('failed');
     }
   };
+
+  if (compact) {
+    const label = state === 'loading' ? 'Loading…' : state === 'playing' ? 'Stop' : 'Listen';
+    return (
+      <View style={styles.compact}>
+        <Text style={styles.compactLabel}>Hilo’s voice</Text>
+        <View style={styles.compactRow}>
+          <Pressable onPress={play} style={styles.compactBtn} accessibilityRole="button">
+            <Text style={styles.compactBtnText}>{label}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => onSpeed(clamp(speed - 0.1))}
+            disabled={speed <= MIN}
+            style={[styles.compactRound, speed <= MIN && styles.off]}
+            accessibilityRole="button"
+            accessibilityLabel="Slower">
+            <Text style={styles.compactBtnText}>−</Text>
+          </Pressable>
+          <Text style={styles.compactSpeed}>{`×${speed.toFixed(1)}`}</Text>
+          <Pressable
+            onPress={() => onSpeed(clamp(speed + 0.1))}
+            disabled={speed >= MAX}
+            style={[styles.compactRound, speed >= MAX && styles.off]}
+            accessibilityRole="button"
+            accessibilityLabel="Faster">
+            <Text style={styles.compactBtnText}>+</Text>
+          </Pressable>
+        </View>
+        {state === 'failed' ? (
+          <Text style={styles.error}>The voice didn’t load. Try again.</Text>
+        ) : line && state === 'playing' ? (
+          <Text style={styles.compactLine}>“{line}”</Text>
+        ) : null}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.wrap}>
@@ -128,6 +167,35 @@ function Ring({ delay }: { delay: number }) {
 }
 
 const styles = StyleSheet.create({
+  compact: { gap: 8 },
+  compactLabel: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  compactRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  compactBtn: {
+    height: 30,
+    paddingHorizontal: 14,
+    borderRadius: 15,
+    backgroundColor: '#f4f4f2',
+    justifyContent: 'center',
+    marginRight: 6,
+  },
+  compactRound: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#f4f4f2',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  compactBtnText: { fontFamily: staffFont, fontSize: 12, fontWeight: '500', color: staffColors.ink },
+  compactSpeed: {
+    minWidth: 34,
+    textAlign: 'center',
+    fontFamily: staffFont,
+    fontSize: 12,
+    color: staffColors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  compactLine: { fontFamily: staffFont, fontSize: 12.5, lineHeight: 18, color: staffColors.muted },
   wrap: { gap: 14 },
   card: {
     backgroundColor: staffColors.ink,
@@ -149,7 +217,16 @@ const styles = StyleSheet.create({
     minHeight: 46,
   },
   botBox: { width: 170, height: 170, alignItems: 'center', justifyContent: 'center' },
-  ring: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: 99, borderWidth: 2, borderColor: '#fff' },
+  ring: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 99,
+    borderWidth: 2,
+    borderColor: '#fff',
+  },
   listen: {
     alignSelf: 'stretch',
     minHeight: 48,

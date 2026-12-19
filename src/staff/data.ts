@@ -87,6 +87,20 @@ export function signalText(s: StaffSignal): string {
   return s.total && s.total > 1 ? `${s.value} of ${s.total} pills not confirmed` : 'Pill not confirmed';
 }
 
+/** Why someone needs you, in one plain sentence (from the staff_signals rules) */
+export function signalSentence(alerts: StaffSignal[]): string {
+  return alerts
+    .map((a) => {
+      if (a.kind === 'pills')
+        return a.value > 1 ? `Didn’t confirm ${a.value} pills yesterday` : 'Didn’t confirm a pill yesterday';
+      if (a.kind === 'no_talk') return `No talk with Hilo for ${a.value} days`;
+      if (a.kind === 'feels_bad') return `Felt “bad” ${a.value} of the last 7 days`;
+      return `No family call for ${a.value} days`;
+    })
+    .join('. ')
+    .concat('.');
+}
+
 /** A "Done" from Today, with the name of the staff member who did it. */
 export type StaffAction = {
   id: string;

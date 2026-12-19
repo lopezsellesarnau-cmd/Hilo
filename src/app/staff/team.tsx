@@ -7,10 +7,11 @@ import { staffColors, staffFont, staffText } from '@/staff/theme';
 
 const PERIODS = [7, 30, 90] as const;
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
-const initials = (name: string) =>
-  name
+const initials = (name: string | null | undefined) =>
+  (name ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
@@ -76,8 +77,8 @@ export default function Team() {
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Access log</Text>
           <Text style={staffText.note}>
-            Every time someone opens a person&apos;s page or the reports, Hilo writes it down. Only coordinators can
-            see the log.
+            Every time someone opens a person&apos;s page or the reports, Hilo writes it down. Only coordinators can see
+            the log.
           </Text>
         </View>
       )}
@@ -92,8 +93,7 @@ function AccessLog({ team }: { team: TeamMember[] }) {
   const [who, setWho] = useState<string | null>(null);
   const log = useAccessLog(me.orgId, days, true);
 
-  const staffName = (id: string | null) =>
-    (id && team.find((m) => m.user_id === id)?.display_name) || 'Former staff';
+  const staffName = (id: string | null) => (id && team.find((m) => m.user_id === id)?.display_name) || 'Former staff';
   const opened = (e: AccessEntry) =>
     e.what === 'report'
       ? 'Reports'
@@ -107,8 +107,8 @@ function AccessLog({ team }: { team: TeamMember[] }) {
         <View style={styles.logTitles}>
           <Text style={styles.h2}>Access log</Text>
           <Text style={staffText.note}>
-            Every time someone on the staff opens a person&apos;s page or the reports. Written by the database:
-            nobody can change or delete it.
+            Every time someone on the staff opens a person&apos;s page or the reports. Written by the database: nobody
+            can change or delete it.
           </Text>
         </View>
         {shown.length ? (
@@ -227,7 +227,14 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: staffColors.page },
   content: { paddingTop: 48, paddingHorizontal: 56, paddingBottom: 64, gap: 48, maxWidth: 1100 },
   titles: { gap: 10 },
-  h1: { fontFamily: staffFont, fontSize: 44, lineHeight: 46, fontWeight: '500', letterSpacing: -1.5, color: staffColors.ink },
+  h1: {
+    fontFamily: staffFont,
+    fontSize: 44,
+    lineHeight: 46,
+    fontWeight: '500',
+    letterSpacing: -1.5,
+    color: staffColors.ink,
+  },
   h2: { fontFamily: staffFont, fontSize: 22, fontWeight: '500', letterSpacing: -0.5, color: staffColors.ink },
   section: { gap: 16 },
 
@@ -251,7 +258,13 @@ const styles = StyleSheet.create({
   chipText: { fontFamily: staffFont, fontSize: 13, color: staffColors.ink },
   chipTextDark: { color: '#fff' },
 
-  logHeader: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 },
+  logHeader: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    gap: 16,
+  },
   logTitles: { flexShrink: 1, flexBasis: 480, gap: 6 },
   filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   divider: { width: 1, height: 24, marginHorizontal: 4, backgroundColor: staffColors.line },

@@ -9,13 +9,13 @@ import { toast } from '@/components/toast';
 import {
   clock,
   markDone,
+  signalSentence,
   undoDone,
   useStaffActionsToday,
   useStaffPeople,
   useStaffSignals,
   useStaffToday,
   type StaffAction,
-  type StaffSignal,
   type TodayEvent,
   type TodayNext,
 } from '@/staff/data';
@@ -32,20 +32,6 @@ const greeting = () => {
   const h = new Date().getHours();
   return h < 12 ? 'Good morning' : h < 19 ? 'Good afternoon' : 'Good evening';
 };
-
-/** Why someone needs you, in one plain sentence (from the staff_signals rules) */
-function reason(alerts: StaffSignal[]): string {
-  return alerts
-    .map((a) => {
-      if (a.kind === 'pills')
-        return a.value > 1 ? `Didn’t confirm ${a.value} pills yesterday` : 'Didn’t confirm a pill yesterday';
-      if (a.kind === 'no_talk') return `No talk with Hilo for ${a.value} days`;
-      if (a.kind === 'feels_bad') return `Felt “bad” ${a.value} of the last 7 days`;
-      return `No family call for ${a.value} days`;
-    })
-    .join('. ')
-    .concat('.');
-}
 
 /**
  * Today: the day so far, so a coordinator sees what is happening at a glance. One sentence, three rings
@@ -133,7 +119,8 @@ export default function Today() {
     <ScrollView style={styles.page} contentContainerStyle={[styles.content, wide && styles.contentWide]}>
       <View style={[styles.main, wide && styles.mainWide]}>
         <Text style={styles.h1} accessibilityRole="header">
-          {greeting()}, {me.name.split(/\s+/)[0]}
+          {greeting()}
+          {me.name ? `, ${me.name.split(/\s+/)[0]}` : ''}
         </Text>
         <Text style={styles.sub}>{ready ? sentence : ' '}</Text>
 
@@ -183,7 +170,7 @@ export default function Today() {
                       <PersonBot shape={shapes[p.id]} size={28} />
                       <View style={styles.rowText}>
                         <Text style={styles.name}>{p.display_name}</Text>
-                        <Text style={styles.why}>{reason(alertsFor(p.id))}</Text>
+                        <Text style={styles.why}>{signalSentence(alertsFor(p.id))}</Text>
                       </View>
                     </Pressable>
                     <Pressable
@@ -221,7 +208,7 @@ export default function Today() {
                         </View>
                         {open.some((o) => o.id === p.id) ? <View style={styles.flag} /> : null}
                         <Text style={[styles.tip, hovered && { opacity: 1 }]} numberOfLines={1}>
-                          {p.display_name.split(/\s+/)[0]}
+                          {(p.display_name ?? '').split(/\s+/)[0]}
                         </Text>
                       </>
                     )}

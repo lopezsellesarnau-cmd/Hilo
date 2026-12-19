@@ -14,14 +14,22 @@ const iso = (d: Date) =>
 const monthStart = (y: number, m: number) => new Date(y, m, 1);
 const monthEnd = (y: number, m: number) => new Date(y, m + 1, 0);
 const monthName = (d: Date) => d.toLocaleDateString('en-GB', { month: 'long' });
-const short = (day: string) => new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+const short = (day: string) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const one = (n: number) => n.toFixed(1);
 /** Week of the pilot today, counting its first day's week as 1 */
 const pilotWeek = (firstDay: string) =>
   Math.floor((Date.now() - new Date(`${firstDay}T00:00:00`).getTime()) / (7 * 86_400_000)) + 1;
 const signed = (n: number, digits = 1) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toFixed(digits)}`;
 
-type Period = { key: string; label: string; title: string; from: string; to: string; before: { from: string; to: string } | null };
+type Period = {
+  key: string;
+  label: string;
+  title: string;
+  from: string;
+  to: string;
+  before: { from: string; to: string } | null;
+};
 
 const GOAL = 80;
 const KINDS = [
@@ -107,7 +115,10 @@ export default function Reports() {
             })}
           </View>
           {r && Platform.OS === 'web' ? (
-            <Pressable onPress={() => downloadCsv(r, period, me.orgName)} style={styles.outline} accessibilityRole="button">
+            <Pressable
+              onPress={() => downloadCsv(r, period, me.orgName)}
+              style={styles.outline}
+              accessibilityRole="button">
               <Text style={styles.outlineText}>Download CSV</Text>
             </Pressable>
           ) : null}
@@ -124,7 +135,11 @@ export default function Reports() {
       ) : !r ? (
         <Text style={staffText.note}>Loading…</Text>
       ) : (
-        <Body r={r} before={report.data?.before ?? null} periodLabel={period.key === 'all' ? 'the pilot' : period.label} />
+        <Body
+          r={r}
+          before={report.data?.before ?? null}
+          periodLabel={period.key === 'all' ? 'the pilot' : period.label}
+        />
       )}
     </ScrollView>
   );
@@ -233,7 +248,6 @@ function Kpi(props: {
   );
 }
 
-
 function Engagement({ weeks }: { weeks: Report['weeks'] }) {
   const values = weeks.map((w) => (w.people ? Math.round((100 * w.engaged) / w.people) : 0));
   const summary = weeks.length
@@ -255,7 +269,11 @@ function Engagement({ weeks }: { weeks: Report['weeks'] }) {
       </View>
       {weeks.length ? (
         <View accessibilityLabel={summary}>
-          <StackedWeeks weeks={weeks} goal={GOAL} label={(w) => (w.partial ? `${short(w.monday)} · so far` : short(w.monday))} />
+          <StackedWeeks
+            weeks={weeks}
+            goal={GOAL}
+            label={(w) => (w.partial ? `${short(w.monday)} · so far` : short(w.monday))}
+          />
         </View>
       ) : (
         <Text style={styles.line}>Weeks show up once someone has a paired phone.</Text>
@@ -322,7 +340,7 @@ function Carers({ carers }: { carers: Report['carers'] }) {
       </View>
       {carers.map((c) => {
         const pct = c.alerts ? Math.round((100 * c.same_day) / c.alerts) : null;
-        const initials = c.name
+        const initials = (c.name ?? '')
           .split(/\s+/)
           .map((w) => w[0])
           .join('')
@@ -382,7 +400,13 @@ function LonelinessScale({ l }: { l: Report['loneliness'] }) {
             <View style={[styles.dotStart, { left: at(l.start!) }]} />
             <View style={[styles.dotNow, { left: at(l.now!) }]} />
             <Text style={[styles.scaleTag, styles.tagTop, { left: at(l.start!) }]}>{`Start ${one(l.start!)}`}</Text>
-            <Text style={[styles.scaleTag, styles.tagBottom, styles.bold, { left: at(l.now!) }]}>{`Now ${one(l.now!)}`}</Text>
+            <Text
+              style={[
+                styles.scaleTag,
+                styles.tagBottom,
+                styles.bold,
+                { left: at(l.now!) },
+              ]}>{`Now ${one(l.now!)}`}</Text>
           </View>
           <View style={styles.scaleEnds}>
             <Text style={styles.small}>3 · less lonely</Text>
@@ -417,7 +441,8 @@ function downloadCsv(r: Report, p: Period, org: string) {
   add('alerts', 'total', r.alerts);
   add('alerts', 'solved the same day', r.alerts_same_day);
   for (const [k, label] of KINDS) add('alerts', label, r.alerts_by_kind[k] ?? 0);
-  for (const w of r.weeks) add('engagement', `week of ${w.monday}${w.partial ? ' (so far)' : ''}`, `${w.engaged} of ${w.people}`);
+  for (const w of r.weeks)
+    add('engagement', `week of ${w.monday}${w.partial ? ' (so far)' : ''}`, `${w.engaged} of ${w.people}`);
   for (const c of r.carers) {
     add(`carer ${c.name}`, 'people', c.people);
     add(`carer ${c.name}`, 'alerts', c.alerts);
@@ -486,11 +511,31 @@ const styles = StyleSheet.create({
   content: { paddingTop: 48, paddingHorizontal: 56, paddingBottom: 64, gap: 32, maxWidth: 1320 },
   header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20 },
   titles: { gap: 10 },
-  h1: { fontFamily: staffFont, fontSize: 44, lineHeight: 46, fontWeight: '500', letterSpacing: -1.5, color: staffColors.ink },
+  h1: {
+    fontFamily: staffFont,
+    fontSize: 44,
+    lineHeight: 46,
+    fontWeight: '500',
+    letterSpacing: -1.5,
+    color: staffColors.ink,
+  },
   headerRight: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  segment: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: 99, backgroundColor: staffColors.block },
+  segment: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+    padding: 4,
+    borderRadius: 99,
+    backgroundColor: staffColors.block,
+  },
   seg: { minHeight: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center' },
-  segOn: { minHeight: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center', backgroundColor: staffColors.ink },
+  segOn: {
+    minHeight: 40,
+    paddingHorizontal: 16,
+    borderRadius: 99,
+    justifyContent: 'center',
+    backgroundColor: staffColors.ink,
+  },
   segText: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink },
   segTextOn: { color: '#fff' },
   outline: {
@@ -518,11 +563,44 @@ const styles = StyleSheet.create({
   kpiDark: { backgroundColor: staffColors.ink },
   kpiHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  cardHeadRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  iconDark: { width: 40, height: 40, borderRadius: 99, backgroundColor: staffColors.ink, alignItems: 'center', justifyContent: 'center' },
-  iconLight: { width: 40, height: 40, borderRadius: 99, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  iconGrey: { width: 40, height: 40, borderRadius: 99, backgroundColor: staffColors.active, alignItems: 'center', justifyContent: 'center' },
-  cardLabel: { fontFamily: staffFont, fontSize: 13, letterSpacing: 0.5, textTransform: 'uppercase', color: staffColors.soft },
+  cardHeadRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 12,
+  },
+  iconDark: {
+    width: 40,
+    height: 40,
+    borderRadius: 99,
+    backgroundColor: staffColors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconLight: {
+    width: 40,
+    height: 40,
+    borderRadius: 99,
+    backgroundColor: '#fff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconGrey: {
+    width: 40,
+    height: 40,
+    borderRadius: 99,
+    backgroundColor: staffColors.active,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cardLabel: {
+    fontFamily: staffFont,
+    fontSize: 13,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase',
+    color: staffColors.soft,
+  },
   cardTitle: { fontFamily: staffFont, fontSize: 17, lineHeight: 23, fontWeight: '500', color: staffColors.ink },
   chipDark: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 99, backgroundColor: staffColors.ink },
   chipLight: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 99, backgroundColor: '#fff' },
@@ -552,7 +630,6 @@ const styles = StyleSheet.create({
   darkCard: { ...card, backgroundColor: staffColors.ink },
   lineCard: { ...card, borderWidth: 1, borderColor: '#e3e3e3', gap: 12 },
 
-
   kinds: { gap: 16 },
   kind: { gap: 6 },
   kindRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
@@ -562,20 +639,42 @@ const styles = StyleSheet.create({
 
   tHead: { flexDirection: 'row', gap: 12, paddingTop: 8, paddingBottom: 4 },
   th: { fontFamily: staffFont, fontSize: 13, color: staffColors.soft },
-  tRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#ececec' },
+  tRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#ececec',
+  },
   tName: { flexGrow: 2, flexShrink: 1, flexBasis: 160, minWidth: 0 },
   tNum: { flexGrow: 0, flexShrink: 0, flexBasis: 64 },
   tBar: { flexGrow: 2, flexShrink: 1, flexBasis: 170, minWidth: 0 },
   td: { fontFamily: staffFont, fontSize: 16, color: staffColors.ink, fontVariant: ['tabular-nums'] },
   carer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  initials: { width: 36, height: 36, borderRadius: 99, backgroundColor: staffColors.active, alignItems: 'center', justifyContent: 'center' },
+  initials: {
+    width: 36,
+    height: 36,
+    borderRadius: 99,
+    backgroundColor: staffColors.active,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   initialsText: { fontFamily: staffFont, fontSize: 13, fontWeight: '700', color: staffColors.ink },
   barCell: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   trackLight: { flex: 1, height: 8, borderRadius: 99, backgroundColor: '#ececec', overflow: 'hidden' },
   fillDark: { height: 8, borderRadius: 99, backgroundColor: staffColors.ink },
 
   scale: { height: 64, marginTop: 8, marginHorizontal: 12 },
-  scaleTrack: { position: 'absolute', left: 0, right: 0, top: 30, height: 4, borderRadius: 99, backgroundColor: '#dcdcd9' },
+  scaleTrack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 30,
+    height: 4,
+    borderRadius: 99,
+    backgroundColor: '#dcdcd9',
+  },
   scaleSpan: { position: 'absolute', top: 30, height: 4, backgroundColor: staffColors.ink },
   dotStart: {
     position: 'absolute',
@@ -588,13 +687,36 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: staffColors.ink,
   },
-  dotNow: { position: 'absolute', top: 20, width: 24, height: 24, marginLeft: -12, borderRadius: 99, backgroundColor: staffColors.ink },
-  scaleTag: { position: 'absolute', width: 90, marginLeft: -45, textAlign: 'center', fontFamily: staffFont, fontSize: 13, color: staffColors.soft },
+  dotNow: {
+    position: 'absolute',
+    top: 20,
+    width: 24,
+    height: 24,
+    marginLeft: -12,
+    borderRadius: 99,
+    backgroundColor: staffColors.ink,
+  },
+  scaleTag: {
+    position: 'absolute',
+    width: 90,
+    marginLeft: -45,
+    textAlign: 'center',
+    fontFamily: staffFont,
+    fontSize: 13,
+    color: staffColors.soft,
+  },
   tagTop: { top: 0 },
   tagBottom: { top: 48, color: staffColors.ink },
   scaleEnds: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
 
   footer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  footIcon: { width: 32, height: 32, borderRadius: 99, backgroundColor: staffColors.active, alignItems: 'center', justifyContent: 'center' },
+  footIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 99,
+    backgroundColor: staffColors.active,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   footText: { fontFamily: staffFont, fontSize: 14, color: staffColors.soft },
 });

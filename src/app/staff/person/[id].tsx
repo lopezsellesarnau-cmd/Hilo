@@ -1,25 +1,33 @@
-import { Link, useLocalSearchParams, type Href } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
+import { toast } from '@/components/toast';
 import {
   clock,
-  signalLines,
+  markDone,
   setVoiceSpeed,
+  signalSentence,
+  undoDone,
   usePersonPage,
+  useStaffActionsToday,
   useStaffPeople,
   useStaffSignals,
+  useStaffToday,
   type PersonWeek,
-  type StaffAction,
 } from '@/staff/data';
-import { BellIcon, NoteIcon, PersonBot, PillIcon, shapesFor } from '@/staff/icons';
+import { PersonBot, shapesFor } from '@/staff/icons';
 import { LonelinessCard } from '@/staff/loneliness-card';
-import { VoiceCard } from '@/staff/voice-card';
-import { toast } from '@/components/toast';
 import { PairCard } from '@/staff/pair-card';
 import { seesTimeline, useStaff } from '@/staff/session';
-import { staffColors, staffFont, staffText } from '@/staff/theme';
+import { staffColors, staffFont } from '@/staff/theme';
+import { VoiceCard } from '@/staff/voice-card';
+
+const faint = '#b9b8b4';
+const red = '#d2453b';
+const display = '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif';
+const feelings: Record<number, string> = { 1: 'good', 2: 'so-so', 3: 'bad' };
 
 const date = (iso: string, withYear = false) =>
   new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear && { year: 'numeric' }) });
@@ -32,14 +40,17 @@ const daysAgo = (iso: string) => {
 };
 
 /**
- * Person, as the "Person" frame of the staff canvas (variant B). Real data only: where the canvas shows
- * something Hilo doesn't record yet (her mood, "What to talk about", phone calls) the page leaves it out.
+ * A person, as one page that reads top to bottom (no pile of cards): their bot and how they are in one
+ * sentence with what to do, then today as a line, their week, their family, the team's notes, and at the
+ * end the things you set up once (pairing, loneliness check, Hilo's voice). Counts and times only.
  */
 export default function PersonPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const me = useStaff();
   const people = useStaffPeople();
   const signals = useStaffSignals();
+  const actions = useStaffActionsToday();
+  const today = useStaffToday();
   const page = usePersonPage(id);
   // Hilo's voice speed: what's saved, until staff change it here (each step is saved straight away)
   const [speedEdit, setSpeedEdit] = useState<number | null>(null);
@@ -50,37 +61,35 @@ export default function PersonPage() {
     setVoiceSpeed(id, v).then((ok) => {
       if (ok) return;
       setSpeedEdit(before);
-      toast.error("Couldn't save the voice speed");
+      toast.error('Couldn’t save the voice speed');
     });
   };
 
   const person = people.data?.find((p) => p.id === id && p.role === 'senior');
   const failed = people.error || signals.error || page.error;
-  const loading = !people.data || !signals.data || !page.data;
+  const loading = !people.data || !signals.data || !page.data || !actions.data;
 
   if (failed || loading || !person || !page.data) {
     return (
       <View style={styles.page}>
-        <View style={styles.content}>
+        <View style={styles.column}>
           <Back />
           {failed ? (
-            <>
-              <Text style={staffText.body}>{"This page didn't load. Try again."}</Text>
+            <View style={styles.problem}>
+              <Text style={styles.text}>This page didn’t load. Check the connection.</Text>
               <Pressable
                 onPress={() => {
                   people.reload();
                   signals.reload();
                   page.reload();
                 }}
-                style={styles.ghost}
+                style={styles.btnGrey}
                 accessibilityRole="button">
-                <Text style={styles.ghostText}>Try again</Text>
+                <Text style={[styles.btnText, { color: staffColors.ink }]}>Try again</Text>
               </Pressable>
-            </>
-          ) : loading ? (
-            <Text style={staffText.note}>Loading…</Text>
-          ) : (
-            <Text style={staffText.body}>This person is not in your organisation.</Text>
+            </View>
+          ) : loading ? null : (
+            <Text style={[styles.text, { marginTop: 24 }]}>This person is not in your organisation.</Text>
           )}
         </View>
       </View>
@@ -88,315 +97,279 @@ export default function PersonPage() {
   }
 
   const { week, notes } = page.data;
+  const first = (person.display_name ?? '').split(/\s+/)[0];
   const alerts = (signals.data ?? []).filter((s) => s.person_id === id);
+  const followed = (actions.data ?? []).find((a) => a.person_id === id);
   const family = (people.data ?? []).filter((p) => p.role === 'member' && p.family_id === person.family_id);
-  const due = week.days.reduce((n, d) => n + d.due, 0);
-  const taken = week.days.reduce((n, d) => n + d.taken, 0);
-  const callsWeek = week.days.reduce((n, d) => n + d.calls, 0);
-  const latest = notes.find((n) => n.note);
+  const shape = shapesFor((people.data ?? []).filter((p) => p.role === 'senior'))[person.id];
+  const events = (today.data?.events ?? []).filter((e) => e.person === id);
+  const nextTalk = (today.data?.next ?? []).find((n) => n.kind === 'talk' && n.person === id);
+  const lastTalkToday = events.find((e) => e.kind === 'talk');
+
+  const done = async () => {
+    const action = await markDone(id, '');
+    if (!action) return toast.error('Couldn’t save it. Try again.');
+    actions.reload();
+    page.reload();
+    today.reload();
+    toast(`${first} followed up`, {
+      action: {
+        label: 'Undo',
+        onPress: async () => {
+          if (!(await undoDone(action))) return toast.error('Couldn’t undo. Try again.');
+          actions.reload();
+          page.reload();
+          today.reload();
+        },
+      },
+    });
+  };
+
+  // How they are, in one sentence
+  const needs = alerts.length > 0 && !followed;
+  const status: [string, string] = needs
+    ? ['Needs you today. ', signalSentence(alerts)]
+    : followed && alerts.length
+      ? ['', `Followed up today by ${followed.by} at ${clock(followed.created_at)}.`]
+      : !person.paired
+        ? ['', 'Hilo can’t call yet: pair their phone below.']
+        : lastTalkToday
+          ? [
+              '',
+              `All good today. Talked with Hilo at ${clock(lastTalkToday.at)}${lastTalkToday.feeling ? ` and said “${feelings[lastTalkToday.feeling]}”` : ''}.`,
+            ]
+          : ['', `Hasn’t talked with Hilo yet today.${nextTalk ? ` Hilo calls at ${clock(nextTalk.at)}.` : ''}`];
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <View style={styles.topBar}>
+    <ScrollView style={styles.page} contentContainerStyle={styles.column}>
+      <View style={styles.top}>
         <Back />
-        <View style={styles.topRight}>
-          {seesTimeline(me.role) ? (
-            <Link href={`/staff/timeline/${person.id}` as Href} asChild>
-              <Pressable style={styles.timelineBtn} accessibilityRole="link">
-                <Text style={styles.timelineText}>Clinical timeline →</Text>
-              </Pressable>
-            </Link>
-          ) : null}
-          {alerts.length ? (
-            <View style={styles.chipDark}>
-              <Text style={styles.chipDarkText}>High priority today</Text>
-            </View>
-          ) : (
-            <View style={styles.chipGrey}>
-              <Text style={styles.chipText}>No alerts today</Text>
-            </View>
-          )}
-        </View>
+        {seesTimeline(me.role) ? (
+          <Pressable onPress={() => router.push(`/staff/timeline/${person.id}` as Href)} accessibilityRole="link">
+            <Text style={styles.link}>Clinical timeline →</Text>
+          </Pressable>
+        ) : null}
       </View>
 
-      {person.paired ? null : <PairCard personId={person.id} name={person.display_name} />}
+      <Animated.View entering={FadeIn.duration(400)} style={styles.hero}>
+        <View style={{ opacity: person.paired ? 1 : 0.35 }}>
+          <PersonBot shape={shape} size={84} />
+        </View>
+        <Text style={styles.name} accessibilityRole="header">
+          {person.display_name}
+        </Text>
+        <Text style={styles.status}>
+          <Text style={[styles.statusStrong, needs && { color: red }]}>{status[0]}</Text>
+          {status[1]}
+        </Text>
+        {needs ? (
+          <Pressable onPress={done} style={styles.btn} accessibilityRole="button">
+            <Text style={styles.btnText}>Done, I followed up</Text>
+          </Pressable>
+        ) : null}
+        <Text style={styles.since}>
+          With {me.orgName} since {date(person.created_at, true)}
+        </Text>
+      </Animated.View>
 
-      <View style={styles.wrap}>
-        {/* Two-half card: name on white, the big bot on black, faded at the bottom (Arnau's blur) */}
-        <View style={styles.hero} accessibilityLabel={person.display_name}>
-          <View style={styles.heroTop}>
-            <Text style={styles.heroName}>{person.display_name}</Text>
-            <Text style={styles.heroLine}>
-              Since {date(person.created_at, true)} · {person.paired ? 'phone paired' : 'phone not paired'}
-            </Text>
-          </View>
-          <View style={styles.heroBottom}>
-            <View style={styles.heroBot}>
-              <PersonBot
-                shape={shapesFor((people.data ?? []).filter((p) => p.role === 'senior'))[person.id]}
-                size={210}
-                light
+      {person.paired ? null : (
+        <View style={styles.section}>
+          <PairCard personId={person.id} name={person.display_name} />
+        </View>
+      )}
+
+      <Section title="Today">
+        {nextTalk ? <Line at={nextTalk.at} dot="soon" faded text={['Hilo calls ', first, '']} /> : null}
+        {events.length ? (
+          events.map((e, i) => (
+            <Animated.View key={`${e.kind}-${e.at}`} entering={FadeInDown.delay(i * 80).duration(320)}>
+              <Line
+                at={e.at}
+                dot={e.kind === 'missed' ? 'red' : e.kind === 'talk' ? 'ink' : 'ring'}
+                red={e.kind === 'missed'}
+                text={
+                  e.kind === 'talk'
+                    ? [
+                        '',
+                        'Talked with Hilo',
+                        ` · ${e.minutes ?? 0} min${e.feeling ? ` · “${feelings[e.feeling]}”` : ''}`,
+                      ]
+                    : e.kind === 'call'
+                      ? ['', `${e.by ?? 'Family'} called`, '']
+                      : e.kind === 'done'
+                        ? ['', `${e.by ?? 'Your team'} followed up`, '']
+                        : ['', 'Pill not confirmed', ' · an hour after it was due']
+                }
               />
-            </View>
-            <View style={styles.heroFade} />
-          </View>
-        </View>
+            </Animated.View>
+          ))
+        ) : (
+          <Text style={styles.quiet}>Nothing yet today.</Text>
+        )}
+      </Section>
 
-        <View style={styles.weekCard}>
-          <View style={styles.weekHead}>
-            <Text style={styles.h2}>Last 7 days</Text>
-            <View style={styles.legend}>
-              <View style={styles.legendItem}>
-                <View style={styles.legendDot} />
-                <Text style={styles.legendText}>No</Text>
+      <Section
+        title="This week"
+        note={week.last_talk ? `last talk ${date(week.last_talk)}, ${clock(week.last_talk)}` : 'no talk yet'}>
+        <Week week={week} shape={shape} />
+      </Section>
+
+      <Section title="Family" note={week.last_call ? `last call ${daysAgo(week.last_call)}` : undefined}>
+        {family.length ? (
+          family.map((f) => (
+            <View key={f.id} style={styles.member}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{f.display_name.slice(0, 1).toUpperCase()}</Text>
               </View>
-              <View style={styles.legendItem}>
-                <View style={[styles.legendDot, styles.dotOn]} />
-                <Text style={styles.legendText}>Yes</Text>
-              </View>
+              <Text style={styles.memberName}>{f.display_name}</Text>
             </View>
-          </View>
-          <Week week={week} />
-          <Text style={styles.weekFoot}>
-            {week.last_talk ? `Last talk with Hilo ${date(week.last_talk)}, ${clock(week.last_talk)}` : 'No talk yet'}
-          </Text>
-        </View>
-      </View>
+          ))
+        ) : (
+          <Text style={styles.quiet}>No family in Hilo yet.</Text>
+        )}
+      </Section>
 
-      <View style={styles.wrap}>
-        <LatestNote note={latest} />
-
-        <View style={styles.grid}>
-          <Card title="Signals today" icon={<BellIcon color="#fff" size={22} />} right={<Count n={alerts.length} />}>
-            {alerts.length ? (
-              alerts.map((a) => {
-                const l = signalLines(a);
-                return (
-                  <View key={a.kind} style={styles.signal}>
-                    <View style={styles.signalDot} />
-                    <View style={styles.signalText}>
-                      <Text style={styles.big}>{l.title}</Text>
-                      <Text style={styles.detail}>{l.detail}</Text>
-                    </View>
-                  </View>
-                );
-              })
-            ) : (
-              <Text style={styles.big}>Nothing today</Text>
-            )}
-          </Card>
-
-          <Card
-            title="Pills"
-            icon={<PillIcon color="#fff" size={22} />}
-            right={<Text style={styles.detail}>7 days</Text>}>
-            {due ? (
-              <>
-                <View style={styles.pct}>
-                  <Text style={styles.huge}>{Math.round((taken / due) * 100)} %</Text>
-                  <Text style={styles.detail}>confirmed</Text>
-                </View>
-                <View style={styles.pillRows}>
-                  {week.days
-                    .filter((d) => d.due)
-                    .slice(-2)
-                    .reverse()
-                    .map((d, i) => (
-                      <View key={d.day} style={styles.pillRow}>
-                        <Text style={styles.pillLabel}>
-                          {i === 0 && d.day === week.days[6].day ? 'Today' : date(`${d.day}T12:00:00`)} · {d.taken} of{' '}
-                          {d.due}
-                        </Text>
-                        <View style={[styles.tick, d.taken >= d.due && styles.tickOn]}>
-                          {d.taken >= d.due ? <Text style={styles.tickText}>✓</Text> : null}
-                        </View>
-                      </View>
-                    ))}
-                </View>
-              </>
-            ) : (
-              <Text style={styles.big}>No pills set up</Text>
-            )}
-          </Card>
-
-          <View style={styles.family}>
-            <View style={styles.cardHead}>
-              <View style={styles.iconDark}>
-                <HeartIcon />
-              </View>
-              <Text style={styles.cardLabel}>Family</Text>
-            </View>
-            {family.length ? (
-              family.map((f) => (
-                <View key={f.id} style={styles.member}>
-                  <View style={styles.memberAvatar}>
-                    <Text style={styles.memberInitial}>{f.display_name.slice(0, 1).toUpperCase()}</Text>
-                  </View>
-                  <View>
-                    <Text style={styles.big}>{f.display_name}</Text>
-                    <Text style={styles.detail}>
-                      {week.last_call ? `Last family call ${daysAgo(week.last_call)}` : 'No call yet'}
-                    </Text>
-                  </View>
-                </View>
-              ))
-            ) : (
-              <Text style={styles.big}>No family in Hilo</Text>
-            )}
-            <View style={styles.chipGrey}>
-              <Text style={styles.chipText}>
-                {callsWeek} {callsWeek === 1 ? 'call' : 'calls'} this week
+      <Section title="Team notes">
+        {notes.length ? (
+          notes.map((n) => (
+            <View key={n.id} style={styles.noteRow}>
+              <Text style={styles.noteDate}>{date(n.created_at)}</Text>
+              <Text style={styles.text}>
+                <Text style={styles.statusStrong}>{n.by}</Text>
+                <Text style={{ color: staffColors.muted }}> followed up</Text>
+                {n.note ? ` · ${n.note}` : ''}
               </Text>
             </View>
-          </View>
-        </View>
-      </View>
+          ))
+        ) : (
+          <Text style={styles.quiet}>Nothing yet. Done on Today or here adds a line.</Text>
+        )}
+      </Section>
 
-      <View style={styles.wrap}>
-        <LonelinessCard personId={person.id} locale={person.locale} me={me.userId} />
-        {/* Hilo's voice for her: listen, and change how fast it talks (saved with her) */}
-        <VoiceCard locale={person.locale} name={person.display_name} speed={speed} onSpeed={changeSpeed} />
-      </View>
+      <Section title="Set up">
+        <View style={styles.setup}>
+          <LonelinessCard personId={person.id} locale={person.locale} me={me.userId} />
+          <VoiceCard compact locale={person.locale} name={person.display_name} speed={speed} onSpeed={changeSpeed} />
+        </View>
+      </Section>
 
-      <View style={styles.wrap}>
-        <View style={styles.actions}>
-          <Text style={staffText.label}>Team actions</Text>
-          {notes.length ? (
-            notes.map((n) => (
-              <View key={n.id} style={styles.action}>
-                <Text style={styles.actionDate}>{date(n.created_at)}</Text>
-                <Text style={styles.actionWho}>Done · {n.by}</Text>
-                <Text style={styles.actionNote}>{n.note || 'No note'}</Text>
-              </View>
-            ))
-          ) : (
-            <Text style={styles.actionNote}>Nothing yet. Save · done on Today adds a line here.</Text>
-          )}
-        </View>
-        <View style={styles.privacy}>
-          <Text style={staffText.label}>What staff can see</Text>
-          <Text style={styles.privacyText}>
-            Whether she talked, her pills, family calls and the team&rsquo;s notes.
-          </Text>
-          <Text style={[styles.privacyText, styles.bold]}>Never what she says word for word, nor her book.</Text>
-        </View>
-      </View>
+      <Text style={styles.privacy}>
+        Staff see whether they talked, their pills, family calls and the team’s notes. Never what they say word for
+        word, nor their book.
+      </Text>
     </ScrollView>
   );
 }
 
 function Back() {
   return (
-    <Link href="/staff" style={styles.back}>
-      ← Back to Today
-    </Link>
+    <Pressable
+      onPress={() => (router.canGoBack() ? router.back() : router.push('/staff/people'))}
+      accessibilityRole="link">
+      <Text style={styles.link}>← Back</Text>
+    </Pressable>
   );
 }
 
-function Count({ n }: { n: number }) {
+function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
-    <View style={styles.count}>
-      <Text style={styles.countText}>{n}</Text>
-    </View>
-  );
-}
-
-function HeartIcon() {
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.7} strokeLinejoin="round">
-      <Path d="M12 19.5s-7-4.3-7-9.3A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.2c0 5-7 9.3-7 9.3z" />
-    </Svg>
-  );
-}
-
-function Card({
-  title,
-  icon,
-  right,
-  children,
-}: {
-  title: string;
-  icon: ReactNode;
-  right?: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardHeadRow}>
-        <View style={styles.cardHead}>
-          <View style={styles.iconDark}>{icon}</View>
-          <Text style={styles.cardLabel}>{title}</Text>
-        </View>
-        {right}
-      </View>
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>
+        {title}
+        {note ? (
+          <Text style={styles.sectionNote}>
+            {'  '}
+            {note}
+          </Text>
+        ) : null}
+      </Text>
       {children}
     </View>
   );
 }
 
-/** Big black card: the latest team note (the canvas's "What to talk about" needs data Hilo doesn't share yet). */
-function LatestNote({ note }: { note: StaffAction | undefined }) {
+function Line({
+  at,
+  dot,
+  text,
+  faded,
+  red: isRed,
+}: {
+  at: string;
+  dot: 'ink' | 'ring' | 'red' | 'soon';
+  text: [string, string, string];
+  faded?: boolean;
+  red?: boolean;
+}) {
   return (
-    <View style={styles.dark}>
-      <View style={styles.cardHead}>
-        <View style={styles.iconLight}>
-          <NoteIcon color={staffColors.ink} size={22} />
-        </View>
-        <Text style={[styles.cardLabel, styles.darkLabel]}>Latest team note</Text>
-      </View>
-      <Text style={styles.darkBig}>{note ? note.note : 'No notes yet.'}</Text>
-      {note ? null : <Text style={styles.darkMid}>→ Write one with Save · done on Today.</Text>}
-      <Text style={styles.darkFoot}>
-        {note ? `${date(note.created_at)}, ${clock(note.created_at)} · ${note.by}` : 'Only the team sees these notes'}
+    <View style={[styles.line, faded && { opacity: 0.5 }]}>
+      <Text style={styles.lineTime}>{clock(at)}</Text>
+      <View
+        style={[
+          styles.dot,
+          dot === 'ring' && styles.dotRing,
+          dot === 'red' && styles.dotRed,
+          dot === 'soon' && styles.dotSoon,
+        ]}
+      />
+      <Text style={styles.text}>
+        {text[0]}
+        <Text style={[styles.statusStrong, isRed && { color: red }]}>{text[1]}</Text>
+        <Text style={{ color: staffColors.muted }}>{text[2]}</Text>
       </Text>
     </View>
   );
 }
 
-/** Rows Talk / Pills / Family call, one circle per day, filled when it happened, and her own answer to "How are you?". */
-function Week({ week }: { week: PersonWeek }) {
-  const rows: { label: string; on: (d: PersonWeek['days'][number]) => boolean | null }[] = [
-    { label: 'Talk', on: (d) => d.talks > 0 },
-    { label: 'Pills', on: (d) => (d.due ? d.taken >= d.due : null) },
-    { label: 'Family call', on: (d) => d.calls > 0 },
-  ];
+/** Seven days in three rows: their bot (faded on a day without a talk, a red dot when they said "bad"), pills and family calls */
+function Week({ week, shape }: { week: PersonWeek; shape: Parameters<typeof PersonBot>[0]['shape'] }) {
   return (
-    <View style={styles.weekGrid}>
+    <View style={styles.week}>
       <View style={styles.weekRow}>
-        <View style={styles.weekLabelCol} />
+        <Text style={styles.weekLabel} />
         {week.days.map((d) => (
           <Text key={d.day} style={styles.weekDay}>
             {dayLetter(d.day)}
           </Text>
         ))}
       </View>
-      {rows.map((r) => (
-        <View key={r.label} style={styles.weekRow}>
-          <Text style={[styles.weekLabelCol, styles.weekLabel]}>{r.label}</Text>
-          {week.days.map((d) => {
-            const on = r.on(d);
-            return (
-              <View key={d.day} style={styles.weekCell}>
-                {on === null ? (
-                  <Text style={styles.detail}>–</Text>
-                ) : (
-                  <View
-                    style={[styles.dot, on && styles.dotOn]}
-                    accessibilityLabel={`${r.label} ${on ? 'yes' : 'no'}`}
-                  />
-                )}
-              </View>
-            );
-          })}
-        </View>
-      ))}
       <View style={styles.weekRow}>
-        <Text style={[styles.weekLabelCol, styles.weekLabel]}>How is she?</Text>
+        <Text style={styles.weekLabel}>Talked</Text>
         {week.days.map((d) => (
-          <View key={d.day} style={styles.weekCell}>
-            <Text style={[styles.feeling, d.feeling === 3 && styles.feelingBad]}>
-              {d.feeling ? FEELINGS[d.feeling] : '–'}
-            </Text>
+          <View
+            key={d.day}
+            style={styles.weekCell}
+            accessibilityLabel={`${d.talks ? 'Talked' : 'No talk'}${d.feeling ? `, said ${feelings[d.feeling]}` : ''}`}>
+            <View style={{ opacity: d.talks ? 1 : 0.22 }}>
+              <PersonBot shape={shape} size={20} />
+            </View>
+            {d.feeling === 3 ? <View style={styles.badDot} /> : null}
+          </View>
+        ))}
+      </View>
+      <View style={styles.weekRow}>
+        <Text style={styles.weekLabel}>Pills</Text>
+        {week.days.map((d) => (
+          <View
+            key={d.day}
+            style={styles.weekCell}
+            accessibilityLabel={d.due ? `${d.taken} of ${d.due} pills` : 'No pills'}>
+            {d.due ? (
+              <View style={[styles.pill, d.taken >= d.due ? styles.pillAll : d.taken ? styles.pillSome : null]} />
+            ) : (
+              <Text style={styles.none}>–</Text>
+            )}
+          </View>
+        ))}
+      </View>
+      <View style={styles.weekRow}>
+        <Text style={styles.weekLabel}>Family call</Text>
+        {week.days.map((d) => (
+          <View
+            key={d.day}
+            style={styles.weekCell}
+            accessibilityLabel={d.calls ? `${d.calls} family calls` : 'No family call'}>
+            <View style={[styles.pill, d.calls ? styles.pillAll : null]} />
           </View>
         ))}
       </View>
@@ -404,255 +377,97 @@ function Week({ week }: { week: PersonWeek }) {
   );
 }
 
-/** Her words on the buttons, in English for the staff */
-const FEELINGS = { 1: 'Good', 2: 'So-so', 3: 'Bad' } as const;
-
-/** The app's type (SF Pro Display, bold, tight) for the big words on this page; the rest stays in the staff font */
-const display = '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif';
-
-const flex = (grow: number, basis: number): ViewStyle => ({
-  flexGrow: grow,
-  flexShrink: 1,
-  flexBasis: basis,
-  minWidth: 0,
-});
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: staffColors.page },
-  content: { paddingTop: 40, paddingHorizontal: 56, paddingBottom: 64, gap: 32, maxWidth: 1320 },
-  topBar: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 16 },
-  back: { fontFamily: staffFont, fontSize: 15, color: staffColors.muted, paddingVertical: 12 },
-  chipDark: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 99, backgroundColor: staffColors.ink },
-  topRight: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  timelineBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.ink,
-  },
-  timelineText: { fontFamily: staffFont, fontSize: 14, fontWeight: '600', color: staffColors.ink },
-  chipDarkText: { fontFamily: staffFont, fontSize: 14, color: '#fff' },
-  chipGrey: {
-    alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 99,
-    backgroundColor: staffColors.block,
-  },
-  chipText: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 24, alignItems: 'stretch' },
-
-  hero: {
-    flexGrow: 0,
-    flexShrink: 1,
-    flexBasis: 300,
-    minWidth: 260,
-    height: 302,
-    borderRadius: 28,
-    overflow: 'hidden',
-    backgroundColor: staffColors.ink,
-  },
-  // Grey like the other cards, no outline; the name bold like the app
-  heroTop: {
-    backgroundColor: staffColors.block,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    paddingTop: 34,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    gap: 8,
-    zIndex: 2,
-  },
-  heroName: {
-    fontFamily: display,
-    fontSize: 42,
-    lineHeight: 44,
-    fontWeight: '700',
-    letterSpacing: -1.9,
-    color: staffColors.ink,
-  },
-  heroLine: {
-    fontFamily: display,
-    fontSize: 15,
-    fontWeight: '500',
-    color: staffColors.muted,
-  },
-  heroBottom: { flex: 1, overflow: 'hidden' },
-  heroBot: { position: 'absolute', top: 22, left: 0, right: 0, alignItems: 'center' },
-  heroFade: {
-    position: 'absolute',
-    left: -1,
-    right: -1,
-    top: 146,
-    height: 94,
-    borderRadius: 20,
-    backgroundColor: staffColors.ink,
-    // web only (the staff pages never run on the phone)
-    filter: 'blur(19px)',
-  } as ViewStyle,
-
-  weekCard: {
-    ...flex(1, 460),
-    backgroundColor: staffColors.block,
-    borderRadius: 28,
-    paddingVertical: 24,
-    paddingHorizontal: 28,
-    gap: 18,
-  },
-  weekHead: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 },
-  h2: { fontFamily: display, fontSize: 24, fontWeight: '700', letterSpacing: -0.8, color: staffColors.ink },
-  legend: { flexDirection: 'row', gap: 16 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 14, height: 14, borderRadius: 4, backgroundColor: 'rgba(20, 19, 16, 0.1)' },
-  legendText: { fontFamily: display, fontSize: 14, fontWeight: '500', color: staffColors.muted },
-  weekGrid: { gap: 16 },
-  weekRow: { flexDirection: 'row', alignItems: 'center' },
-  weekLabelCol: { width: 120 },
-  weekLabel: { fontFamily: display, fontSize: 15, fontWeight: '600', color: staffColors.ink },
-  weekDay: {
-    flex: 1,
-    minWidth: 36,
-    textAlign: 'center',
-    fontFamily: display,
-    fontSize: 13,
-    fontWeight: '600',
-    color: staffColors.muted,
-  },
-  weekCell: { flex: 1, minWidth: 36, alignItems: 'center' },
-  feeling: { fontFamily: display, fontSize: 13, fontWeight: '500', color: staffColors.soft },
-  // "Bad" stands out as a black pill, like the rule chips on Today
-  feelingBad: {
-    overflow: 'hidden',
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 99,
-    backgroundColor: staffColors.ink,
-    fontWeight: '600',
-    color: '#fff',
-  },
-  // Solid rounded squares like the app's days, not outlined circles
-  dot: { width: 30, height: 30, borderRadius: 9, backgroundColor: 'rgba(20, 19, 16, 0.08)' },
-  dotOn: { backgroundColor: staffColors.ink },
-  weekFoot: { marginTop: 'auto', fontFamily: display, fontSize: 14, fontWeight: '500', color: staffColors.muted },
-
-  dark: { ...flex(1, 340), minHeight: 340, backgroundColor: staffColors.ink, borderRadius: 28, padding: 28, gap: 22 },
-  darkLabel: { color: '#bdbdbd' },
-  darkBig: { fontFamily: staffFont, fontSize: 28, lineHeight: 36, letterSpacing: -0.5, color: '#fff' },
-  darkMid: { fontFamily: staffFont, fontSize: 20, lineHeight: 28, color: '#fff' },
-  darkFoot: { marginTop: 'auto', fontFamily: staffFont, fontSize: 13, color: '#bdbdbd' },
-  iconLight: {
-    width: 40,
-    height: 40,
-    borderRadius: 99,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  grid: { ...flex(2, 520), flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
-  card: { ...flex(1, 240), backgroundColor: staffColors.block, borderRadius: 28, padding: 24, gap: 18 },
-  cardHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconDark: {
-    width: 40,
-    height: 40,
-    borderRadius: 99,
-    backgroundColor: staffColors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cardLabel: {
-    fontFamily: staffFont,
-    fontSize: 13,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: staffColors.soft,
-  },
-  count: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 99, backgroundColor: staffColors.ink },
-  countText: { fontFamily: staffFont, fontSize: 13, color: '#fff' },
-  signal: { flexDirection: 'row', gap: 12 },
-  signalDot: { width: 10, height: 10, borderRadius: 99, backgroundColor: staffColors.ink, marginTop: 8 },
-  signalText: { flex: 1, gap: 2 },
-  big: { fontFamily: staffFont, fontSize: 19, fontWeight: '500', color: staffColors.ink },
-  detail: { fontFamily: staffFont, fontSize: 14, color: staffColors.soft },
-  pct: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  huge: {
-    fontFamily: staffFont,
-    fontSize: 44,
-    lineHeight: 44,
-    fontWeight: '500',
-    letterSpacing: -1.5,
-    color: staffColors.ink,
-  },
-  pillRows: { gap: 8 },
-  pillRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: '#fff',
-  },
-  pillLabel: { fontFamily: staffFont, fontSize: 16, color: staffColors.ink },
-  tick: {
-    width: 22,
-    height: 22,
-    borderRadius: 99,
-    borderWidth: 2,
-    borderColor: staffColors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tickOn: { backgroundColor: staffColors.ink },
-  tickText: { fontFamily: staffFont, fontSize: 12, color: '#fff' },
-  family: {
+  column: {
     width: '100%',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: 24,
-    paddingVertical: 22,
-    paddingHorizontal: 24,
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: '#e3e3e3',
-    backgroundColor: '#fff',
+    maxWidth: 680,
+    alignSelf: 'center',
+    paddingTop: 32,
+    paddingHorizontal: 32,
+    paddingBottom: 72,
   },
-  member: { flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1 },
-  memberAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 99,
-    backgroundColor: staffColors.active,
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  link: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  hero: { alignItems: 'center', gap: 10, paddingTop: 20, paddingBottom: 28 },
+  name: {
+    fontFamily: display,
+    fontSize: 26,
+    fontWeight: '600',
+    letterSpacing: -0.8,
+    color: staffColors.ink,
+    marginTop: 4,
+  },
+  status: {
+    fontFamily: staffFont,
+    fontSize: 14,
+    lineHeight: 20,
+    color: staffColors.soft,
+    textAlign: 'center',
+    maxWidth: 440,
+  },
+  statusStrong: { fontWeight: '600', color: staffColors.ink },
+  since: { fontFamily: staffFont, fontSize: 11, color: faint, marginTop: 2 },
+  section: { borderTopWidth: 1, borderTopColor: '#ecebe8', paddingVertical: 22, gap: 6 },
+  sectionTitle: { fontFamily: staffFont, fontSize: 13, fontWeight: '600', color: staffColors.ink, marginBottom: 6 },
+  sectionNote: { fontWeight: '400', fontSize: 12, color: faint },
+  text: { flex: 1, fontFamily: staffFont, fontSize: 13, lineHeight: 18, color: staffColors.soft },
+  quiet: { fontFamily: staffFont, fontSize: 13, color: faint },
+  line: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 4 },
+  lineTime: {
+    width: 38,
+    fontFamily: staffFont,
+    fontSize: 11,
+    color: staffColors.muted,
+    fontVariant: ['tabular-nums'],
+    paddingTop: 2,
+  },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: staffColors.ink, marginTop: 5 },
+  dotRing: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: staffColors.ink },
+  dotRed: { backgroundColor: red },
+  dotSoon: { backgroundColor: '#cfcecb' },
+  week: { gap: 10 },
+  weekRow: { flexDirection: 'row', alignItems: 'center' },
+  weekLabel: { width: 90, fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  weekDay: { flex: 1, textAlign: 'center', fontFamily: staffFont, fontSize: 11, color: faint },
+  weekCell: { flex: 1, alignItems: 'center', justifyContent: 'center', height: 22 },
+  badDot: { position: 'absolute', top: -1, right: '30%', width: 6, height: 6, borderRadius: 3, backgroundColor: red },
+  pill: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#e6e5e2' },
+  pillAll: { backgroundColor: staffColors.ink },
+  pillSome: { backgroundColor: '#8a8985' },
+  none: { fontFamily: staffFont, fontSize: 11, color: '#d6d5d1' },
+  member: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 3 },
+  avatar: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: '#f4f4f2',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  memberInitial: { fontFamily: staffFont, fontSize: 15, fontWeight: '700', color: staffColors.ink },
-
-  actions: { ...flex(2, 420), borderWidth: 1, borderColor: '#ececec', borderRadius: 22, padding: 24, gap: 16 },
-  action: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 4 },
-  actionDate: { minWidth: 70, fontFamily: staffFont, fontSize: 14, color: staffColors.muted },
-  actionWho: { fontFamily: staffFont, fontSize: 15, fontWeight: '500', color: staffColors.ink },
-  actionNote: { fontFamily: staffFont, fontSize: 15, color: staffColors.soft },
-  privacy: {
-    ...flex(1, 300),
-    alignSelf: 'flex-start',
-    backgroundColor: staffColors.block,
-    borderRadius: 22,
-    padding: 24,
-    gap: 12,
+  avatarText: { fontFamily: staffFont, fontSize: 11, fontWeight: '600', color: staffColors.ink },
+  memberName: { fontFamily: staffFont, fontSize: 13, fontWeight: '500', color: staffColors.ink },
+  noteRow: { flexDirection: 'row', gap: 10, paddingVertical: 3 },
+  noteDate: { width: 50, fontFamily: staffFont, fontSize: 11, color: staffColors.muted, paddingTop: 2 },
+  setup: { gap: 22 },
+  privacy: { fontFamily: staffFont, fontSize: 11, lineHeight: 16, color: faint, marginTop: 8 },
+  problem: { marginTop: 24, gap: 12, alignItems: 'flex-start' },
+  btn: {
+    height: 30,
+    paddingHorizontal: 14,
+    borderRadius: 15,
+    backgroundColor: staffColors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
   },
-  privacyText: { fontFamily: staffFont, fontSize: 15, lineHeight: 22, color: staffColors.ink },
-  bold: { fontWeight: '500' },
-  ghost: {
-    alignSelf: 'flex-start',
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.ink,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
+  btnGrey: {
+    height: 28,
+    paddingHorizontal: 13,
+    borderRadius: 14,
+    backgroundColor: '#f4f4f2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  ghostText: { fontFamily: staffFont, fontSize: 15, color: staffColors.ink },
+  btnText: { fontFamily: staffFont, fontSize: 12, fontWeight: '500', color: '#fff' },
 });

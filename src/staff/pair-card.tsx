@@ -5,10 +5,10 @@ import QRCode from 'react-native-qrcode-svg';
 import { pairingLink } from '@/lib/pairing';
 
 import { clock, pairingCode } from './data';
-import { staffColors, staffFont, staffText } from './theme';
+import { staffColors, staffFont } from './theme';
 
 /**
- * "Code for her phone", as in the New person frame. On New person and on Person while her phone isn't paired.
+ * "Pair their phone": on New person and on Person while their phone isn't paired.
  * The code lives 15 minutes, so it is only made at the visit, when someone taps the button (the same code and
  * QR as the family app's).
  */
@@ -29,7 +29,7 @@ export function PairCard({ personId, name }: { personId: string; name: string })
 
   return (
     <View style={styles.card}>
-      <Text style={[staffText.label, styles.label]}>Code for her phone</Text>
+      <Text style={styles.label}>Pair their phone</Text>
       {code ? (
         <>
           <View style={styles.qr} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -39,7 +39,7 @@ export function PairCard({ personId, name }: { personId: string; name: string })
             {`${code.value.slice(0, 3)} ${code.value.slice(3)}`}
           </Text>
           <View style={styles.steps}>
-            <Text style={styles.step}>1. Install Hilo on her phone</Text>
+            <Text style={styles.step}>1. Install Hilo on their phone</Text>
             <Text style={styles.step}>2. Scan the code with the Camera</Text>
             <Text style={styles.step}>{`3. ${name} says yes, then the first talk, together`}</Text>
           </View>
@@ -51,10 +51,10 @@ export function PairCard({ personId, name }: { personId: string; name: string })
       ) : (
         <>
           <Text style={[styles.step, styles.left]}>
-            Make it at the visit, with her phone in your hand: it works for 15 minutes.
+            Make the code at the visit, with their phone in your hand. It works for 15 minutes.
           </Text>
           <Pressable onPress={make} style={styles.button} accessibilityRole="button">
-            <Text style={styles.buttonText}>{busy ? 'Making the code…' : 'Get a code for her phone'}</Text>
+            <Text style={styles.buttonText}>{busy ? 'Making the code…' : 'Get a code'}</Text>
           </Pressable>
         </>
       )}
@@ -64,38 +64,30 @@ export function PairCard({ personId, name }: { personId: string; name: string })
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: staffColors.block,
-    borderRadius: 28,
-    padding: 28,
-    gap: 14,
-    alignItems: 'center',
-    maxWidth: 380,
-  },
-  label: { alignSelf: 'flex-start' },
-  qr: { padding: 12, borderRadius: 12, backgroundColor: '#fff' },
+  card: { gap: 10, alignItems: 'flex-start' },
+  label: { fontFamily: staffFont, fontSize: 13, fontWeight: '600', color: staffColors.ink },
+  qr: { padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#ecebe8', backgroundColor: '#fff' },
   code: {
     fontFamily: staffFont,
-    fontSize: 30,
-    fontWeight: '500',
-    letterSpacing: 2.4,
+    fontSize: 22,
+    fontWeight: '600',
+    letterSpacing: 2,
     color: staffColors.ink,
     fontVariant: ['tabular-nums'],
   },
   steps: { alignSelf: 'stretch', gap: 2 },
-  step: { fontFamily: staffFont, fontSize: 15, lineHeight: 25, color: staffColors.ink },
+  step: { fontFamily: staffFont, fontSize: 13, lineHeight: 20, color: staffColors.soft },
   left: { alignSelf: 'stretch' },
-  note: { fontFamily: staffFont, fontSize: 13, color: staffColors.muted },
-  link: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink, textDecorationLine: 'underline' },
+  note: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  link: { fontFamily: staffFont, fontSize: 12, color: staffColors.ink, textDecorationLine: 'underline' },
   button: {
-    alignSelf: 'stretch',
-    minHeight: 48,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: staffColors.ink,
-    borderRadius: 999,
-    paddingHorizontal: 22,
+    borderRadius: 15,
+    paddingHorizontal: 14,
   },
-  buttonText: { fontFamily: staffFont, fontSize: 15, fontWeight: '500', color: '#fff' },
-  error: { fontFamily: staffFont, fontSize: 14, color: staffColors.error },
+  buttonText: { fontFamily: staffFont, fontSize: 12, fontWeight: '500', color: '#fff' },
+  error: { fontFamily: staffFont, fontSize: 12.5, color: staffColors.error },
 });

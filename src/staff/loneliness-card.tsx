@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
 
 import { toast } from '@/components/toast';
 
@@ -50,7 +49,8 @@ const DUE_DAYS = 30;
 /** How long ago, in ms (outside the component: reading the clock isn't render-pure) */
 const ageMs = (iso: string) => Date.now() - new Date(iso).getTime();
 
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const day = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export function LonelinessCard({ personId, locale, me }: { personId: string; locale: string; me: string }) {
   const checks = useLoneliness(personId);
@@ -93,10 +93,7 @@ export function LonelinessCard({ personId, locale, me }: { personId: string; loc
     <View style={styles.card}>
       <View style={styles.headRow}>
         <View style={styles.head}>
-          <View style={styles.icon}>
-            <ScaleIcon />
-          </View>
-          <Text style={styles.label}>Loneliness · UCLA-3</Text>
+          <Text style={styles.label}>Loneliness check · UCLA-3</Text>
         </View>
         {checks.data && due && !asking ? (
           <View style={styles.dueChip}>
@@ -167,7 +164,10 @@ export function LonelinessCard({ personId, locale, me }: { personId: string; loc
               : `${day(last.taken_at)} · first check`}
           </Text>
           <View style={styles.buttons}>
-            <Pressable onPress={() => setAsking(true)} style={due ? styles.primary : styles.ghost} accessibilityRole="button">
+            <Pressable
+              onPress={() => setAsking(true)}
+              style={due ? styles.primary : styles.ghost}
+              accessibilityRole="button">
               <Text style={due ? styles.primaryText : styles.ghostText}>Ask the 3 questions</Text>
             </Pressable>
             {undoable ? (
@@ -180,7 +180,9 @@ export function LonelinessCard({ personId, locale, me }: { personId: string; loc
       ) : (
         <>
           <Text style={styles.big}>Not asked yet</Text>
-          <Text style={styles.detail}>Three short questions, at sign-up and then every month. Reports compare them.</Text>
+          <Text style={styles.detail}>
+            Three short questions, at sign-up and then every month. Reports compare them.
+          </Text>
           <Pressable onPress={() => setAsking(true)} style={styles.primary} accessibilityRole="button">
             <Text style={styles.primaryText}>Ask the 3 questions</Text>
           </Pressable>
@@ -190,91 +192,34 @@ export function LonelinessCard({ personId, locale, me }: { personId: string; loc
   );
 }
 
-function ScaleIcon() {
-  return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.7} strokeLinecap="round">
-      <Path d="M4 16h16" />
-      <Circle cx={8} cy={16} r={2.4} fill="#fff" />
-      <Path d="M6 10.5c1.2-2 2.9-3 6-3s4.8 1 6 3" />
-    </Svg>
-  );
-}
+const faint = '#b9b8b4';
+const pill = { height: 30, paddingHorizontal: 14, borderRadius: 15, justifyContent: 'center' as const };
 
 const styles = StyleSheet.create({
-  card: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 420,
-    minWidth: 0,
-    backgroundColor: staffColors.block,
-    borderRadius: 28,
-    padding: 24,
-    gap: 16,
-  },
+  card: { gap: 10 },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  icon: {
-    width: 40,
-    height: 40,
-    borderRadius: 99,
-    backgroundColor: staffColors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  label: {
-    fontFamily: staffFont,
-    fontSize: 13,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: staffColors.soft,
-  },
-  dueChip: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 99, backgroundColor: staffColors.ink },
-  dueText: { fontFamily: staffFont, fontSize: 13, color: '#fff' },
-  scoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
-  huge: { fontFamily: staffFont, fontSize: 52, lineHeight: 54, fontWeight: '500', letterSpacing: -2, color: staffColors.ink },
-  big: { fontFamily: staffFont, fontSize: 19, fontWeight: '500', color: staffColors.ink },
-  detail: { fontFamily: staffFont, fontSize: 14, lineHeight: 20, color: staffColors.soft },
-  form: { gap: 18 },
-  question: { gap: 6 },
-  qText: { fontFamily: staffFont, fontSize: 17, lineHeight: 23, fontWeight: '500', color: staffColors.ink },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  option: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 99,
-    backgroundColor: '#fff',
-    justifyContent: 'center',
-  },
-  optionOn: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 99,
-    backgroundColor: staffColors.ink,
-    justifyContent: 'center',
-  },
-  optionText: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink },
+  label: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  dueChip: { paddingVertical: 3, paddingHorizontal: 9, borderRadius: 99, backgroundColor: '#f4f4f2' },
+  dueText: { fontFamily: staffFont, fontSize: 11, color: staffColors.ink },
+  scoreRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  huge: { fontFamily: staffFont, fontSize: 26, fontWeight: '600', letterSpacing: -0.8, color: staffColors.ink },
+  big: { fontFamily: staffFont, fontSize: 14, fontWeight: '600', color: staffColors.ink },
+  detail: { fontFamily: staffFont, fontSize: 12.5, lineHeight: 18, color: staffColors.muted },
+  form: { gap: 14 },
+  question: { gap: 4 },
+  qText: { fontFamily: staffFont, fontSize: 14, lineHeight: 20, fontWeight: '600', color: staffColors.ink },
+  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 4 },
+  option: { ...pill, backgroundColor: '#f4f4f2' },
+  optionOn: { ...pill, backgroundColor: staffColors.ink },
+  optionText: { fontFamily: staffFont, fontSize: 12, color: staffColors.ink },
   optionTextOn: { color: '#fff' },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16 },
-  primary: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 99,
-    backgroundColor: staffColors.ink,
-    justifyContent: 'center',
-  },
-  primaryText: { fontFamily: staffFont, fontSize: 15, fontWeight: '500', color: '#fff' },
-  ghost: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.ink,
-    justifyContent: 'center',
-  },
-  ghostText: { fontFamily: staffFont, fontSize: 15, color: staffColors.ink },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  primary: { ...pill, alignSelf: 'flex-start', backgroundColor: staffColors.ink },
+  primaryText: { fontFamily: staffFont, fontSize: 12, fontWeight: '500', color: '#fff' },
+  ghost: { ...pill, alignSelf: 'flex-start', backgroundColor: '#f4f4f2' },
+  ghostText: { fontFamily: staffFont, fontSize: 12, fontWeight: '500', color: staffColors.ink },
   off: { opacity: 0.4 },
-  cancel: { fontFamily: staffFont, fontSize: 15, color: staffColors.muted },
-  error: { fontFamily: staffFont, fontSize: 14, color: staffColors.error },
+  cancel: { fontFamily: staffFont, fontSize: 12, color: faint },
+  error: { fontFamily: staffFont, fontSize: 12.5, color: staffColors.error },
 });

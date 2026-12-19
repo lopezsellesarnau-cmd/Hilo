@@ -25,8 +25,8 @@ const groups: { title?: string; items: Item[] }[] = [
   { title: 'Organisation', items: [{ label: 'Team', icon: <TeamIcon />, href: '/staff/team' }] },
 ];
 
-const initials = (name: string) =>
-  name
+const initials = (name: string | null | undefined) =>
+  (name ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)

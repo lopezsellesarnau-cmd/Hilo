@@ -1,311 +1,214 @@
-import { Link, router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 
-import { clock, usePeopleOverview, useTeam, type PersonOverview } from '@/staff/data';
+import { usePeopleOverview, useStaffActionsToday, useStaffSignals, useStaffToday } from '@/staff/data';
 import { PersonBot, shapesFor } from '@/staff/icons';
-import type { BotShape } from '@/components/live-bot';
 import { useStaff } from '@/staff/session';
-import { staffColors, staffFont, staffText } from '@/staff/theme';
+import { staffColors, staffFont } from '@/staff/theme';
 
-type Filter = 'all' | 'mine' | 'unpaired';
+type Filter = 'all' | 'need' | 'mine' | 'unpaired';
 
-const daysAgo = (iso: string) => Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-const since = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-
-/** "Today, 10:34" / "Yesterday" / "3 days ago" */
-function when(iso: string | null, none: string): string {
-  if (!iso) return none;
-  const d = new Date(iso);
-  if (d.toDateString() === new Date().toDateString()) return `Today, ${clock(iso)}`;
-  const n = Math.max(1, daysAgo(iso));
-  return n === 1 ? 'Yesterday' : `${n} days ago`;
-}
+const faint = '#b9b8b4';
+const red = '#d2453b';
+const display = '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif';
 
 /**
- * People: everyone in the organisation, as a list to search and open. Numbers only (last talk, pills,
- * family calls), never what she said. There is no People frame in the canvas: same language as Today.
+ * People: everyone in the organisation as a grid of their bots and names, nothing else. A bot is faded
+ * until the person talks with Hilo today and has a red dot while they need you (an alert nobody has
+ * followed up yet). Click one for their page. Search and a few filters on top.
  */
 export default function People() {
   const me = useStaff();
   const people = usePeopleOverview();
+  const signals = useStaffSignals();
+  const actions = useStaffActionsToday();
+  const today = useStaffToday();
   // From everyone, not the filtered list, so a search doesn't change anyone's shape
   const shapes = shapesFor(people.data ?? []);
-  const team = useTeam();
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
-  const { width } = useWindowDimensions();
-  // Narrow windows keep name, last talk and phone; carer, pills and family go into the line under the name
-  const wide = width >= 1180;
-
-  const carerName = (id: string | null) =>
-    id ? ((team.data ?? []).find((m) => m.user_id === id)?.display_name ?? 'Former staff') : null;
 
   const all = people.data ?? [];
-  const counts = {
+  const followed = new Set((actions.data ?? []).map((a) => a.person_id));
+  const needs = new Set((signals.data ?? []).map((s) => s.person_id).filter((id) => !followed.has(id)));
+  const talked = new Set((today.data?.people ?? []).filter((p) => p.talked).map((p) => p.id));
+  const counts: Record<Filter, number> = {
     all: all.length,
+    need: all.filter((p) => needs.has(p.id)).length,
     mine: all.filter((p) => p.carer_id === me.userId).length,
     unpaired: all.filter((p) => !p.paired).length,
   };
   const q = query.trim().toLocaleLowerCase();
   const shown = all
-    .filter((p) => (filter === 'mine' ? p.carer_id === me.userId : filter === 'unpaired' ? !p.paired : true))
+    .filter((p) =>
+      filter === 'need'
+        ? needs.has(p.id)
+        : filter === 'mine'
+          ? p.carer_id === me.userId
+          : filter === 'unpaired'
+            ? !p.paired
+            : true,
+    )
     .filter((p) => !q || p.display_name.toLocaleLowerCase().includes(q));
+
+  const filters: [Filter, string][] = [
+    ['all', 'All'],
+    ['need', 'Need you'],
+    ['mine', 'My people'],
+    ['unpaired', 'Phone not paired'],
+  ];
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <View style={styles.titles}>
-          <Text style={staffText.label}>{me.orgName}</Text>
+        <View>
           <Text style={styles.h1} accessibilityRole="header">
             People
           </Text>
+          <Text style={styles.sub}>
+            {people.data
+              ? `${all.length} ${all.length === 1 ? 'person' : 'people'}${counts.need ? ` · ${counts.need} need you today` : ''}`
+              : ' '}
+          </Text>
         </View>
-        <Link href="/staff/new" asChild>
-          <Pressable style={styles.primary} accessibilityRole="link">
-            <Text style={styles.primaryText}>+ New person</Text>
-          </Pressable>
-        </Link>
+        <Pressable onPress={() => router.push('/staff/new')} style={styles.btn} accessibilityRole="link">
+          <Text style={styles.btnText}>+ New person</Text>
+        </Pressable>
       </View>
 
       <View style={styles.controls}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Search by name"
-          placeholderTextColor="#8a8a86"
-          style={styles.search}
-          accessibilityLabel="Search by name"
-        />
-        <View style={styles.filters}>
-          {(
-            [
-              ['all', 'All'],
-              ['mine', 'My people'],
-              ['unpaired', 'Phone not paired'],
-            ] as const
-          ).map(([value, label]) => {
+        {filters
+          .filter(([value]) => value === 'all' || counts[value])
+          .map(([value, label]) => {
             const on = filter === value;
             return (
               <Pressable
                 key={value}
                 onPress={() => setFilter(value)}
-                style={on ? styles.filterOn : styles.filter}
+                style={[styles.chip, on && styles.chipOn]}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}>
-                <Text style={[styles.filterText, on && styles.filterTextOn]}>{`${label} · ${counts[value]}`}</Text>
+                {value === 'need' ? <View style={[styles.chipDot, on && { backgroundColor: '#fff' }]} /> : null}
+                <Text style={[styles.chipText, on && { color: '#fff' }]}>{label}</Text>
               </Pressable>
             );
           })}
-        </View>
+        <TextInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Search"
+          placeholderTextColor={faint}
+          style={styles.search}
+          accessibilityLabel="Search by name"
+        />
       </View>
 
       {people.error ? (
-        <View style={styles.card}>
-          <Text style={staffText.body}>{"The list didn't load. Check the connection and try again."}</Text>
-          <Pressable onPress={people.reload} style={styles.ghost} accessibilityRole="button">
-            <Text style={styles.ghostText}>Try again</Text>
+        <View style={styles.problem}>
+          <Text style={styles.problemText}>The list didn’t load. Check the connection.</Text>
+          <Pressable onPress={people.reload} style={styles.btnGrey} accessibilityRole="button">
+            <Text style={[styles.btnText, { color: staffColors.ink }]}>Try again</Text>
           </Pressable>
         </View>
-      ) : !people.data ? (
-        <Text style={staffText.note}>Loading…</Text>
-      ) : !all.length ? (
-        <View style={styles.card}>
-          <Text style={styles.emptyTitle}>Nobody here yet</Text>
-          <Text style={staffText.note}>People you add with New person will show up here.</Text>
+      ) : !people.data ? null : !all.length ? (
+        <Text style={styles.note}>Nobody here yet. Add the first person you visit with + New person.</Text>
+      ) : shown.length ? (
+        <View style={styles.grid}>
+          {shown.map((p, i) => (
+            <Animated.View key={p.id} entering={FadeIn.delay(Math.min(i, 30) * 18).duration(300)}>
+              <Pressable
+                onPress={() => router.push(`/staff/person/${p.id}` as Href)}
+                accessibilityRole="button"
+                accessibilityLabel={`${p.display_name}${needs.has(p.id) ? ', needs you today' : ''}`}
+                style={({ hovered }: { hovered?: boolean }) => [styles.tile, hovered && styles.tileHover]}>
+                <View style={{ opacity: !today.data || talked.has(p.id) ? 1 : 0.3 }}>
+                  <PersonBot shape={shapes[p.id]} size={46} />
+                </View>
+                {needs.has(p.id) ? <View style={styles.flag} /> : null}
+                <Text style={styles.name} numberOfLines={2}>
+                  {p.display_name}
+                </Text>
+              </Pressable>
+            </Animated.View>
+          ))}
         </View>
       ) : (
-        <View style={styles.table}>
-          <View style={styles.headRow}>
-            <Text style={[staffText.label, styles.colName]}>Name</Text>
-            {wide ? <Text style={[staffText.label, styles.col]}>Carer</Text> : null}
-            <Text style={[staffText.label, styles.col]}>Last talk</Text>
-            {wide ? <Text style={[staffText.label, styles.col]}>Pills · 7 days</Text> : null}
-            {wide ? <Text style={[staffText.label, styles.col]}>Family</Text> : null}
-            <Text style={[staffText.label, styles.colPhone]}>Phone</Text>
-          </View>
-          {shown.length ? (
-            shown.map((p) => <Row key={p.id} person={p} shape={shapes[p.id]} carer={carerName(p.carer_id)} wide={wide} />)
-          ) : (
-            <Text style={[staffText.note, styles.noMatch]}>
-              {filter === 'mine' && !q ? 'Nobody has you as their carer yet.' : 'Nobody matches.'}
-            </Text>
-          )}
-        </View>
+        <Text style={styles.note}>
+          {filter === 'mine' && !q ? 'Nobody has you as their carer yet.' : 'Nobody matches.'}
+        </Text>
       )}
+      {people.data && all.length ? (
+        <Text style={styles.key}>Faded: hasn’t talked with Hilo today · red: needs you</Text>
+      ) : null}
     </ScrollView>
   );
 }
 
-function Row({
-  person: p,
-  shape,
-  carer,
-  wide,
-}: {
-  person: PersonOverview;
-  shape: BotShape | undefined;
-  carer: string | null;
-  wide: boolean;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const pct = p.pills_due_7d ? Math.round((100 * p.pills_taken_7d) / p.pills_due_7d) : null;
-  const pills = pct === null ? 'No pills' : `${pct} %`;
-  const pillsDetail = pct === null ? null : `${p.pills_taken_7d} of ${p.pills_due_7d}`;
-  const family = p.family_members ? `${p.family_members} in family` : 'No family yet';
-  const familyDetail = p.family_members ? `Last call: ${when(p.last_call, 'none yet')}` : null;
-  // Same rule as the no_talk alert on Today: 2 days or more without a talk (only once her phone is paired)
-  const quiet = p.paired && (!p.last_talk || daysAgo(p.last_talk) >= 2);
-
-  return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/staff/person/[id]', params: { id: p.id } })}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
-      style={hovered ? styles.rowHover : styles.row}
-      accessibilityRole="link"
-      accessibilityLabel={`Open ${p.display_name}`}>
-      <View style={[styles.colName, styles.nameCell]}>
-        <View style={styles.avatar}>
-          <PersonBot shape={shape} />
-        </View>
-        <View style={styles.nameText}>
-          <Text style={styles.name} numberOfLines={1}>
-            {p.display_name}
-          </Text>
-          <Text style={staffText.note} numberOfLines={1}>
-            {wide
-              ? `Since ${since(p.created_at)}`
-              : [carer ?? 'No carer', pills, family].join(' · ')}
-          </Text>
-        </View>
-      </View>
-      {wide ? (
-        <Text style={[styles.cell, styles.col, !carer && styles.muted]} numberOfLines={1}>
-          {carer ?? 'Not assigned'}
-        </Text>
-      ) : null}
-      <View style={styles.col}>
-        <Text style={[styles.cell, quiet && styles.strong]}>{when(p.last_talk, p.paired ? 'No talk yet' : '—')}</Text>
-        {p.paired ? <Text style={staffText.note}>{`${p.talks_7d} in 7 days`}</Text> : null}
-      </View>
-      {wide ? (
-        <View style={styles.col}>
-          <Text style={[styles.cell, pct !== null && pct < 80 && styles.strong]}>{pills}</Text>
-          {pillsDetail ? <Text style={staffText.note}>{pillsDetail}</Text> : null}
-        </View>
-      ) : null}
-      {wide ? (
-        <View style={styles.col}>
-          <Text style={styles.cell}>{family}</Text>
-          {familyDetail ? <Text style={staffText.note}>{familyDetail}</Text> : null}
-        </View>
-      ) : null}
-      <View style={styles.colPhone}>
-        <View style={p.paired ? styles.chip : styles.chipWarn}>
-          <Text style={styles.chipText}>{p.paired ? 'Paired' : 'Not paired'}</Text>
-        </View>
-      </View>
-    </Pressable>
-  );
-}
-
-const row = {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 16,
-  paddingVertical: 14,
-  paddingHorizontal: 16,
-  borderRadius: 18,
-} as const;
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: staffColors.page },
-  content: { paddingTop: 48, paddingHorizontal: 56, paddingBottom: 64, gap: 32, maxWidth: 1320 },
-  header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 24 },
-  titles: { gap: 10 },
-  h1: { fontFamily: staffFont, fontSize: 44, lineHeight: 46, fontWeight: '500', letterSpacing: -1.5, color: staffColors.ink },
-  primary: {
-    minHeight: 48,
-    paddingHorizontal: 22,
-    borderRadius: 99,
-    backgroundColor: staffColors.ink,
+  content: { paddingTop: 40, paddingHorizontal: 40, paddingBottom: 64, maxWidth: 1180 },
+  header: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 },
+  h1: { fontFamily: display, fontSize: 24, fontWeight: '600', letterSpacing: -0.6, color: staffColors.ink },
+  sub: { fontFamily: staffFont, fontSize: 13, color: staffColors.muted, marginTop: 4 },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 22 },
+  chip: {
+    height: 28,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#f4f4f2',
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
   },
-  primaryText: { fontFamily: staffFont, fontSize: 15, fontWeight: '500', color: '#fff' },
-
-  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+  chipOn: { backgroundColor: staffColors.ink },
+  chipDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: red },
+  chipText: { fontFamily: staffFont, fontSize: 12, color: staffColors.ink },
   search: {
-    flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 260,
-    maxWidth: 420,
-    minHeight: 48,
-    paddingHorizontal: 20,
-    borderRadius: 99,
-    backgroundColor: staffColors.block,
+    marginLeft: 'auto',
+    height: 30,
+    width: 200,
+    borderRadius: 15,
+    backgroundColor: '#f4f4f2',
+    paddingHorizontal: 14,
     fontFamily: staffFont,
-    fontSize: 15,
+    fontSize: 12,
     color: staffColors.ink,
-  },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  filter: {
-    minHeight: 40,
-    paddingHorizontal: 16,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.line,
+    outlineWidth: 0,
+  } as TextStyle,
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 22 },
+  tile: {
+    width: 132,
+    height: 128,
+    borderRadius: 16,
+    alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
   },
-  filterOn: {
-    minHeight: 40,
-    paddingHorizontal: 16,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.ink,
+  tileHover: { backgroundColor: '#f4f4f2' },
+  flag: { position: 'absolute', top: 18, right: 34, width: 8, height: 8, borderRadius: 4, backgroundColor: red },
+  name: { fontFamily: staffFont, fontSize: 12.5, fontWeight: '500', color: staffColors.ink, textAlign: 'center' },
+  key: { fontFamily: staffFont, fontSize: 11, color: faint, marginTop: 24 },
+  note: { fontFamily: staffFont, fontSize: 13, color: staffColors.muted, marginTop: 24 },
+  btn: {
+    height: 30,
+    paddingHorizontal: 14,
+    borderRadius: 15,
     backgroundColor: staffColors.ink,
-    justifyContent: 'center',
-  },
-  filterText: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink, fontVariant: ['tabular-nums'] },
-  filterTextOn: { color: '#fff' },
-
-  table: { gap: 4 },
-  headRow: { ...row, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: staffColors.line, borderRadius: 0 },
-  row: { ...row },
-  rowHover: { ...row, backgroundColor: staffColors.active },
-  colName: { flexGrow: 2, flexShrink: 1, flexBasis: 240, minWidth: 0 },
-  col: { flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0 },
-  colPhone: { flexGrow: 0, flexShrink: 0, flexBasis: 110, alignItems: 'flex-start' },
-  nameCell: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 99,
-    borderWidth: 3,
-    borderColor: staffColors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  nameText: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontFamily: staffFont, fontSize: 17, fontWeight: '500', color: staffColors.ink },
-  cell: { fontFamily: staffFont, fontSize: 15, color: staffColors.ink, fontVariant: ['tabular-nums'] },
-  strong: { fontWeight: '600' },
-  muted: { color: staffColors.muted },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 99, backgroundColor: staffColors.block },
-  chipWarn: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 99, borderWidth: 1, borderColor: staffColors.ink },
-  chipText: { fontFamily: staffFont, fontSize: 13, color: staffColors.ink },
-  noMatch: { paddingVertical: 20, paddingHorizontal: 16 },
-
-  card: { backgroundColor: staffColors.block, borderRadius: 28, padding: 28, gap: 12 },
-  emptyTitle: { fontFamily: staffFont, fontSize: 18, fontWeight: '500', color: staffColors.ink },
-  ghost: {
-    alignSelf: 'flex-start',
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.line,
-    paddingHorizontal: 22,
-    paddingVertical: 11,
+  btnGrey: {
+    height: 28,
+    paddingHorizontal: 13,
+    borderRadius: 14,
+    backgroundColor: '#f4f4f2',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  ghostText: { fontFamily: staffFont, fontSize: 15, color: staffColors.ink },
+  btnText: { fontFamily: staffFont, fontSize: 12, fontWeight: '500', color: '#fff' },
+  problem: { marginTop: 24, gap: 12, alignItems: 'flex-start' },
+  problemText: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink },
 });
