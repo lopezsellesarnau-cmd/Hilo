@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
-import { StaffContext, useStaffSession } from '@/staff/session';
+import { reloadStaffSession, StaffContext, useStaffSession } from '@/staff/session';
 import { CreateOrganisation, PickOrganisationBot, setWantsToStart, wantsToStart } from '@/staff/onboarding';
 import { Sidebar } from '@/staff/sidebar';
 import { staffColors, staffFont, staffText } from '@/staff/theme';
@@ -64,6 +64,26 @@ export default function StaffLayout() {
         {head}
         <CreateOrganisation email={session.email} />
       </>
+    );
+  }
+
+  if (session.status === 'error') {
+    return (
+      <View style={[styles.page, styles.center]}>
+        {head}
+        <View style={styles.box}>
+          <Text style={staffText.title}>Couldn’t check your account</Text>
+          <Text style={[staffText.body, styles.gap]}>
+            {`${session.email} is signed in, but Hilo couldn't check its organisation (${session.message}). Try again, or sign out and back in.`}
+          </Text>
+          <Pressable onPress={reloadStaffSession} style={styles.button} accessibilityRole="button">
+            <Text style={styles.buttonText}>Try again</Text>
+          </Pressable>
+          <Pressable onPress={() => supabase.auth.signOut()} accessibilityRole="button">
+            <Text style={styles.link}>Sign out</Text>
+          </Pressable>
+        </View>
+      </View>
     );
   }
 

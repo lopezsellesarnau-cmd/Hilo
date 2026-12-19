@@ -1,15 +1,36 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
-import { clock, useAccessLog, useStaffPeople, useTeam, type AccessEntry, type TeamMember } from '@/staff/data';
+import {
+  clock,
+  useAccessLog,
+  usePeopleOverview,
+  useStaffPeople,
+  useTeam,
+  type AccessEntry,
+  type TeamMember,
+} from '@/staff/data';
 import { DevicesSection } from '@/staff/devices-section';
 import { useStaff } from '@/staff/session';
-import { staffColors, staffFont, staffText } from '@/staff/theme';
+import { staffColors, staffFont } from '@/staff/theme';
 
 const PERIODS = [7, 30, 90] as const;
+const faint = '#b9b8b4';
+const display = '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif';
 
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const month = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+/** "Today", "Yesterday", "Wed 17 Dec" */
+const dayTitle = (iso: string) => {
+  const d = new Date(iso);
+  const start = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const n = Math.round((start(new Date()) - start(d)) / 86_400_000);
+  return n === 0
+    ? 'Today'
+    : n === 1
+      ? 'Yesterday'
+      : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+};
 
 const initials = (name: string | null | undefined) =>
   (name ?? '')
@@ -23,69 +44,107 @@ const roleName = (role: TeamMember['role']) =>
   role === 'admin' ? 'Coordinator' : role === 'clinician' ? 'Clinician' : 'Carer';
 
 /**
- * Team: the organisation's staff, and for coordinators the access log (who opened whose page or the reports,
- * and when). The database writes the log (staff_access_log migration); nobody can change or delete it.
- * Adding or removing staff is still done by Hilo: there is no invite flow yet.
+ * Team, in the quiet style: the staff as small tiles (who they are, their role, how many people they look
+ * after), the access log as a day-by-day feed, and on the side the browsers that open documents and how
+ * to add someone. Coordinators see the log and the browsers; carers see the team.
+ * The database writes the log (staff_access_log migration); nobody can change or delete it.
  */
 export default function Team() {
   const me = useStaff();
   const team = useTeam();
+  const overview = usePeopleOverview();
   const admin = me.role === 'admin';
+  const looksAfter = (id: string) => (overview.data ?? []).filter((p) => p.carer_id === id).length;
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <View style={styles.titles}>
-        <Text style={staffText.label}>{me.orgName}</Text>
+    <ScrollView style={styles.page} contentContainerStyle={styles.column}>
+      <View style={styles.head}>
         <Text style={styles.h1} accessibilityRole="header">
           Team
         </Text>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.h2}>{team.data ? `Staff · ${team.data.length}` : 'Staff'}</Text>
-        {team.error ? (
-          <Failed onRetry={team.reload} />
-        ) : !team.data ? (
-          <Text style={staffText.note}>Loading…</Text>
-        ) : (
-          <View style={styles.table}>
-            {team.data.map((m) => (
-              <View key={m.user_id} style={styles.row}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{initials(m.display_name)}</Text>
-                </View>
-                <View style={styles.nameText}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {m.user_id === me.userId ? `${m.display_name} (you)` : m.display_name}
-                  </Text>
-                  <Text style={staffText.note}>{`Since ${day(m.created_at)}`}</Text>
-                </View>
-                <View style={m.role === 'admin' ? styles.chipDark : styles.chip}>
-                  <Text style={[styles.chipText, m.role === 'admin' && styles.chipTextDark]}>{roleName(m.role)}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-        <Text style={staffText.note}>
-          To add someone, remove someone or change a role, write to Hilo at lopezsellesarnau@gmail.com.
+        <Text style={styles.sub}>
+          {me.orgName}
+          {team.data ? ` · ${team.data.length} ${team.data.length === 1 ? 'person' : 'people'}` : ''}
         </Text>
       </View>
 
-      {admin ? <DevicesSection me={me} /> : null}
-
-      {admin ? (
-        <AccessLog team={team.data ?? []} />
+      {team.error ? (
+        <Failed onRetry={team.reload} />
       ) : (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Access log</Text>
-          <Text style={staffText.note}>
-            Every time someone opens a person&apos;s page or the reports, Hilo writes it down. Only coordinators can see
-            the log.
-          </Text>
+        <View style={styles.grid}>
+          {(team.data ?? []).map((m, i) => {
+            const n = looksAfter(m.user_id);
+            return (
+              <Animated.View
+                key={m.user_id}
+                entering={FadeInDown.delay(i * 40).duration(300)}
+                style={[styles.tile, m.user_id === me.userId && styles.tileMe]}>
+                <View style={[styles.avatar, m.role === 'admin' && styles.avatarAdmin]}>
+                  <Text style={[styles.avatarText, m.role === 'admin' && { color: '#fff' }]}>
+                    {initials(m.display_name)}
+                  </Text>
+                </View>
+                <Text style={styles.name} numberOfLines={1}>
+                  {m.display_name}
+                  {m.user_id === me.userId ? <Text style={styles.you}>{'  you'}</Text> : null}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {roleName(m.role)}
+                  {n ? ` · ${n} ${n === 1 ? 'person' : 'people'}` : ''}
+                </Text>
+                <Text style={styles.since}>Since {month(m.created_at)}</Text>
+              </Animated.View>
+            );
+          })}
         </View>
       )}
+
+      <View style={styles.columns}>
+        <View style={styles.main}>
+          {admin ? (
+            <AccessLog team={team.data ?? []} />
+          ) : (
+            <View style={styles.section}>
+              <Text style={styles.h2}>Access log</Text>
+              <Text style={styles.text}>
+                Every time someone opens a person’s page or the reports, Hilo writes it down. Only coordinators can see
+                the log.
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <View style={styles.side}>
+          {admin ? (
+            <View style={styles.section}>
+              <DevicesSection me={me} />
+            </View>
+          ) : null}
+          <View style={styles.section}>
+            <Text style={styles.h2}>Adding someone</Text>
+            <Text style={styles.text}>
+              To add someone, remove someone or change a role, write to Hilo at lopezsellesarnau@gmail.com. Everyone
+              signs in with their work email and a second step.
+            </Text>
+          </View>
+          <View style={styles.section}>
+            <Text style={styles.h2}>Roles</Text>
+            <Role name="Coordinator" text="Sees everything, the access log, and lets browsers open documents." />
+            <Role name="Carer" text="Sees the people, adds and follows them up." />
+            <Role name="Clinician" text="Also sees the clinical timeline." />
+          </View>
+        </View>
+      </View>
     </ScrollView>
+  );
+}
+
+function Role({ name, text }: { name: string; text: string }) {
+  return (
+    <Text style={[styles.text, { marginBottom: 4 }]}>
+      <Text style={{ fontWeight: '600', color: staffColors.ink }}>{name}</Text>
+      {`  ${text}`}
+    </Text>
   );
 }
 
@@ -103,64 +162,74 @@ function AccessLog({ team }: { team: TeamMember[] }) {
       : ((people.data ?? []).find((p) => p.id === e.person_id)?.display_name ?? 'A person');
 
   const shown = (log.data ?? []).filter((e) => !who || e.user_id === who);
+  // Day by day, newest first
+  const days_: { title: string; rows: AccessEntry[] }[] = [];
+  for (const e of shown) {
+    const title = dayTitle(e.at);
+    if (days_[days_.length - 1]?.title !== title) days_.push({ title, rows: [] });
+    days_[days_.length - 1].rows.push(e);
+  }
 
   return (
     <View style={styles.section}>
-      <View style={styles.logHeader}>
-        <View style={styles.logTitles}>
-          <Text style={styles.h2}>Access log</Text>
-          <Text style={staffText.note}>
-            Every time someone on the staff opens a person&apos;s page or the reports. Written by the database: nobody
-            can change or delete it.
-          </Text>
-        </View>
+      <View style={styles.logHead}>
+        <Text style={styles.h2}>
+          Access log<Text style={styles.note}>{'  who opened what · written by the database, nobody can edit it'}</Text>
+        </Text>
         {shown.length ? (
           <Pressable
             onPress={() => downloadCsv(shown, days, me.orgName, staffName, opened)}
-            style={styles.outline}
+            style={styles.chip}
             accessibilityRole="button">
-            <Text style={styles.outlineText}>Download CSV</Text>
+            <Text style={styles.chipText}>CSV</Text>
           </Pressable>
         ) : null}
       </View>
 
       <View style={styles.filters}>
         {PERIODS.map((d) => (
-          <Chip key={d} label={`Last ${d} days`} on={days === d} onPress={() => setDays(d)} />
+          <Chip key={d} label={`${d} days`} on={days === d} onPress={() => setDays(d)} />
         ))}
         <View style={styles.divider} />
         <Chip label="Everyone" on={!who} onPress={() => setWho(null)} />
         {team.map((m) => (
-          <Chip key={m.user_id} label={m.display_name} on={who === m.user_id} onPress={() => setWho(m.user_id)} />
+          <Chip
+            key={m.user_id}
+            label={
+              (m.display_name ?? '').split(/\s+/).filter((w) => !/^(dr|mr|mrs|ms|nurse)\.?$/i.test(w))[0] || 'Someone'
+            }
+            on={who === m.user_id}
+            onPress={() => setWho(m.user_id)}
+          />
         ))}
       </View>
 
       {log.error ? (
         <Failed onRetry={log.reload} />
-      ) : !log.data ? (
-        <Text style={staffText.note}>Loading…</Text>
-      ) : !shown.length ? (
-        <Text style={[staffText.note, styles.empty]}>Nothing opened in this period.</Text>
+      ) : !log.data ? null : !shown.length ? (
+        <Text style={styles.quiet}>Nothing opened in this period.</Text>
       ) : (
-        <View style={styles.table}>
-          <View style={styles.headRow}>
-            <Text style={[staffText.label, styles.colWhen]}>When</Text>
-            <Text style={[staffText.label, styles.col]}>Who</Text>
-            <Text style={[staffText.label, styles.col]}>Opened</Text>
-          </View>
-          {shown.map((e) => (
-            <View key={e.id} style={styles.logRow}>
-              <Text style={[styles.cell, styles.colWhen]}>{`${day(e.at)}, ${clock(e.at)}`}</Text>
-              <Text style={[styles.cell, styles.col, !e.user_id && styles.muted]} numberOfLines={1}>
-                {staffName(e.user_id)}
-              </Text>
-              <Text style={[styles.cell, styles.col]} numberOfLines={1}>
-                {opened(e)}
-              </Text>
-            </View>
+        <View>
+          {days_.map((d, i) => (
+            <Animated.View key={d.title} entering={FadeIn.delay(Math.min(i, 6) * 60).duration(300)}>
+              <Text style={styles.day}>{d.title}</Text>
+              {d.rows.map((e) => (
+                <View key={e.id} style={styles.logRow}>
+                  <Text style={styles.time}>{clock(e.at)}</Text>
+                  <View style={[styles.dot, e.what === 'report' && styles.dotRing]} />
+                  <Text style={styles.text} numberOfLines={1}>
+                    <Text style={[styles.strong, !e.user_id && { color: staffColors.muted }]}>
+                      {staffName(e.user_id)}
+                    </Text>
+                    <Text style={{ color: staffColors.muted }}> opened </Text>
+                    <Text style={styles.strong}>{opened(e)}</Text>
+                  </Text>
+                </View>
+              ))}
+            </Animated.View>
           ))}
           {log.data.length === 1000 ? (
-            <Text style={[staffText.note, styles.empty]}>Showing the latest 1,000. Choose a shorter period.</Text>
+            <Text style={styles.quiet}>Showing the latest 1,000. Choose a shorter period.</Text>
           ) : null}
         </View>
       )}
@@ -172,20 +241,20 @@ function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () 
   return (
     <Pressable
       onPress={onPress}
-      style={on ? styles.filterOn : styles.filter}
+      style={[styles.chip, on && styles.chipOn]}
       accessibilityRole="radio"
       accessibilityState={{ checked: on }}>
-      <Text style={[styles.filterText, on && styles.filterTextOn]}>{label}</Text>
+      <Text style={[styles.chipText, on && { color: '#fff' }]}>{label}</Text>
     </Pressable>
   );
 }
 
 function Failed({ onRetry }: { onRetry: () => void }) {
   return (
-    <View style={styles.card}>
-      <Text style={staffText.body}>{"This didn't load. Check the connection and try again."}</Text>
-      <Pressable onPress={onRetry} style={styles.outline} accessibilityRole="button">
-        <Text style={styles.outlineText}>Try again</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 }}>
+      <Text style={styles.text}>{"This didn't load. Check the connection."}</Text>
+      <Pressable onPress={onRetry} style={styles.chip} accessibilityRole="button">
+        <Text style={styles.chipText}>Try again</Text>
       </Pressable>
     </View>
   );
@@ -210,86 +279,51 @@ function downloadCsv(
   URL.revokeObjectURL(url);
 }
 
-const row = {
-  flexDirection: 'row',
-  alignItems: 'center',
-  gap: 16,
-  paddingVertical: 12,
-  paddingHorizontal: 16,
-} as const;
-
-const chip = {
-  minHeight: 40,
-  paddingHorizontal: 16,
-  borderRadius: 99,
-  borderWidth: 1,
-  justifyContent: 'center',
-} as const;
-
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: staffColors.page },
-  content: { paddingTop: 48, paddingHorizontal: 56, paddingBottom: 64, gap: 48, maxWidth: 1100 },
-  titles: { gap: 10 },
-  h1: {
-    fontFamily: staffFont,
-    fontSize: 44,
-    lineHeight: 46,
-    fontWeight: '500',
-    letterSpacing: -1.5,
-    color: staffColors.ink,
-  },
-  h2: { fontFamily: staffFont, fontSize: 22, fontWeight: '500', letterSpacing: -0.5, color: staffColors.ink },
-  section: { gap: 16 },
+  column: { width: '100%', maxWidth: 1180, paddingTop: 32, paddingHorizontal: 44, paddingBottom: 72 },
+  head: { gap: 4, paddingBottom: 22 },
+  h1: { fontFamily: display, fontSize: 24, fontWeight: '600', letterSpacing: -0.6, color: staffColors.ink },
+  sub: { fontFamily: staffFont, fontSize: 13, color: staffColors.muted },
+  h2: { fontFamily: staffFont, fontSize: 13, fontWeight: '600', color: staffColors.ink, marginBottom: 4 },
+  note: { fontWeight: '400', fontSize: 12, color: faint },
+  text: { flexShrink: 1, fontFamily: staffFont, fontSize: 13, lineHeight: 19, color: staffColors.soft },
+  strong: { fontWeight: '600', color: staffColors.ink },
+  quiet: { fontFamily: staffFont, fontSize: 13, color: faint, paddingVertical: 8 },
 
-  table: { gap: 2 },
-  row: { ...row, borderBottomWidth: 1, borderBottomColor: staffColors.line },
-  headRow: { ...row, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: staffColors.line },
-  logRow: { ...row, paddingVertical: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 28 },
+  tile: { width: 168, padding: 14, borderRadius: 16, backgroundColor: '#f4f4f2', gap: 3 },
+  tileMe: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ecebe8' },
   avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 99,
-    backgroundColor: staffColors.active,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 8,
   },
-  avatarText: { fontFamily: staffFont, fontSize: 14, fontWeight: '700', color: staffColors.ink },
-  nameText: { flex: 1, minWidth: 0, gap: 2 },
-  name: { fontFamily: staffFont, fontSize: 17, fontWeight: '500', color: staffColors.ink },
-  chip: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 99, backgroundColor: staffColors.block },
-  chipDark: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 99, backgroundColor: staffColors.ink },
-  chipText: { fontFamily: staffFont, fontSize: 13, color: staffColors.ink },
-  chipTextDark: { color: '#fff' },
+  avatarAdmin: { backgroundColor: staffColors.ink },
+  avatarText: { fontFamily: staffFont, fontSize: 12, fontWeight: '700', color: staffColors.ink },
+  name: { fontFamily: staffFont, fontSize: 13, fontWeight: '600', color: staffColors.ink },
+  you: { fontWeight: '400', fontSize: 11, color: faint },
+  meta: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  since: { fontFamily: staffFont, fontSize: 11, color: faint },
 
-  logHeader: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    gap: 16,
-  },
-  logTitles: { flexShrink: 1, flexBasis: 480, gap: 6 },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  divider: { width: 1, height: 24, marginHorizontal: 4, backgroundColor: staffColors.line },
-  filter: { ...chip, borderColor: staffColors.line },
-  filterOn: { ...chip, borderColor: staffColors.ink, backgroundColor: staffColors.ink },
-  filterText: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink },
-  filterTextOn: { color: '#fff' },
-  colWhen: { flexGrow: 0, flexShrink: 0, flexBasis: 190 },
-  col: { flexGrow: 1, flexShrink: 1, flexBasis: 160, minWidth: 0 },
-  cell: { fontFamily: staffFont, fontSize: 15, color: staffColors.ink, fontVariant: ['tabular-nums'] },
-  muted: { color: staffColors.muted },
-  empty: { paddingVertical: 20, paddingHorizontal: 16 },
+  columns: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 56, alignItems: 'flex-start' },
+  main: { flexGrow: 3, flexShrink: 1, flexBasis: 460, minWidth: 0 },
+  side: { flexGrow: 2, flexShrink: 1, flexBasis: 300, minWidth: 0, maxWidth: 420 },
+  section: { borderTopWidth: 1, borderTopColor: '#ecebe8', paddingVertical: 20, gap: 8 },
 
-  card: { backgroundColor: staffColors.block, borderRadius: 28, padding: 28, gap: 12 },
-  cardTitle: { fontFamily: staffFont, fontSize: 18, fontWeight: '500', color: staffColors.ink },
-  outline: {
-    alignSelf: 'flex-start',
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.line,
-    paddingHorizontal: 22,
-    paddingVertical: 11,
-  },
-  outlineText: { fontFamily: staffFont, fontSize: 15, color: staffColors.ink },
+  logHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingBottom: 6 },
+  divider: { width: 1, height: 18, marginHorizontal: 4, backgroundColor: '#ecebe8' },
+  chip: { height: 28, paddingHorizontal: 12, borderRadius: 14, backgroundColor: '#f4f4f2', justifyContent: 'center' },
+  chipOn: { backgroundColor: staffColors.ink },
+  chipText: { fontFamily: staffFont, fontSize: 12, color: staffColors.ink },
+  day: { fontFamily: staffFont, fontSize: 11, fontWeight: '600', color: faint, paddingTop: 14, paddingBottom: 4 },
+  logRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  time: { width: 38, fontFamily: staffFont, fontSize: 11, color: faint, fontVariant: ['tabular-nums'] },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: staffColors.ink },
+  dotRing: { backgroundColor: '#fff', borderWidth: 1.5, borderColor: staffColors.ink },
 });

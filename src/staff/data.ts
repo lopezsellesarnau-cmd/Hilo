@@ -389,6 +389,21 @@ export type Report = {
   loneliness: { people: number; followed: number; start: number | null; now: number | null; first_only: number | null };
 };
 
+const NO_LONELINESS: Report['loneliness'] = { people: 0, followed: 0, start: null, now: null, first_only: null };
+
+/** A report with every part there, even if the database left one out (an older staff_report, or no data) */
+function fillReport(raw: unknown): Report | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Partial<Report>;
+  return {
+    ...(r as Report),
+    alerts_by_kind: r.alerts_by_kind ?? {},
+    weeks: r.weeks ?? [],
+    carers: r.carers ?? [],
+    loneliness: { ...NO_LONELINESS, ...(r.loneliness ?? {}) },
+  };
+}
+
 /** The report for [from, to] (local days, 'YYYY-MM-DD') and, when given, the period before it to compare. */
 export function useReport(
   orgId: string,
@@ -416,7 +431,7 @@ export function useReport(
       const e = a.error || b.error;
       if (e && __DEV__) console.warn('staff_report', e);
       setError(!!e);
-      if (!e) setLoaded({ key, value: { now: a.data as Report, before: (b.data as Report | null) ?? null } });
+      if (!e) setLoaded({ key, value: { now: fillReport(a.data)!, before: fillReport(b.data) } });
     });
     return () => {
       live = false;

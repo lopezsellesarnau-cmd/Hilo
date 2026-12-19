@@ -43,8 +43,15 @@ export function CreateOrganisation({ email }: { email: string }) {
       shape,
     });
     setBusy(false);
+    if (error?.message.includes('Already in an organisation')) {
+      // It was made already (a second click, or the page didn't move on): go in
+      setWantsToStart(false);
+      return reloadStaffSession();
+    }
     if (error)
-      return setProblem(error.message.includes('family app') ? error.message : 'Couldn’t create it. Try again.');
+      return setProblem(
+        error.message.includes('family app') ? error.message : `Couldn’t create it (${error.message}). Try again.`,
+      );
     setWantsToStart(false);
     setStep('welcome');
     setTimeout(reloadStaffSession, 1600);

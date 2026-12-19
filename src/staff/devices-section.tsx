@@ -23,7 +23,15 @@ export function DevicesSection({ me }: { me: StaffMember }) {
   }, [me.orgId, me.userId]);
   useEffect(load, [load]);
 
-  if (!state || state.kind === 'none') return null;
+  if (!state) return null;
+  if (state.kind === 'none') {
+    return (
+      <View style={styles.section}>
+        <Text style={styles.h2}>Browsers that open documents</Text>
+        <Text style={styles.text}>Documents aren’t set up yet. Set them up from anyone’s page.</Text>
+      </View>
+    );
+  }
 
   const devices = state.kind === 'open' ? state.devices : [];
   const waiting = devices.filter((d) => !d.approved);
@@ -88,7 +96,7 @@ function Row({ me, device, onChange }: { me: StaffMember; device: OrgDevice; onC
 }
 
 const styles = StyleSheet.create({
-  section: { gap: 6, marginTop: 8 },
+  section: { gap: 6 },
   h2: { fontFamily: staffFont, fontSize: 13, fontWeight: '600', color: staffColors.ink, marginBottom: 4 },
   note: { fontFamily: staffFont, fontSize: 12, fontWeight: '400', color: faint },
   text: { fontFamily: staffFont, fontSize: 13, lineHeight: 19, color: staffColors.soft, maxWidth: 560 },

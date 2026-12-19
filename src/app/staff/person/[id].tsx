@@ -154,23 +154,25 @@ export default function PersonPage() {
 
       <Animated.View entering={FadeIn.duration(400)} style={styles.hero}>
         <View style={{ opacity: person.paired ? 1 : 0.35 }}>
-          <PersonBot shape={shape} size={84} />
+          <PersonBot shape={shape} size={76} />
         </View>
-        <Text style={styles.name} accessibilityRole="header">
-          {person.display_name}
-        </Text>
-        <Text style={styles.status}>
-          <Text style={[styles.statusStrong, needs && { color: red }]}>{status[0]}</Text>
-          {status[1]}
-        </Text>
-        {needs ? (
-          <Pressable onPress={done} style={styles.btn} accessibilityRole="button">
-            <Text style={styles.btnText}>Done, I followed up</Text>
-          </Pressable>
-        ) : null}
-        <Text style={styles.since}>
-          With {me.orgName} since {date(person.created_at, true)}
-        </Text>
+        <View style={styles.heroText}>
+          <Text style={styles.name} accessibilityRole="header">
+            {person.display_name}
+          </Text>
+          <Text style={styles.status}>
+            <Text style={[styles.statusStrong, needs && { color: red }]}>{status[0]}</Text>
+            {status[1]}
+          </Text>
+          {needs ? (
+            <Pressable onPress={done} style={styles.btn} accessibilityRole="button">
+              <Text style={styles.btnText}>Done, I followed up</Text>
+            </Pressable>
+          ) : null}
+          <Text style={styles.since}>
+            With {me.orgName} since {date(person.created_at, true)}
+          </Text>
+        </View>
       </Animated.View>
 
       {person.paired ? null : (
@@ -179,89 +181,101 @@ export default function PersonPage() {
         </View>
       )}
 
-      <Section title="Today">
-        {nextTalk ? <Line at={nextTalk.at} dot="soon" faded text={['Hilo calls ', first, '']} /> : null}
-        {events.length ? (
-          events.map((e, i) => (
-            <Animated.View key={`${e.kind}-${e.at}`} entering={FadeInDown.delay(i * 80).duration(320)}>
-              <Line
-                at={e.at}
-                dot={e.kind === 'missed' ? 'red' : e.kind === 'talk' ? 'ink' : 'ring'}
-                red={e.kind === 'missed'}
-                text={
-                  e.kind === 'talk'
-                    ? [
-                        '',
-                        'Talked with Hilo',
-                        ` · ${e.minutes ?? 0} min${e.feeling ? ` · “${feelings[e.feeling]}”` : ''}`,
-                      ]
-                    : e.kind === 'call'
-                      ? ['', `${e.by ?? 'Family'} called`, '']
-                      : e.kind === 'done'
-                        ? ['', `${e.by ?? 'Your team'} followed up`, '']
-                        : ['', 'Pill not confirmed', ' · an hour after it was due']
-                }
-              />
-            </Animated.View>
-          ))
-        ) : (
-          <Text style={styles.quiet}>Nothing yet today.</Text>
-        )}
-      </Section>
+      <View style={styles.columns}>
+        <View style={styles.main}>
+          <Section title="Today">
+            {nextTalk ? <Line at={nextTalk.at} dot="soon" faded text={['Hilo calls ', first, '']} /> : null}
+            {events.length ? (
+              events.map((e, i) => (
+                <Animated.View key={`${e.kind}-${e.at}`} entering={FadeInDown.delay(i * 80).duration(320)}>
+                  <Line
+                    at={e.at}
+                    dot={e.kind === 'missed' ? 'red' : e.kind === 'talk' ? 'ink' : 'ring'}
+                    red={e.kind === 'missed'}
+                    text={
+                      e.kind === 'talk'
+                        ? [
+                            '',
+                            'Talked with Hilo',
+                            ` · ${e.minutes ?? 0} min${e.feeling ? ` · “${feelings[e.feeling]}”` : ''}`,
+                          ]
+                        : e.kind === 'call'
+                          ? ['', `${e.by ?? 'Family'} called`, '']
+                          : e.kind === 'done'
+                            ? ['', `${e.by ?? 'Your team'} followed up`, '']
+                            : ['', 'Pill not confirmed', ' · an hour after it was due']
+                    }
+                  />
+                </Animated.View>
+              ))
+            ) : (
+              <Text style={styles.quiet}>Nothing yet today.</Text>
+            )}
+          </Section>
 
-      <Section
-        title="This week"
-        note={week.last_talk ? `last talk ${date(week.last_talk)}, ${clock(week.last_talk)}` : 'no talk yet'}>
-        <Week week={week} shape={shape} />
-      </Section>
+          <Section
+            title="This week"
+            note={week.last_talk ? `last talk ${date(week.last_talk)}, ${clock(week.last_talk)}` : 'no talk yet'}>
+            <Week week={week} shape={shape} />
+          </Section>
 
-      <Section title="Family" note={week.last_call ? `last call ${daysAgo(week.last_call)}` : undefined}>
-        {family.length ? (
-          family.map((f) => (
-            <View key={f.id} style={styles.member}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{f.display_name.slice(0, 1).toUpperCase()}</Text>
-              </View>
-              <Text style={styles.memberName}>{f.display_name}</Text>
-            </View>
-          ))
-        ) : (
-          <Text style={styles.quiet}>No family in Hilo yet.</Text>
-        )}
-      </Section>
+          <Section title="Family" note={week.last_call ? `last call ${daysAgo(week.last_call)}` : undefined}>
+            {family.length ? (
+              family.map((f) => (
+                <View key={f.id} style={styles.member}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{f.display_name.slice(0, 1).toUpperCase()}</Text>
+                  </View>
+                  <Text style={styles.memberName}>{f.display_name}</Text>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.quiet}>No family in Hilo yet.</Text>
+            )}
+          </Section>
 
-      <Section title="Documents" note="encrypted">
-        <DocumentsSection me={me} personId={person.id} />
-      </Section>
-
-      <Section title="Team notes">
-        {notes.length ? (
-          notes.map((n) => (
-            <View key={n.id} style={styles.noteRow}>
-              <Text style={styles.noteDate}>{date(n.created_at)}</Text>
-              <Text style={styles.text}>
-                <Text style={styles.statusStrong}>{n.by}</Text>
-                <Text style={{ color: staffColors.muted }}> followed up</Text>
-                {n.note ? ` · ${n.note}` : ''}
-              </Text>
-            </View>
-          ))
-        ) : (
-          <Text style={styles.quiet}>Nothing yet. Done on Today or here adds a line.</Text>
-        )}
-      </Section>
-
-      <Section title="Set up">
-        <View style={styles.setup}>
-          <LonelinessCard personId={person.id} locale={person.locale} me={me.userId} />
-          <VoiceCard compact locale={person.locale} name={person.display_name} speed={speed} onSpeed={changeSpeed} />
+          <Section title="Team notes">
+            {notes.length ? (
+              notes.map((n) => (
+                <View key={n.id} style={styles.noteRow}>
+                  <Text style={styles.noteDate}>{date(n.created_at)}</Text>
+                  <Text style={styles.text}>
+                    <Text style={styles.statusStrong}>{n.by}</Text>
+                    <Text style={{ color: staffColors.muted }}> followed up</Text>
+                    {n.note ? ` · ${n.note}` : ''}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <Text style={styles.quiet}>Nothing yet. Done on Today or here adds a line.</Text>
+            )}
+          </Section>
         </View>
-      </Section>
 
-      <Text style={styles.privacy}>
-        Staff see whether they talked, their pills, family calls and the team’s notes. Never what they say word for
-        word, nor their book.
-      </Text>
+        <View style={styles.side}>
+          <Section title="Documents" note="encrypted">
+            <DocumentsSection me={me} personId={person.id} shape={shape} />
+          </Section>
+
+          <Section title="Set up">
+            <View style={styles.setup}>
+              <LonelinessCard personId={person.id} locale={person.locale} me={me.userId} />
+              <VoiceCard
+                compact
+                locale={person.locale}
+                name={person.display_name}
+                speed={speed}
+                onSpeed={changeSpeed}
+              />
+            </View>
+          </Section>
+
+          <Text style={styles.privacy}>
+            Staff see whether they talked, their pills, family calls and the team’s notes. Never what they say word for
+            word, nor their book.
+          </Text>
+        </View>
+      </View>
     </ScrollView>
   );
 }
@@ -384,32 +398,27 @@ function Week({ week, shape }: { week: PersonWeek; shape: Parameters<typeof Pers
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: staffColors.page },
-  column: {
-    width: '100%',
-    maxWidth: 680,
-    alignSelf: 'center',
-    paddingTop: 32,
-    paddingHorizontal: 32,
-    paddingBottom: 72,
-  },
+  column: { width: '100%', maxWidth: 1180, paddingTop: 28, paddingHorizontal: 44, paddingBottom: 72 },
+  columns: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 56, alignItems: 'flex-start' },
+  main: { flexGrow: 3, flexShrink: 1, flexBasis: 460, minWidth: 0 },
+  side: { flexGrow: 2, flexShrink: 1, flexBasis: 320, minWidth: 0, maxWidth: 460 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   link: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
-  hero: { alignItems: 'center', gap: 10, paddingTop: 20, paddingBottom: 28 },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 22, paddingTop: 22, paddingBottom: 26 },
+  heroText: { flex: 1, minWidth: 0, gap: 6, alignItems: 'flex-start' },
   name: {
     fontFamily: display,
     fontSize: 26,
     fontWeight: '600',
     letterSpacing: -0.8,
     color: staffColors.ink,
-    marginTop: 4,
   },
   status: {
     fontFamily: staffFont,
     fontSize: 14,
     lineHeight: 20,
     color: staffColors.soft,
-    textAlign: 'center',
-    maxWidth: 440,
+    maxWidth: 560,
   },
   statusStrong: { fontWeight: '600', color: staffColors.ink },
   since: { fontFamily: staffFont, fontSize: 11, color: faint, marginTop: 2 },

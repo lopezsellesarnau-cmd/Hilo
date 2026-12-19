@@ -2,9 +2,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextStyle } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 
+import type { BotShape } from '@/components/live-bot';
 import { toast } from '@/components/toast';
 
 import { addDocument, deleteDocument, listDocuments, MAX_BYTES, openDocument, type OrgDocument } from './documents';
+import { PersonBot } from './icons';
+import { RainbowEdge, RainbowHalo } from './rainbow';
 import type { StaffMember } from './session';
 import { staffColors, staffFont } from './theme';
 import { askForAccess, createVault, recoverWithCode, vaultState, type OrgVaultState } from './vault';
@@ -13,15 +16,14 @@ const faint = '#b9b8b4';
 const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const size = (n: number) =>
   n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
-const kind = (mime: string) => (mime === 'application/pdf' ? 'PDF' : mime.startsWith('image/') ? 'IMG' : 'FILE');
 
-type Busy = { name: string; step: 'Locking…' | 'Uploading…' };
+type Busy = { name: string; step: 'Locking' | 'Uploading' };
 
 /**
  * Documents on a person's page: care plans, GP letters, hospital discharges. Locked in this browser before
  * they're uploaded; only the team's approved browsers can open them. Hilo stores them but can't read them.
  */
-export function DocumentsSection({ me, personId }: { me: StaffMember; personId: string }) {
+export function DocumentsSection({ me, personId, shape }: { me: StaffMember; personId: string; shape?: BotShape }) {
   const [state, setState] = useState<OrgVaultState | 'loading' | 'error'>('loading');
   const [docs, setDocs] = useState<OrgDocument[] | null>(null);
   const [code, setCode] = useState<string | null>(null);
@@ -53,33 +55,35 @@ export function DocumentsSection({ me, personId }: { me: StaffMember; personId: 
     }
   };
 
+  const add = async (files: File[]) => {
+    for (const f of files) {
+      if (f.size > MAX_BYTES) {
+        toast.error(`${f.name} is over 25 MB`);
+        continue;
+      }
+      setBusy((b) => [...b, { name: f.name, step: 'Locking' }]);
+      const t = setTimeout(
+        () => setBusy((b) => b.map((x) => (x.name === f.name ? { ...x, step: 'Uploading' } : x))),
+        700,
+      );
+      try {
+        // The rainbow stays at least 1.8 s: locking takes a blink, and the moment should be seen
+        await Promise.all([addDocument(me.orgId, personId, me.name, f), new Promise((r) => setTimeout(r, 1800))]);
+        setDocs(await listDocuments(me.orgId, personId));
+      } catch {
+        toast.error(`Couldn’t add ${f.name}. Try again.`);
+      }
+      clearTimeout(t);
+      setBusy((b) => b.filter((x) => x.name !== f.name));
+    }
+  };
+
   const pick = () => {
     const input = document.createElement('input');
     input.type = 'file';
     input.multiple = true;
     input.accept = 'application/pdf,image/*,.doc,.docx';
-    input.onchange = async () => {
-      const files = Array.from(input.files ?? []);
-      for (const f of files) {
-        if (f.size > MAX_BYTES) {
-          toast.error(`${f.name} is over 25 MB`);
-          continue;
-        }
-        setBusy((b) => [...b, { name: f.name, step: 'Locking…' }]);
-        try {
-          const t = setTimeout(
-            () => setBusy((b) => b.map((x) => (x.name === f.name ? { ...x, step: 'Uploading…' } : x))),
-            400,
-          );
-          await addDocument(me.orgId, personId, me.name, f);
-          clearTimeout(t);
-        } catch {
-          toast.error(`Couldn’t add ${f.name}. Try again.`);
-        }
-        setBusy((b) => b.filter((x) => x.name !== f.name));
-      }
-      setDocs(await listDocuments(me.orgId, personId).catch(() => docs));
-    };
+    input.onchange = () => add(Array.from(input.files ?? []));
     input.click();
   };
 
@@ -104,27 +108,17 @@ export function DocumentsSection({ me, personId }: { me: StaffMember; personId: 
 
   if (state.kind === 'locked') return <Locked me={me} registered={state.registered} onOpen={load} />;
 
+  const working = busy[0];
   return (
     <View style={styles.block}>
-      {docs?.length || busy.length ? (
+      {docs?.length ? (
         <View>
-          {busy.map((b) => (
-            <Animated.View key={`busy-${b.name}`} entering={FadeIn.duration(200)} style={styles.row}>
-              <View style={styles.icon}>
-                <Text style={styles.iconText}>···</Text>
-              </View>
-              <Text style={[styles.title, { color: staffColors.muted }]} numberOfLines={1}>
-                {b.name}
-              </Text>
-              <Text style={styles.meta}>{b.step}</Text>
-            </Animated.View>
-          ))}
-          {docs?.map((d, i) => (
+          {docs.map((d, i) => (
             <Animated.View key={d.id} entering={FadeInDown.delay(i * 50).duration(300)}>
               <DocRow
                 doc={d}
                 canDelete={me.role === 'admin' || d.createdBy === me.userId}
-                onOpen={() => openDocument(me.orgId, d).catch(() => toast.error('Couldn’t open it. Try again.'))}
+                onOpen={() => openDocument(me.orgId, d)}
                 onDelete={async () => {
                   try {
                     await deleteDocument(d);
@@ -138,17 +132,77 @@ export function DocumentsSection({ me, personId }: { me: StaffMember; personId: 
           ))}
         </View>
       ) : null}
-      <Pressable
-        onPress={pick}
-        accessibilityRole="button"
-        style={({ hovered }: { hovered?: boolean }) => [styles.add, hovered && styles.addHover]}>
-        <Text style={styles.addText}>+ Add a document</Text>
-      </Pressable>
-      <Text style={styles.lock}>Locked in your browser. Hilo stores them but can’t read them.</Text>
+      <Drop onFiles={add}>
+        <Pressable
+          onPress={working ? undefined : pick}
+          accessibilityRole="button"
+          accessibilityLabel="Add a document"
+          style={({ hovered }: { hovered?: boolean }) => [
+            styles.add,
+            hovered && !working && styles.addHover,
+            working && styles.addBusy,
+          ]}>
+          {working ? (
+            <>
+              <RainbowEdge radius={12} />
+              <RainbowHalo size={18}>
+                <PersonBot shape={shape} size={18} />
+              </RainbowHalo>
+              <Text style={styles.addText} numberOfLines={1}>
+                {working.step === 'Locking' ? 'Locking' : 'Uploading'}{' '}
+                <Text style={{ color: staffColors.ink }}>“{working.name}”</Text>…
+                {busy.length > 1 ? <Text style={{ color: faint }}>{`  ${busy.length - 1} more`}</Text> : null}
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.addText}>+ Add a document, or drop it here</Text>
+          )}
+        </Pressable>
+      </Drop>
+      <View style={styles.lockRow}>
+        <LockIcon />
+        <Text style={styles.lock}>Locked on your team’s browsers. Hilo stores them but can’t read them.</Text>
+      </View>
     </View>
   );
 }
 
+/** Files dropped on it (web) */
+function Drop({ onFiles, children }: { onFiles: (files: File[]) => void; children: React.ReactNode }) {
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      onDragOver={(e) => {
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => {
+        e.preventDefault();
+        setOver(false);
+        onFiles(Array.from(e.dataTransfer.files));
+      }}
+      style={{
+        width: '100%',
+        borderRadius: 12,
+        transform: over ? 'scale(1.01)' : undefined,
+        transition: 'transform .2s',
+      }}>
+      {children}
+    </div>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width={11} height={11} viewBox="0 0 12 12" fill="none" stroke={faint} strokeWidth={1.3}>
+      <rect x="2" y="5.5" width="8" height="5.5" rx="1.5" />
+      <path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" />
+    </svg>
+  );
+}
+
+/** A document, as the sketch: a sheet with its corner folded, title, who and when; Open on the right */
 function DocRow({
   doc,
   canDelete,
@@ -157,36 +211,57 @@ function DocRow({
 }: {
   doc: OrgDocument;
   canDelete: boolean;
-  onOpen: () => void;
+  onOpen: () => Promise<void>;
   onDelete: () => void;
 }) {
+  const [step, setStep] = useState<'idle' | 'unlocking' | 'opened'>('idle');
   const [sure, setSure] = useState(false);
+  const open = async () => {
+    if (step === 'unlocking') return;
+    setStep('unlocking');
+    try {
+      await Promise.all([onOpen(), new Promise((r) => setTimeout(r, 1200))]);
+      setStep('opened');
+      setTimeout(() => setStep('idle'), 2400);
+    } catch {
+      setStep('idle');
+      toast.error('Couldn’t open it. Try again.');
+    }
+  };
   return (
     <Pressable
-      onPress={onOpen}
+      onPress={open}
+      onHoverOut={() => setSure(false)}
       accessibilityRole="button"
       accessibilityLabel={`Open ${doc.title}`}
-      style={({ hovered }: { hovered?: boolean }) => [styles.row, hovered && styles.rowHover]}>
-      <View style={styles.icon}>
-        <Text style={styles.iconText}>{kind(doc.mime)}</Text>
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.title} numberOfLines={1}>
-          {doc.title}
-        </Text>
-        <Text style={styles.meta}>
-          {doc.by} · {date(doc.createdAt)} · {size(doc.size)}
-        </Text>
-      </View>
-      {canDelete ? (
-        <Pressable
-          onPress={() => (sure ? onDelete() : setSure(true))}
-          onHoverOut={() => setSure(false)}
-          accessibilityRole="button"
-          hitSlop={6}>
-          <Text style={[styles.meta, sure && { color: staffColors.error }]}>{sure ? 'Delete?' : 'Delete'}</Text>
-        </Pressable>
-      ) : null}
+      style={({ hovered }: { hovered?: boolean }) => [styles.row, (hovered || step !== 'idle') && styles.rowHover]}>
+      {({ hovered }: { hovered?: boolean }) => (
+        <>
+          {step === 'unlocking' ? <RainbowEdge radius={10} /> : null}
+          <View style={styles.sheet}>
+            <View style={styles.fold} />
+            {doc.mime === 'application/pdf' ? <Text style={styles.sheetText}>PDF</Text> : null}
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.title} numberOfLines={1}>
+              {doc.title}
+            </Text>
+            <Text style={styles.meta} numberOfLines={1}>
+              Added by {doc.by} · {date(doc.createdAt)} · {size(doc.size)}
+            </Text>
+          </View>
+          {canDelete && hovered && step === 'idle' ? (
+            <Pressable onPress={() => (sure ? onDelete() : setSure(true))} accessibilityRole="button" hitSlop={6}>
+              <Text style={[styles.meta, { color: sure ? staffColors.error : faint }]}>
+                {sure ? 'Delete?' : 'Delete'}
+              </Text>
+            </Pressable>
+          ) : null}
+          <Text style={[styles.status, step === 'opened' && { color: staffColors.ink }]}>
+            {step === 'unlocking' ? 'Unlocking…' : step === 'opened' ? 'Opened' : 'Open'}
+          </Text>
+        </>
+      )}
     </Pressable>
   );
 }
@@ -300,37 +375,56 @@ const styles = StyleSheet.create({
   },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' },
   row: {
+    position: 'relative',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
-    paddingVertical: 8,
+    paddingVertical: 9,
     paddingHorizontal: 8,
     borderRadius: 10,
   },
   rowHover: { backgroundColor: '#f4f4f2' },
-  icon: {
-    width: 28,
-    height: 34,
-    borderRadius: 6,
-    backgroundColor: '#f4f4f2',
+  sheet: {
+    width: 26,
+    height: 32,
+    borderRadius: 5,
+    backgroundColor: '#ecebe8',
+    overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    paddingBottom: 5,
+    paddingBottom: 4,
   },
-  iconText: { fontFamily: staffFont, fontSize: 7.5, fontWeight: '700', letterSpacing: 0.3, color: staffColors.muted },
+  fold: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    width: 8,
+    height: 8,
+    backgroundColor: '#d9d8d4',
+    borderBottomLeftRadius: 3,
+  },
+  sheetText: { fontFamily: staffFont, fontSize: 7, fontWeight: '700', letterSpacing: 0.3, color: staffColors.muted },
   title: { fontFamily: staffFont, fontSize: 13, fontWeight: '500', color: staffColors.ink },
   meta: { fontFamily: staffFont, fontSize: 11.5, color: staffColors.muted },
+  status: { fontFamily: staffFont, fontSize: 11.5, color: staffColors.muted, minWidth: 70, textAlign: 'right' },
   add: {
-    height: 40,
-    borderRadius: 10,
+    position: 'relative',
+    width: '100%',
+    height: 44,
+    borderRadius: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: '#dcdbd7',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
+    paddingHorizontal: 14,
   },
   addHover: { borderColor: staffColors.ink },
-  addText: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  addBusy: { borderColor: 'transparent', backgroundColor: '#fff' },
+  addText: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted, flexShrink: 1 },
+  lockRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   lock: { fontFamily: staffFont, fontSize: 11, color: faint },
   input: {
     height: 30,
