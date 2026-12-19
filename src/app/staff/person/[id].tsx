@@ -18,6 +18,7 @@ import {
   type PersonWeek,
 } from '@/staff/data';
 import { PersonBot, shapesFor } from '@/staff/icons';
+import { DocumentsSection } from '@/staff/documents-section';
 import { LonelinessCard } from '@/staff/loneliness-card';
 import { PairCard } from '@/staff/pair-card';
 import { seesTimeline, useStaff } from '@/staff/session';
@@ -227,6 +228,10 @@ export default function PersonPage() {
         ) : (
           <Text style={styles.quiet}>No family in Hilo yet.</Text>
         )}
+      </Section>
+
+      <Section title="Documents" note="encrypted">
+        <DocumentsSection me={me} personId={person.id} />
       </Section>
 
       <Section title="Team notes">

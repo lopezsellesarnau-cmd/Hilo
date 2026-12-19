@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { BotShape } from '@/components/live-bot';
 import { supabase } from '@/lib/supabase';
 
+import { forgetVault } from './vault';
+
 /** admin = coordinator; clinician = the organisation's nurse or doctor (sees the clinical timeline) */
 export type StaffRole = 'admin' | 'carer' | 'clinician';
 
@@ -88,6 +90,8 @@ export function useStaffSession(): StaffSession {
     refresh();
     reloaders.add(refresh);
     const { data } = supabase.auth.onAuthStateChange((event) => {
+      // Signing out: the documents key and anything opened leave memory
+      if (event === 'SIGNED_OUT') forgetVault();
       if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'MFA_CHALLENGE_VERIFIED'].includes(event)) refresh();
     });
     return () => {

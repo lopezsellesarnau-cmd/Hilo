@@ -40,6 +40,7 @@
     "expo-symbols": "~57.0.3",
     "expo-system-ui": "~57.0.4",
     "expo-web-browser": "~57.0.3",
+    "libsodium-wrappers-sumo": "^0.8.4",
     "livekit-client": "2.25.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",

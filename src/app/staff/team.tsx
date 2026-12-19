@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { clock, useAccessLog, useStaffPeople, useTeam, type AccessEntry, type TeamMember } from '@/staff/data';
+import { DevicesSection } from '@/staff/devices-section';
 import { useStaff } from '@/staff/session';
 import { staffColors, staffFont, staffText } from '@/staff/theme';
 
@@ -70,6 +71,8 @@ export default function Team() {
           To add someone, remove someone or change a role, write to Hilo at lopezsellesarnau@gmail.com.
         </Text>
       </View>
+
+      {admin ? <DevicesSection me={me} /> : null}
 
       {admin ? (
         <AccessLog team={team.data ?? []} />
