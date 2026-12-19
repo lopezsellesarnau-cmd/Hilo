@@ -1,9 +1,11 @@
 import { Redirect, Slot, usePathname } from 'expo-router';
 import Head from 'expo-router/head';
+import { useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 import { StaffContext, useStaffSession } from '@/staff/session';
+import { CreateOrganisation, PickOrganisationBot, setWantsToStart, wantsToStart } from '@/staff/onboarding';
 import { Sidebar } from '@/staff/sidebar';
 import { staffColors, staffFont, staffText } from '@/staff/theme';
 import { TwoFactor } from '@/staff/two-factor';
@@ -16,6 +18,8 @@ export default function StaffLayout() {
   const session = useStaffSession();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
+  // "Or create an organisation": re-render into the sign-up screens
+  const [, setStarting] = useState(false);
 
   // The phone app never shows the staff pages (App Review included)
   if (Platform.OS !== 'web') return <Redirect href="/" />;
@@ -53,6 +57,16 @@ export default function StaffLayout() {
     );
   }
 
+  // Came from "Create your organisation": name it, pick its bot, then the second step
+  if (session.status === 'notStaff' && wantsToStart()) {
+    return (
+      <>
+        {head}
+        <CreateOrganisation email={session.email} />
+      </>
+    );
+  }
+
   if (session.status === 'notStaff') {
     return (
       <View style={[styles.page, styles.center]}>
@@ -65,8 +79,26 @@ export default function StaffLayout() {
           <Pressable onPress={() => supabase.auth.signOut()} style={styles.button} accessibilityRole="button">
             <Text style={styles.buttonText}>Sign out</Text>
           </Pressable>
+          <Pressable
+            onPress={() => {
+              setWantsToStart(true);
+              setStarting(true);
+            }}
+            accessibilityRole="button">
+            <Text style={styles.link}>Or create an organisation with this email</Text>
+          </Pressable>
         </View>
       </View>
+    );
+  }
+
+  // An organisation Hilo made by hand: its coordinator picks its bot once
+  if (!session.member.bot && session.member.role === 'admin') {
+    return (
+      <>
+        {head}
+        <PickOrganisationBot name={session.member.orgName} />
+      </>
     );
   }
 
@@ -100,4 +132,11 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   buttonText: { fontFamily: staffFont, fontSize: 15, fontWeight: '500', color: '#fff' },
+  link: {
+    marginTop: 18,
+    fontFamily: staffFont,
+    fontSize: 14,
+    color: staffColors.muted,
+    textDecorationLine: 'underline',
+  },
 });

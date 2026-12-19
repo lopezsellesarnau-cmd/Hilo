@@ -1,8 +1,10 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { CodeBoxes } from '@/components/code-boxes';
 import { BotMark } from '@/staff/icons';
+import { setWantsToStart } from '@/staff/onboarding';
 import { getCaptchaToken } from '@/lib/captcha';
 import { supabase } from '@/lib/supabase';
 import { staffColors, staffFont, staffText } from '@/staff/theme';
@@ -10,10 +12,13 @@ import { staffColors, staffFont, staffText } from '@/staff/theme';
 const looksLikeEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v.trim());
 
 /**
- * Staff sign-in with a 6-digit code by email, like the family app. Accounts are never created here
- * (shouldCreateUser: false): Hilo adds the staff of each organisation.
+ * Staff sign-in with a 6-digit code by email, like the family app. Signing in never creates an account
+ * (shouldCreateUser: false): coordinators add their team. With ?new=1 ("Create your organisation") it does,
+ * and the layout then shows the sign-up screens (name, bot, you) before the second step.
  */
 export default function StaffLogin() {
+  const creating = useLocalSearchParams<{ new?: string }>().new === '1';
+  const router = useRouter();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
@@ -26,8 +31,9 @@ export default function StaffLogin() {
     setMessage(null);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false, captchaToken: await getCaptchaToken() },
+      options: { shouldCreateUser: creating, captchaToken: await getCaptchaToken() },
     });
+    setWantsToStart(creating);
     setBusy(false);
     if (error?.status === 429) return setMessage('Too many tries. Wait a minute and try again.');
     // In development, say why no email went out (rate limit, unknown email…); users still get the same answer
@@ -43,7 +49,12 @@ export default function StaffLogin() {
     setBusy(false);
     // On success the layout sees the new session and opens /staff
     // In development, Supabase's own reason, to tell an expired code from a wrong one
-    if (error) setMessage(__DEV__ ? `That code didn't work (${error.message}).` : "That code didn't work. Check it, or ask for a new one.");
+    if (error)
+      setMessage(
+        __DEV__
+          ? `That code didn't work (${error.message}).`
+          : "That code didn't work. Check it, or ask for a new one.",
+      );
   };
 
   return (
@@ -51,11 +62,17 @@ export default function StaffLogin() {
       <View style={styles.box}>
         <BotMark size={56} />
         <Text style={[staffText.label, styles.kicker]}>Hilo for organisations</Text>
-        <Text style={staffText.title}>{step === 'email' ? 'Sign in' : 'Check your email'}</Text>
+        <Text style={staffText.title}>
+          {step === 'code' ? 'Check your email' : creating ? 'Create your organisation' : 'Sign in'}
+        </Text>
         <Text style={[staffText.body, styles.hint]}>
           {step === 'email'
-            ? "We'll send a 6-digit code to your work email."
-            : `If ${email.trim().toLowerCase()} is a staff account, a 6-digit code is on its way.`}
+            ? creating
+              ? 'Start with your work email. Try it with up to 5 people, free.'
+              : "We'll send a 6-digit code to your work email."
+            : creating
+              ? `A 6-digit code is on its way to ${email.trim().toLowerCase()}.`
+              : `If ${email.trim().toLowerCase()} is a staff account, a 6-digit code is on its way.`}
         </Text>
 
         {step === 'email' ? (
@@ -112,7 +129,18 @@ export default function StaffLogin() {
             accessibilityRole="button">
             <Text style={styles.link}>Use another email</Text>
           </Pressable>
-        ) : null}
+        ) : (
+          <Pressable
+            onPress={() => {
+              setMessage(null);
+              router.setParams({ new: creating ? undefined : '1' });
+            }}
+            accessibilityRole="button">
+            <Text style={styles.link}>
+              {creating ? 'Already on Hilo? Sign in' : 'New to Hilo? Create your organisation'}
+            </Text>
+          </Pressable>
+        )}
       </View>
     </View>
   );

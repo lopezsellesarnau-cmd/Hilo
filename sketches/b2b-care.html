@@ -1,0 +1,169 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hilo for care agencies · onboarding + product (sketch 1)</title>
+<style>
+:root{--ink:#141310;--muted:#6b6b6b;--soft:#3a3a3a;--block:#f4f4f4;--line:#e6e6e3;--red:#c8372d}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;background:#dcdcd9;padding:32px 28px 80px;-webkit-font-smoothing:antialiased;color:var(--ink)}
+.d{font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+h1{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.intro{color:var(--muted);margin:6px 0 28px;font-size:15px;max-width:980px;line-height:1.45}
+h2{font-size:19px;font-weight:700;margin:44px 0 4px}.h2note{color:var(--muted);font-size:14px;margin-bottom:16px;max-width:980px;line-height:1.4}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:14px;font-weight:600;margin-bottom:8px}.cap span{font-weight:400;color:var(--muted)}
+.win{width:640px;height:420px;background:#fff;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.14)}
+.win.big{width:1180px;height:720px}
+.bar{height:26px;background:#f1f1ef;display:flex;align-items:center;gap:6px;padding:0 10px}.bar i{width:9px;height:9px;border-radius:50%;background:#d9d9d6}
+.screen{position:absolute;inset:26px 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.top{position:absolute;top:38px;left:18px;right:18px;display:flex;justify-content:space-between;font-size:10px;color:#a9a8a4}
+.label{font-size:10px;color:#a9a8a4}
+.title{font-size:17px;font-weight:600;letter-spacing:-.4px}
+.input{font-size:19px;font-weight:600;letter-spacing:-.5px;border:0;outline:0;text-align:center;width:420px;color:var(--ink);background:transparent}
+.input::placeholder{color:#cfcecb}
+.small{font-size:10.5px;color:#a9a8a4;text-align:center;max-width:240px;line-height:1.4}
+.btn{height:26px;padding:0 13px;border-radius:13px;background:var(--ink);color:#fff;font-size:11px;font-weight:500;display:inline-flex;align-items:center;border:0;cursor:pointer}
+.btn.grey{background:var(--block);color:var(--ink)}
+.field{width:200px;height:30px;border-radius:8px;background:var(--block);border:0;padding:0 10px;font-size:11.5px;outline:0}
+.link{font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer}
+/* bot picker */
+.pick{display:flex;align-items:center;gap:14px}
+.arrow{width:18px;height:18px;border-radius:9px;border:0;background:transparent;color:#c2c1bd;font-size:13px;line-height:16px;padding:0;cursor:pointer}
+.arrow:hover{color:var(--ink);background:var(--block)}
+.dots{display:flex;gap:5px}.dots i{width:4px;height:4px;border-radius:2px;background:#d6d5d2}.dots i.on{background:var(--ink)}
+.orgname{font-size:14px;font-weight:600;letter-spacing:-.3px}
+svg{display:block;overflow:visible}.eye{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.botwrap{transition:transform .25s}
+/* product */
+.app{position:absolute;inset:26px 0 0 0;display:flex}
+.side{width:200px;border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:8px;padding:2px 6px 14px;font-size:14px;font-weight:600}
+.nav{display:flex;align-items:center;gap:9px;padding:8px 8px;border-radius:9px;font-size:13px;color:var(--ink)}
+.nav.on{background:#f2f2f0;font-weight:600}.nav .n{margin-left:auto;font-size:11px;color:var(--muted)}
+.ico{width:16px;height:16px;border:1.6px solid var(--ink);border-radius:5px}
+.me{margin-top:auto;display:flex;align-items:center;gap:8px;font-size:12px;padding:6px}.av{width:26px;height:26px;border-radius:13px;background:var(--block);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600}
+.main{flex:1;padding:26px 30px;overflow:hidden;display:flex;gap:22px}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px}
+.sub{font-size:13px;color:var(--muted)}
+.list{display:flex;flex-direction:column}
+.p{display:flex;align-items:center;gap:12px;padding:12px 10px;border-top:1px solid var(--line);border-radius:0;cursor:pointer}
+.p.sel{background:#f6f6f4;border-radius:12px;border-top-color:transparent}
+.p .who{flex:1;min-width:0}.p .nm{font-size:14px;font-weight:600}.p .why{font-size:12.5px;color:var(--soft);margin-top:2px}
+.p .when{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.tag{display:inline-block;font-size:11px;padding:2px 7px;border-radius:99px;background:var(--block);margin-right:4px}
+.tag.k{background:var(--ink);color:#fff}
+.calm{font-size:12.5px;color:var(--muted);padding:10px}
+.panel{width:330px;background:var(--block);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.panel .nm{font-size:20px;font-weight:700;letter-spacing:-.6px}
+.day{display:flex;flex-direction:column;gap:0}
+.ev{display:flex;gap:10px;font-size:12.5px;align-items:flex-start;padding:5px 0}
+.ev b{font-weight:600}.ev .t{width:38px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ev .dot{width:9px;height:9px;border-radius:5px;margin-top:3px;flex:none}
+.dot.v{background:#fff;border:2px solid var(--ink)}.dot.h{background:var(--ink)}.dot.x{background:var(--red)}.dot.n{background:#cfcecb}
+.ev.miss{color:var(--red)}
+.line{border-left:1.5px dashed #cfcecb;margin-left:42px;height:10px}
+.actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.msg{background:#fff;border-radius:14px;padding:12px;font-size:12.5px;line-height:1.45;color:var(--soft)}
+.note{font-size:13px;color:var(--soft);line-height:1.45;max-width:1180px;margin-top:10px}
+.q{background:#fff;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.45;max-width:1180px;margin-top:12px}
+</style></head><body>
+
+<h1>Hilo for care agencies: onboarding, sketch 2</h1>
+<p class="intro">Onboarding only (Today comes later). Super minimal: small type, small bot, one thing per screen. The bot picker works: ‹ ›, scroll over the bot, or ← →.</p>
+
+<h2>1 · Onboarding</h2>
+<p class="h2note">No colour list: the bot is ink, only the shape is theirs.</p>
+<div class="row">
+  <div><div class="cap">a · Start <span>(from “New to Hilo?” on the login)</span></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="screen">
+      <div id="mini0"></div>
+      <div class="title d">Create your organisation</div>
+      <input class="field" placeholder="you@yourcare.co.uk">
+      <button class="btn">Send code</button>
+      <div class="small">Free for 5 people</div>
+    </div></div></div>
+
+  <div><div class="cap">b · Name</div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="top"><span>1 of 3</span><span></span></div>
+      <div class="screen">
+        <div class="label">Your organisation</div>
+        <input class="input d" id="orgIn" value="Sunrise Home Care" placeholder="Sunrise Home Care">
+        <button class="btn">Continue</button>
+      </div></div></div>
+
+  <div><div class="cap">c · Its Hilo <span>(try it: ‹ ›, scroll, ← →)</span></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="top"><span>2 of 3</span><span></span></div>
+      <div class="screen">
+        <div class="pick">
+          <button class="arrow" id="prev" aria-label="Previous">‹</button>
+          <div class="botwrap" id="pickBot"></div>
+          <button class="arrow" id="next" aria-label="Next">›</button>
+        </div>
+        <div class="orgname d" id="orgName">Sunrise Home Care</div>
+        <button class="btn" style="margin-top:4px">Continue</button>
+      </div></div></div>
+
+  <div><div class="cap">d · You → welcome</div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="top"><span>3 of 3</span><span></span></div>
+      <div class="screen">
+        <div class="label">And you are</div>
+        <input class="input d" value="Ana Morris">
+                <button class="btn">Create Sunrise Home Care</button>
+      </div></div></div>
+
+  <div><div class="cap">e · Welcome <span>(1.5 s, then the 2-step sign-in)</span></div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="screen">
+        <div id="welcomeBot"></div>
+        <div class="orgname d" id="welcomeName">Sunrise Home Care</div>
+        <div class="small">Welcome, Ana.</div>
+      </div></div></div>
+
+  <div><div class="cap">f · First run: add your first person</div>
+    <div class="win"><div class="bar"><i></i><i></i><i></i></div>
+      <div class="screen">
+        <div class="label">First person you visit</div>
+        <input class="input d" placeholder="Their name">
+        <input class="field" placeholder="Their phone">
+        <div style="display:flex;gap:6px"><button class="btn grey">Skip</button><button class="btn">Add</button></div>
+        <div class="small">Hilo calls them once a day. No app needed.</div>
+      </div></div></div>
+</div>
+
+<script>
+// The bot's shapes, from src/components/live-bot.tsx (100-unit box), and the StackD eyes
+const S={
+ hexagon:['M85.9 70.4L70.4 85.9Q61.9 94.4 50.3 91.3L29.1 85.6Q17.5 82.5 14.4 70.9L8.7 49.7Q5.6 38.1 14.1 29.6L29.6 14.1Q38.1 5.6 49.7 8.7L70.9 14.4Q82.5 17.5 85.6 29.1L91.3 50.3Q94.4 61.9 85.9 70.4Z',50,50],
+ circle:['M50 0a50 50 0 1 1 0 100a50 50 0 1 1 0-100Z',50,50],
+ squircle:['M36 4h28c18 0 32 14 32 32v28c0 18-14 32-32 32H36C18 96 4 82 4 64V36C4 18 18 4 36 4Z',50,50],
+ pill:['M36 18h28a32 32 0 0 1 0 64H36a32 32 0 0 1 0-64Z',50,50],
+ arch:['M50 6c22 0 40 18 40 40v40c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10V46C10 24 28 6 50 6Z',50,52],
+ drop:['M44 8c3-4 9-4 12 0C66 20 86 42 86 62a36 36 0 0 1-72 0C14 42 34 20 44 8Z',50,62],
+ triangle:['M62 25.1L86 70.9Q98 94 72 94H28Q2 94 14 70.9L38 25.1Q50 2 62 25.1Z',50,66],
+ cloud:['M27.47 81.87A24 24 0 0 1 24.52 34.63A28 28 0 0 1 79.49 34.70A22 22 0 0 1 96 56A22 22 0 0 1 87.97 72.99A18 18 0 0 1 60 86.97A22 22 0 0 1 27.47 81.87Z',50,58],
+ clover:['M16 49.89A24 24 0 1 1 49.89 16A34 34 0 0 1 50.11 16A24 24 0 0 1 92 32A24 24 0 0 1 84 49.89A34 34 0 0 1 84 50A34 34 0 0 1 84 50.11A24 24 0 0 1 92 68A24 24 0 0 1 50.11 84A34 34 0 0 1 49.89 84A24 24 0 1 1 16 50.11A34 34 0 0 1 16 49.89Z',50,50],
+};
+const NAMES=Object.keys(S);
+function bot(shape,size,color='#141310',look=[3,0]){
+  const [d,cx,cy]=S[shape];const w=14.85*.72,h=28.35*.72,sp=15.7*.75;
+  const eye=(x)=>`<rect class="eye" x="${x-w/2+look[0]}" y="${cy-h/2+look[1]}" width="${w}" height="${h}" rx="${w/2}" fill="#fff"/>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100"><path d="${d}" fill="${color}"/>${eye(cx-sp)}${eye(cx+sp)}</svg>`;
+}
+let i=0;
+const shape=()=>NAMES[i];
+function paint(){
+  document.getElementById('pickBot').innerHTML=bot(shape(),56);
+  document.getElementById('welcomeBot').innerHTML=bot(shape(),56);
+  document.getElementById('mini0').innerHTML=bot('hexagon',24);
+}
+const step=(n)=>{i=(i+n+NAMES.length)%NAMES.length;const b=document.getElementById('pickBot');b.style.transform=`translateX(${n*-6}px)`;setTimeout(()=>b.style.transform='',120);paint()};
+document.getElementById('prev').onclick=()=>step(-1);
+document.getElementById('next').onclick=()=>step(1);
+document.getElementById('pickBot').addEventListener('wheel',(e)=>{e.preventDefault();if(Math.abs(e.deltaY)+Math.abs(e.deltaX)<8)return;step((e.deltaY||e.deltaX)>0?1:-1)},{passive:false});
+addEventListener('keydown',(e)=>{if(document.activeElement.tagName==='INPUT')return;if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+document.getElementById('orgIn').addEventListener('input',(e)=>{const v=e.target.value||'Your organisation';['orgName','welcomeName'].forEach(id=>document.getElementById(id).textContent=v)});
+
+paint();
+</script>
+</body></html>

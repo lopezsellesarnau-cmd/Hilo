@@ -2,6 +2,7 @@ import { Link, usePathname, type Href } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { LiveBot } from '@/components/live-bot';
 import { supabase } from '@/lib/supabase';
 
 import { AddPersonIcon, BotMark, ReportsIcon, SignOutIcon, TeamIcon, TodayIcon } from './icons';
@@ -76,21 +77,19 @@ export function Sidebar({ me, compact }: { me: StaffMember; compact: boolean }) 
 
   return (
     <View style={[styles.nav, compact && styles.navCompact]} accessibilityRole="menu">
+      {/* The organisation's own bot and name (picked at sign-up); Hilo's hexagon until it has one */}
       <View style={styles.brand}>
-        <BotMark size={28} />
-        {compact ? null : <Text style={styles.brandText}>Hilo</Text>}
-      </View>
-
-      {compact ? null : (
-        <View style={styles.org}>
-          <View style={styles.orgBadge}>
-            <Text style={styles.orgLetter}>{me.orgName.slice(0, 1).toUpperCase()}</Text>
-          </View>
-          <Text style={styles.orgName} numberOfLines={1}>
+        {me.bot ? (
+          <LiveBot size={26} shape={me.bot.shape} color={staffColors.ink} eyeColor="#fff" cursor />
+        ) : (
+          <BotMark size={28} />
+        )}
+        {compact ? null : (
+          <Text style={styles.brandText} numberOfLines={1}>
             {me.orgName}
           </Text>
-        </View>
-      )}
+        )}
+      </View>
 
       {groups.map((g, gi) => (
         <View key={gi} style={styles.group}>
@@ -110,7 +109,9 @@ export function Sidebar({ me, compact }: { me: StaffMember; compact: boolean }) 
             <Text style={styles.meName} numberOfLines={1}>
               {me.name}
             </Text>
-            <Text style={styles.meRole}>{me.role === 'admin' ? 'Coordinator' : me.role === 'clinician' ? 'Clinician' : 'Carer'}</Text>
+            <Text style={styles.meRole}>
+              {me.role === 'admin' ? 'Coordinator' : me.role === 'clinician' ? 'Clinician' : 'Carer'}
+            </Text>
           </View>
         )}
         <Pressable
@@ -137,27 +138,14 @@ const styles = StyleSheet.create({
   },
   navCompact: { width: 76, paddingHorizontal: 12, alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8, minHeight: 44 },
-  brandText: { fontFamily: staffFont, fontSize: 22, fontWeight: '500', letterSpacing: -0.7, color: staffColors.ink },
-  org: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    minHeight: 48,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#e3e3e3',
-    borderRadius: 12,
+  brandText: {
+    flex: 1,
+    fontFamily: staffFont,
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.5,
+    color: staffColors.ink,
   },
-  orgBadge: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    backgroundColor: staffColors.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  orgLetter: { fontFamily: staffFont, fontSize: 13, fontWeight: '700', color: '#fff' },
-  orgName: { flex: 1, fontFamily: staffFont, fontSize: 15, color: staffColors.ink },
   group: { gap: 2 },
   groupTitle: {
     paddingHorizontal: 12,

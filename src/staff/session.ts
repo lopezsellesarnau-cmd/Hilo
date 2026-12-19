@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
+import type { BotShape } from '@/components/live-bot';
 import { supabase } from '@/lib/supabase';
 
 /** admin = coordinator; clinician = the organisation's nurse or doctor (sees the clinical timeline) */
@@ -15,7 +16,11 @@ export type StaffMember = {
   role: StaffRole;
   name: string;
   email: string;
+  /** The organisation's own bot, picked at sign-up; null until a coordinator picks it */
+  bot: OrgBot | null;
 };
+
+export type OrgBot = { shape: BotShape };
 
 export type StaffSession =
   | { status: 'loading' }
@@ -35,7 +40,7 @@ async function load(): Promise<StaffSession> {
   // First organisation only: one person working for two organisations comes later
   const { data: row, error } = await supabase
     .from('org_members')
-    .select('org_id, role, display_name, organizations (name)')
+    .select('org_id, role, display_name, organizations (name, bot_shape)')
     .eq('user_id', user.id)
     .order('created_at')
     .limit(1)
@@ -51,19 +56,26 @@ async function load(): Promise<StaffSession> {
     return { status: aal?.nextLevel === 'aal2' ? 'mfaVerify' : 'mfaEnroll', email: user.email ?? '' } as StaffSession;
   }
 
-  const org = row.organizations as { name: string } | { name: string }[] | null;
+  type Org = { name: string; bot_shape: BotShape | null };
+  const joined = row.organizations as Org | Org[] | null;
+  const org = Array.isArray(joined) ? joined[0] : joined;
   return {
     status: 'staff',
     member: {
       userId: user.id,
       orgId: row.org_id,
-      orgName: (Array.isArray(org) ? org[0]?.name : org?.name) ?? '',
+      orgName: org?.name ?? '',
       role: row.role,
       name: row.display_name,
       email: user.email ?? '',
+      bot: org?.bot_shape ? { shape: org.bot_shape } : null,
     },
   };
 }
+
+/** Pages that change who the staff member is (a new organisation, its bot) ask for the session again. */
+const reloaders = new Set<() => void>();
+export const reloadStaffSession = () => reloaders.forEach((f) => f());
 
 /** Who is using the staff web, kept up to date on sign-in and sign-out. */
 export function useStaffSession(): StaffSession {
@@ -73,11 +85,13 @@ export function useStaffSession(): StaffSession {
     let live = true;
     const refresh = () => load().then((s) => live && setSession(s));
     refresh();
+    reloaders.add(refresh);
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED', 'MFA_CHALLENGE_VERIFIED'].includes(event)) refresh();
     });
     return () => {
       live = false;
+      reloaders.delete(refresh);
       data.subscription.unsubscribe();
     };
   }, []);

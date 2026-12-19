@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -15,7 +16,7 @@ import {
 } from '@/staff/data';
 import { toast } from '@/components/toast';
 import { PersonBot, shapesFor } from '@/staff/icons';
-import type { BotShape } from '@/components/live-bot';
+import { LiveBot, type BotShape } from '@/components/live-bot';
 import { useStaff } from '@/staff/session';
 import { WhyPanel } from '@/staff/why-panel';
 import { staffColors, staffFont, staffText } from '@/staff/theme';
@@ -66,6 +67,20 @@ export default function Today() {
   const selectedDone = selected && doneFor(selected.id);
   const familyCount = (familyId: string) =>
     (data ?? []).filter((p) => p.role === 'member' && p.family_id === familyId).length;
+
+  // A new organisation: one quiet screen, its bot and the first person to add
+  if (data && !error && !seniors.length) {
+    return (
+      <View style={styles.first}>
+        {me.bot ? <LiveBot size={64} shape={me.bot.shape} color={staffColors.ink} eyeColor="#fff" cursor /> : null}
+        <Text style={styles.firstLabel}>First person you visit</Text>
+        <Text style={styles.firstNote}>Hilo calls them once a day. No app needed.</Text>
+        <Pressable onPress={() => router.push('/staff/new')} style={styles.firstBtn} accessibilityRole="button">
+          <Text style={styles.firstBtnText}>Add them</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
@@ -256,6 +271,26 @@ function Row({ person, family, alerts, done, selected, onPick, shape }: RowProps
 }
 
 const styles = StyleSheet.create({
+  first: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: staffColors.page },
+  firstLabel: {
+    fontFamily: staffFont,
+    fontSize: 18,
+    fontWeight: '600',
+    letterSpacing: -0.4,
+    color: staffColors.ink,
+    marginTop: 6,
+  },
+  firstNote: { fontFamily: staffFont, fontSize: 13, color: '#b9b8b4' },
+  firstBtn: {
+    height: 32,
+    paddingHorizontal: 16,
+    borderRadius: 16,
+    backgroundColor: staffColors.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  firstBtnText: { fontFamily: staffFont, fontSize: 13, fontWeight: '500', color: '#fff' },
   page: { flex: 1, backgroundColor: staffColors.page },
   content: {
     paddingTop: 48,

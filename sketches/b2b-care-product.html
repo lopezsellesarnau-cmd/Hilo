@@ -1,0 +1,322 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Hilo for care agencies · product (sketch 3)</title>
+<style>
+:root{--ink:#141310;--muted:#8a8985;--faint:#b9b8b4;--soft:#3a3a3a;--block:#f4f4f2;--line:#ecebe8;--red:#d2453b;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;background:#dcdcd9;padding:32px 28px 60px;-webkit-font-smoothing:antialiased;color:var(--ink)}
+.d{font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+h1{font-size:26px;font-weight:700;letter-spacing:-.5px}
+.intro{color:#6b6b6b;margin:6px 0 22px;font-size:15px;max-width:1000px;line-height:1.45}
+.win{width:1180px;height:760px;background:#fff;border-radius:14px;overflow:hidden;position:relative;box-shadow:0 18px 50px rgba(0,0,0,.14)}
+.bar{height:26px;background:#f1f1ef;display:flex;align-items:center;gap:6px;padding:0 10px}.bar i{width:9px;height:9px;border-radius:50%;background:#d9d9d6}
+.app{position:absolute;inset:26px 0 0 0;display:flex}
+button{font:inherit;border:0;background:none;cursor:pointer;color:inherit}
+.side{width:176px;padding:18px 10px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;align-items:center;gap:7px;padding:0 8px 18px;font-size:12px;font-weight:600;letter-spacing:-.2px}
+.nav{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:8px;font-size:12px;color:var(--soft);transition:background .2s}
+.nav:hover{background:var(--block)}.nav.on{color:var(--ink);font-weight:600;background:var(--block)}
+.nav svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.5}
+.nav .n{margin-left:auto;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.foot{margin-top:auto;display:flex;align-items:center;gap:7px;padding:6px 8px;font-size:11px;color:var(--muted)}
+.av{width:20px;height:20px;border-radius:10px;background:var(--block);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:var(--ink)}
+.snd{margin-left:auto;width:22px;height:22px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:var(--muted)}.snd:hover{background:var(--block)}
+.snd svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.5}
+.main{flex:1;position:relative;overflow:hidden;border-left:1px solid var(--line)}
+.page{position:absolute;inset:0;padding:30px 36px 40px;opacity:0;transform:translateY(6px);transition:opacity .35s var(--ease),transform .35s var(--ease);pointer-events:none;overflow:auto}
+.page.on{opacity:1;transform:none;pointer-events:auto}
+.h{font-size:20px;font-weight:600;letter-spacing:-.5px}.sub{font-size:11px;color:var(--muted);margin-top:3px}
+.lab{font-size:10px;color:var(--muted);margin-bottom:10px}
+.btn{height:26px;padding:0 12px;border-radius:13px;background:var(--ink);color:#fff;font-size:11px;font-weight:500;display:inline-flex;align-items:center;gap:6px;transition:transform .15s}
+.btn:active{transform:scale(.96)}.btn.g{background:var(--block);color:var(--ink)}
+svg{display:block;overflow:visible}
+.eye{animation:blink 4.6s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.bob{animation:bob 3.6s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2px)}}
+.hop{animation:hop .6s var(--ease)}@keyframes hop{30%{transform:translateY(-8px) scale(1.04)}}
+.zz{font-size:9px;color:var(--faint);position:absolute;animation:zz 2.4s ease-in-out infinite}@keyframes zz{0%{opacity:0;transform:translate(0,0)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-10px)}}
+/* today */
+.greet{font-size:20px;font-weight:600;letter-spacing:-.5px}
+.list{margin-top:22px;width:600px}
+.row{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;cursor:pointer;transition:background .2s,opacity .35s,transform .35s var(--ease),max-height .4s var(--ease),padding .4s;max-height:70px;overflow:hidden;opacity:0;transform:translateY(6px)}
+.row.in{opacity:1;transform:none}.row:hover{background:var(--block)}
+.row .who{flex:1;min-width:0}.row .nm{font-size:12.5px;font-weight:600}.row .why{font-size:11.5px;color:var(--soft);margin-top:2px}
+.row .when{font-size:10.5px;color:var(--muted);white-space:nowrap}
+.row.gone{opacity:0;transform:translateX(24px);max-height:0;padding-top:0;padding-bottom:0}
+.herdline{margin-top:18px;width:600px;display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);padding:10px}
+.done{display:none;width:580px;flex-direction:column;align-items:center;gap:8px;padding:16px 0 4px;opacity:0;transition:opacity .5s}.done.show{display:flex}.done.on{opacity:1}
+.done .t{font-size:14px;font-weight:600}.done .s{font-size:11px;color:var(--muted)}
+/* people grid */
+.tools{display:flex;gap:6px;margin-top:18px;align-items:center}
+.chip{height:24px;padding:0 10px;border-radius:12px;background:var(--block);font-size:11px;display:inline-flex;align-items:center;gap:5px}.chip.on{background:var(--ink);color:#fff}
+.search{margin-left:auto;height:26px;width:180px;border-radius:13px;background:var(--block);border:0;padding:0 12px;font-size:11px;outline:0}
+.pgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:18px}
+.tile{position:relative;height:118px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;cursor:pointer;transition:background .2s,transform .2s var(--ease),opacity .3s;opacity:0;transform:scale(.94)}
+.tile.in{opacity:1;transform:none}.tile:hover{background:var(--block)}
+.tile .nm{font-size:11.5px;font-weight:500}
+.tile .flag{position:absolute;top:14px;right:22px;width:7px;height:7px;border-radius:4px;background:var(--red)}
+.tile .flag::after{content:"";position:absolute;inset:-4px;border-radius:8px;border:1.5px solid var(--red);animation:ping 1.8s infinite}
+@keyframes ping{0%{transform:scale(.6);opacity:.8}100%{transform:scale(1.6);opacity:0}}
+/* person */
+.person{max-width:620px;margin:0 auto}
+.back{font-size:11px;color:var(--muted)}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:26px 0 30px}
+.hero .nm{font-size:24px;font-weight:600;letter-spacing:-.7px}
+.hero .say{font-size:13px;color:var(--soft);max-width:420px;line-height:1.45}
+.hero .say b{color:var(--red);font-weight:600}
+.sec{padding:22px 0;border-top:1px solid var(--line)}
+.sec h3{font-size:12.5px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.sec h3 .m{font-weight:400;color:var(--muted);font-size:11px}
+.tl{position:relative;padding-left:58px}
+.tl .rail{position:absolute;left:46px;top:8px;width:1px;background:#d6d5d1;height:0;transition:height .9s var(--ease)}
+.ev{position:relative;font-size:11.5px;padding:5px 0;opacity:0;transform:translateY(4px);transition:opacity .3s,transform .3s var(--ease)}.ev.in{opacity:1;transform:none}
+.ev .t{position:absolute;left:-58px;width:36px;color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums;padding-top:1px}
+.ev .dt{position:absolute;left:-15.5px;top:8px;width:8px;height:8px;border-radius:4px;background:var(--ink)}
+.ev .dt.v{background:#fff;border:1.5px solid var(--ink)}.ev .dt.x{background:var(--red)}.ev .dt.n{background:#cfcecb}
+.ev .dt.x::after{content:"";position:absolute;inset:-4px;border-radius:8px;border:1.5px solid var(--red);animation:ping 1.8s infinite}
+.ev b{font-weight:600}.ev .m{color:var(--muted)}.ev.miss b{color:var(--red)}
+.week{display:grid;grid-template-columns:70px repeat(7,1fr);row-gap:10px;align-items:center}
+.week .rl{font-size:11px;color:var(--muted)}.week .c{display:flex;justify-content:center;font-size:10px;color:var(--muted)}
+.pd{width:10px;height:10px;border-radius:5px;background:#e6e5e2}.pd.on{background:var(--ink)}.pd.half{background:linear-gradient(90deg,var(--ink) 50%,#e6e5e2 50%)}
+.fam{display:flex;align-items:center;gap:10px;font-size:11.5px}.fam .av{width:26px;height:26px;border-radius:13px;font-size:10px}
+.msg{background:var(--block);border-radius:12px;padding:11px 12px;font-size:11.5px;line-height:1.5;color:var(--soft);margin-top:12px}
+.docs{display:flex;flex-direction:column}
+.doc{display:flex;align-items:center;gap:11px;padding:9px 8px;border-radius:9px;font-size:11.5px;cursor:pointer;transition:background .2s}.doc:hover{background:var(--block)}
+.doc .ic{width:26px;height:30px;border-radius:5px;background:var(--block);position:relative;flex:none}
+.doc .ic::after{content:"";position:absolute;right:0;top:0;width:8px;height:8px;background:#e2e1de;border-bottom-left-radius:3px}
+.doc .nm{flex:1;font-weight:500}.doc .m{color:var(--muted);font-size:10.5px}
+.doc .st{font-size:10.5px;color:var(--muted);min-width:70px;text-align:right}
+.lock{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.5}
+.add{margin-top:8px;height:40px;border-radius:10px;border:1.5px dashed #dcdbd7;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);cursor:pointer}.add:hover{border-color:var(--ink);color:var(--ink)}
+.small{font-size:10.5px;color:var(--muted);margin-top:10px;display:flex;gap:6px;align-items:center}
+/* reports */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}
+.k{background:var(--block);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px;opacity:0;transform:translateY(8px);transition:opacity .4s,transform .4s var(--ease)}.k.in{opacity:1;transform:none}
+.k.dark{background:var(--ink);color:#fff}
+.kh{display:flex;align-items:center;justify-content:space-between}.kh .l{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted)}.k.dark .kh .l{color:rgba(255,255,255,.6)}
+.ki{width:28px;height:28px;border-radius:14px;background:var(--ink);display:flex;align-items:center;justify-content:center}.k.dark .ki{background:#fff}
+.ki svg{width:14px;height:14px;stroke:#fff;fill:none;stroke-width:1.5}.k.dark .ki svg{stroke:var(--ink)}
+.kc{font-size:10px;padding:3px 8px;border-radius:99px;background:var(--ink);color:#fff}.k.dark .kc{background:#fff;color:var(--ink)}
+.kv{font-size:40px;font-weight:600;letter-spacing:-1.6px;font-variant-numeric:tabular-nums;line-height:1}.kv span{font-size:12px;letter-spacing:0;font-weight:400;color:var(--muted);margin-left:5px}.k.dark .kv span{color:rgba(255,255,255,.55)}
+.kl{font-size:10.5px;color:var(--muted);line-height:1.4}.k.dark .kl{color:rgba(255,255,255,.55)}
+.rrow{display:grid;grid-template-columns:1.6fr 1fr;gap:10px;margin-top:10px}
+.card{background:var(--block);border-radius:16px;padding:18px}
+.stack{display:flex;align-items:flex-end;gap:10px;height:170px;margin-top:8px}
+.wk2{flex:1;display:flex;flex-direction:column-reverse;gap:3px;cursor:pointer;transition:opacity .25s,transform .25s var(--ease);transform-origin:bottom}
+.wk2 i{display:block;border-radius:10px;background:var(--ink);transform:scaleY(0);transform-origin:bottom;transition:transform .6s var(--ease)}.wk2 i.g{background:#d6d6d3}
+.stack.in .wk2 i{transform:none}.stack:hover .wk2{opacity:.35}.stack .wk2:hover{opacity:1;transform:scaleX(1.12)}
+.big{font-size:34px;font-weight:600;letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.axis{display:flex;gap:10px;margin-top:6px}.axis span{flex:1;text-align:center;font-size:9.5px;color:var(--muted)}
+.lrow{display:flex;align-items:center;gap:10px;font-size:11px;padding:6px 0}.lrow .bar2{flex:1;height:8px;border-radius:4px;background:#e4e3e0;overflow:hidden}.lrow .bar2 i{display:block;height:100%;background:var(--ink);width:0;transition:width .9s var(--ease)}
+
+.tgrid{display:flex;gap:36px}.tleft{width:580px}.tright{flex:1;min-width:0;border-left:1px solid var(--line);padding-left:26px}
+.stats{display:flex;gap:10px;margin-top:20px}
+.st{flex:1;background:var(--block);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:11px}
+.ring{width:34px;height:34px;transform:rotate(-90deg)}.ring circle{fill:none;stroke:#e2e1de;stroke-width:3.4}.ring .fg{stroke:var(--ink);stroke-linecap:round;stroke-dasharray:94.2;stroke-dashoffset:94.2;transition:stroke-dashoffset 1.2s var(--ease)}
+.sv{font-size:19px;font-weight:600;letter-spacing:-.6px;font-variant-numeric:tabular-nums}.sv span{font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}.sl{font-size:10.5px;color:var(--muted)}
+.sech{font-size:12px;font-weight:600;margin:26px 0 8px;display:flex;align-items:center;gap:7px}.sech .m{font-weight:400;color:var(--muted);font-size:10.5px}
+.list{margin-top:0}
+.board{display:flex;flex-wrap:wrap;gap:8px 6px}
+.bb{position:relative;width:38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:9px;cursor:pointer;transition:opacity .5s,background .2s}.bb:hover{background:var(--block)}
+.bb.wait{opacity:.28}.bb .flag{position:absolute;top:1px;right:1px;width:6px;height:6px;border-radius:3px;background:var(--red)}
+.bb .tip{position:absolute;bottom:-16px;font-size:9.5px;color:var(--muted);white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}.bb:hover .tip{opacity:1}
+.live{width:7px;height:7px;border-radius:4px;background:#2fb36a;position:relative}.live::after{content:"";position:absolute;inset:-3px;border-radius:7px;border:1.5px solid #2fb36a;animation:ping 2s infinite}
+.feed{display:flex;flex-direction:column}
+.fi{display:flex;gap:10px;align-items:flex-start;font-size:11.5px;padding:6px 0;line-height:1.35;animation:fin .5s var(--ease)}
+@keyframes fin{from{opacity:0;transform:translateY(-6px)}}
+.fi .t{width:34px;flex:none;color:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums;padding-top:1px}
+.fi .b{width:18px;flex:none;display:flex;justify-content:center}.fi .tx{color:var(--soft)}.fi .tx b{color:var(--ink);font-weight:600}.fi.red .tx b{color:var(--red)}
+.fi.next{opacity:.5}
+.now{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--ink);font-weight:600;margin:8px 0}.now::after{content:"";flex:1;height:1px;background:var(--ink)}
+.dotx{width:8px;height:8px;border-radius:4px;background:var(--ink);margin-top:3px}.dotx.v{background:#fff;border:1.5px solid var(--ink)}.dotx.r{background:var(--red)}.dotx.g{background:#cfcecb}
+.note{font-size:13px;color:#555;line-height:1.5;max-width:1180px;margin-top:14px}
+</style></head><body>
+<h1>Hilo for care agencies: product, sketch 3</h1>
+<p class="intro">More soul: <b>each person has their own bot</b> (always the long eyes), faded when they haven't talked and with a red pulse when they need you. People is a grid of bots; click one for <b>one simple page</b> (no card pile): how they are in a sentence, today between visits, their week, family, and <b>encrypted documents</b> (like the Hilo app). Reports keeps what's good in the live one. Sound on (speaker bottom left).</p>
+
+<div class="win"><div class="bar"><i></i><i></i><i></i></div>
+<div class="app">
+  <div class="side">
+    <div class="brand"><span id="orgBot"></span>Sunrise Home Care</div>
+    <button class="nav on" data-p="today"><svg viewBox="0 0 16 16"><path d="M2.5 7.2 8 2.8l5.5 4.4V13H10V9.5H6V13H2.5z"/></svg>Today<span class="n" id="count">3</span></button>
+    <button class="nav" data-p="people"><svg viewBox="0 0 16 16"><circle cx="8" cy="6" r="2.6"/><path d="M3 13.2c.8-2.4 2.7-3.6 5-3.6s4.2 1.2 5 3.6"/></svg>People<span class="n">24</span></button>
+    <button class="nav" data-p="reports"><svg viewBox="0 0 16 16"><path d="M3 13V9M8 13V4M13 13V7"/></svg>Reports</button>
+    <button class="nav" data-p="team"><svg viewBox="0 0 16 16"><circle cx="5.5" cy="6.5" r="2"/><circle cx="11" cy="6.5" r="2"/><path d="M2 12.5c.6-1.6 1.9-2.4 3.5-2.4s2.9.8 3.5 2.4M8.5 12c.5-1.2 1.4-1.9 2.5-1.9 1.6 0 2.6.8 3 2.4"/></svg>Team</button>
+    <div class="foot"><span class="av">AM</span>Ana Morris<button class="snd" id="snd"><svg viewBox="0 0 16 16" id="sndIco"></svg></button></div>
+  </div>
+  <div class="main">
+    <div class="page on" id="today">
+      <div class="tgrid"><div class="tleft">
+        <div class="greet d">Good afternoon, Ana</div><div class="sub" id="todaySub">A quiet day so far. 3 people need you.</div>
+        <div class="stats">
+          <div class="st"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="fg" id="rTalk" cx="18" cy="18" r="15"/></svg><div><div class="sv d" id="vTalk">21<span> of 24</span></div><div class="sl">talked with Hilo</div></div></div>
+          <div class="st"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="fg" id="rPill" cx="18" cy="18" r="15"/></svg><div><div class="sv d">94<span> %</span></div><div class="sl">pills confirmed</div></div></div>
+          <div class="st"><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="fg" id="rVis" cx="18" cy="18" r="15"/></svg><div><div class="sv d">14<span> of 18</span></div><div class="sl">visits done</div></div></div>
+        </div>
+        <div class="sech">Need you <span class="m" id="needN">3</span></div>
+        <div class="list" id="list"></div>
+        <div class="done" id="allDone"><span id="doneBot"></span><div class="t">Everyone’s looked after</div><div class="s">Hilo will tell you if that changes.</div></div>
+        <div class="sech">Everyone today <span class="m">faded: hasn’t talked yet · red: needs you</span></div>
+        <div class="board" id="board"></div>
+      </div>
+      <div class="tright">
+        <div class="sech" style="margin-top:0"><span class="live"></span>The day</div>
+        <div class="feed" id="feed"></div>
+      </div></div>
+    </div>
+    <div class="page" id="people">
+      <div class="h d">People</div><div class="sub">24 people · 3 need you today</div>
+      <div class="tools"><button class="chip on">All</button><button class="chip"><span style="width:6px;height:6px;border-radius:3px;background:var(--red)"></span>Need you</button><button class="chip">Not talking</button><input class="search" placeholder="Search"></div>
+      <div class="pgrid" id="pgrid"></div>
+    </div>
+    <div class="page" id="person"></div>
+    <div class="page" id="reports">
+      <div class="h d">Reports</div><div class="sub">December · compared with November</div>
+      <div class="kpis" id="kpis"></div>
+      <div class="rrow">
+        <div class="card"><div class="lab">Talked with Hilo 4+ days a week</div><div class="big d" id="engNum">0 %</div><div class="sub" id="engWk">Point at a week</div>
+          <div class="stack" id="stack"></div><div class="axis" id="axis"></div></div>
+        <div class="card"><div class="lab">Why people needed you</div><div id="why"></div></div>
+      </div>
+    </div>
+    <div class="page" id="team"><div class="h d">Team</div><div class="sub">Later</div></div>
+  </div>
+</div></div>
+<p class="note"><b>Documents:</b> care plans, GP letters, hospital discharges. Encrypted on the team's own devices with the organisation's key (same idea as the family app's documents): Hilo stores them but can't read them. Family can be given access to one person's folder. <b>Open question:</b> how a new carer gets the key (approve from a coordinator's device, like adding a family member in the app).</p>
+
+<script>
+const S={hexagon:['M85.9 70.4L70.4 85.9Q61.9 94.4 50.3 91.3L29.1 85.6Q17.5 82.5 14.4 70.9L8.7 49.7Q5.6 38.1 14.1 29.6L29.6 14.1Q38.1 5.6 49.7 8.7L70.9 14.4Q82.5 17.5 85.6 29.1L91.3 50.3Q94.4 61.9 85.9 70.4Z',50,50],circle:['M50 0a50 50 0 1 1 0 100a50 50 0 1 1 0-100Z',50,50],squircle:['M36 4h28c18 0 32 14 32 32v28c0 18-14 32-32 32H36C18 96 4 82 4 64V36C4 18 18 4 36 4Z',50,50],pill:['M36 18h28a32 32 0 0 1 0 64H36a32 32 0 0 1 0-64Z',50,50],arch:['M50 6c22 0 40 18 40 40v40c0 5.5-4.5 10-10 10H20c-5.5 0-10-4.5-10-10V46C10 24 28 6 50 6Z',50,52],drop:['M44 8c3-4 9-4 12 0C66 20 86 42 86 62a36 36 0 0 1-72 0C14 42 34 20 44 8Z',50,62],triangle:['M62 25.1L86 70.9Q98 94 72 94H28Q2 94 14 70.9L38 25.1Q50 2 62 25.1Z',50,66],cloud:['M27.47 81.87A24 24 0 0 1 24.52 34.63A28 28 0 0 1 79.49 34.70A22 22 0 0 1 96 56A22 22 0 0 1 87.97 72.99A18 18 0 0 1 60 86.97A22 22 0 0 1 27.47 81.87Z',50,58],clover:['M16 49.89A24 24 0 1 1 49.89 16A34 34 0 0 1 50.11 16A24 24 0 0 1 92 32A24 24 0 0 1 84 49.89A34 34 0 0 1 84 50A34 34 0 0 1 84 50.11A24 24 0 0 1 92 68A24 24 0 0 1 50.11 84A34 34 0 0 1 49.89 84A24 24 0 1 1 16 50.11A34 34 0 0 1 16 49.89Z',50,50]};
+const SH=Object.keys(S);
+// mood: ok (open eyes) · sleepy (no talk: closed lines) · low (said "bad": short, lowered eyes)
+// Always the long StackD eyes. How someone is shows around the bot (faded, red dot), never in its eyes.
+function bot(shape,size,mood='ok',cls=''){
+  const [d,cx,cy]=S[shape],sp=11.8,w=10.7,h=20.4,y=cy-h/2,del=(Math.random()*4).toFixed(2);
+  const eyes=[cx-sp,cx+sp].map(x=>`<rect class="eye" style="animation-delay:-${del}s" data-x="${x-w/2}" data-y="${y}" x="${x-w/2}" y="${y}" width="${w}" height="${h}" rx="${w/2}" fill="#fff"/>`).join('');
+  return `<svg class="bot ${cls}" width="${size}" height="${size}" viewBox="0 0 100 100"><path d="${d}" fill="#141310"/>${eyes}</svg>`;
+}
+addEventListener('mousemove',(ev)=>{document.querySelectorAll('svg.bot').forEach(s=>{const r=s.getBoundingClientRect();if(!r.width)return;
+  const dx=ev.clientX-(r.left+r.width/2),dy=ev.clientY-(r.top+r.height/2),dd=Math.hypot(dx,dy)||1,k=Math.min(1,dd/300);
+  s.querySelectorAll('.eye').forEach(e=>{e.setAttribute('x',+e.dataset.x+dx/dd*7*k);e.setAttribute('y',+e.dataset.y+dy/dd*5*k)})})});
+
+let sound=localStorage.getItem('hilo-sketch-sound')!=='off',ac;
+function tone(f,t0,dur,vol=.05,type='sine'){ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;const t=ac.currentTime+t0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur+.02)}
+const sfx={tick:()=>sound&&tone(1320,0,.06,.025,'triangle'),open:()=>sound&&(tone(520,0,.12,.03),tone(780,.05,.14,.02)),done:()=>sound&&(tone(660,0,.25,.05),tone(990,.11,.4,.045)),calm:()=>sound&&(tone(392,0,.6,.04),tone(587,.18,.8,.035),tone(784,.36,1,.03)),lock:()=>sound&&(tone(240,0,.08,.05,'square'),tone(480,.06,.12,.02))};
+const paintSnd=()=>document.getElementById('sndIco').innerHTML=sound?'<path d="M3 6.2h2.4L8.6 3.5v9L5.4 9.8H3z"/><path d="M11 5.8c.9.8.9 3.6 0 4.4M12.8 4.2c1.8 1.8 1.8 5.8 0 7.6"/>':'<path d="M3 6.2h2.4L8.6 3.5v9L5.4 9.8H3z"/><path d="M11 6l3.5 4M14.5 6 11 10"/>';
+document.getElementById('snd').onclick=()=>{sound=!sound;localStorage.setItem('hilo-sketch-sound',sound?'on':'off');paintSnd();sfx.tick()};paintSnd();
+
+// ── People ──
+const need=[
+ {nm:'Dolores Ferrer',sh:'drop',mood:'low',why:'Didn’t confirm her evening pill, and said she feels “bad”.',say:'<b>Needs a call today.</b> She didn’t confirm her evening pill and told Hilo she isn’t feeling well.',when:'Visit tomorrow 09:00',
+  day:[['v','08:30','Marta visited','30 min'],['h','09:02','Morning pills',''],['h','11:10','Talked with Hilo','4 min · “bad”'],['x','21:00','Evening pill not confirmed','Hilo asked twice'],['n','09:00','Next visit','tomorrow · Marta']],
+  week:{talk:[1,1,1,0,1,1,1],feel:['ok','ok','ok','sleepy','low','ok','low'],pills:[1,1,1,.5,1,.5,.5]},fam:[['E','Elena','daughter · called Sunday'],['J','Jordi','son · called 9 days ago']],
+  msg:'Today Dolores talked with Hilo for 4 minutes and said she isn’t feeling well. Marta visited at 8:30. She didn’t confirm her evening pill.',
+  docs:[['Care plan','Updated by Ana · 2 Dec'],['GP letter · blood pressure','Added by Marta · 17 Dec'],['Hospital discharge','Added by Elena (family) · 3 Nov']]},
+ {nm:'Rafael Sanchis',sh:'pill',mood:'sleepy',why:'No talk with Hilo for 2 days. Didn’t answer today.',say:'<b>Hasn’t talked with Hilo for 2 days.</b> He didn’t answer today’s call.',when:'Visit Monday',
+  day:[['v','Wed','Joan visited','45 min'],['n','Thu','No talk',''],['x','11:00','Didn’t answer Hilo','tried twice'],['n','Mon','Next visit','Joan']],
+  week:{talk:[1,1,1,1,1,0,0],feel:['ok','ok','ok','ok','ok','sleepy','sleepy'],pills:[1,1,1,1,1,0,0]},fam:[['C','Carla','niece · called 4 days ago']],
+  msg:'Rafael hasn’t talked with Hilo since Wednesday. Sunrise Home Care will call him this afternoon.',docs:[['Care plan','Updated by Ana · 28 Nov']]},
+ {nm:'Josefa Martí',sh:'cloud',mood:'low',why:'Felt lonely 3 days this week. No family call in 9 days.',say:'<b>Lonely this week.</b> She talks with Hilo every day, but nobody from her family has called in 9 days.',when:'Visit today 17:00',
+  day:[['h','09:00','Pills confirmed',''],['h','10:40','Talked with Hilo','14 min · “so-so”'],['v','17:00','Visit','today · Marta']],
+  week:{talk:[1,1,1,1,1,1,1],feel:['ok','low','ok','low','ok','low','ok'],pills:[1,1,1,1,1,1,1]},fam:[],
+  msg:'Josefa talked with Hilo for 14 minutes about her sister in Valencia. She’d love a call.',docs:[]},
+];
+const fineNames=['Vicente Llorens','Amparo Gil','Pilar Domènech','Tomás Vidal','Rosa Pons','Miguel Soler','Carmen Mas','Joan Ribes','Lola Ferri','Paco Cerdà','Elena Sanz','Ramón Puig','Teresa Gil','Jordi Mira','Nuria Gras','Andrés Coll','Inés Marco','Luis Sala','Marisa Pla','Pepe Moll','Concha Rey'];
+const fine=fineNames.map((nm,k)=>({nm,sh:SH[(k+3)%9],mood:'ok',say:'All good today. Talked with Hilo and took her pills.',day:[['v','09:00','Visit','30 min'],['h','10:30','Talked with Hilo','11 min · “good”'],['h','14:00','Pills confirmed','']],
+  week:{talk:[1,1,1,1,1,1,1],feel:Array(7).fill('ok'),pills:Array(7).fill(1)},fam:[['F','Family','called yesterday']],msg:'A good day: 11 minutes with Hilo, pills taken, a visit at 9:00.',docs:[['Care plan','Updated by Ana · Nov']]}));
+const everyone=[...need,...fine];
+let left=need.length;
+
+// Today
+const list=document.getElementById('list');
+list.innerHTML=need.map((p,k)=>`<div class="row" data-k="${k}">${bot(p.sh,26,p.mood)}<div class="who"><div class="nm">${p.nm}</div><div class="why">${p.why}</div></div><div class="when">${p.when}</div><button class="btn g dn">Done</button></div>`).join('');
+[...list.children].forEach((r,k)=>{setTimeout(()=>r.classList.add('in'),100*k+150);
+  r.onclick=(e)=>{if(e.target.classList.contains('dn'))return finish(r);openPerson(+r.dataset.k)}});
+
+// mark two fine people as "not yet talked"
+const waiting=new Set([everyone.length-2,everyone.length-1]);
+let talked=21;
+function renderBoard(){document.getElementById('board').innerHTML=everyone.map((p,k)=>`<div class="bb ${waiting.has(k)?'wait':''}" data-k="${k}">${k<3&&!doneSet.has(k)?'<span class="flag"></span>':''}${bot(p.sh,28,waiting.has(k)?'sleepy':p.mood)}<span class="tip">${p.nm.split(' ')[0]}</span></div>`).join('');
+  document.querySelectorAll('.bb').forEach(b=>b.onclick=()=>openPerson(+b.dataset.k))}
+const doneSet=new Set();
+const ring=(id,f)=>document.getElementById(id).style.strokeDashoffset=94.2*(1-f);
+function rings(){ring('rTalk',talked/24);ring('rPill',.94);ring('rVis',14/18)}
+const past=[
+ ['16:12','h','Hilo talked with <b>Pilar</b>',' · 9 min · “good”','pilar'],
+ ['15:30','v','<b>Joan</b> visited Tomás',' · 30 min'],
+ ['14:00','h','<b>18 people</b> confirmed their afternoon pills',''],
+ ['11:10','r','<b>Dolores</b> said she feels “bad”',' · told Ana','red'],
+ ['11:00','r','<b>Rafael</b> didn’t answer Hilo',' · tried twice','red'],
+ ['09:00','h','Morning calls: <b>17 talks</b>',' · 8 min on average'],
+ ['08:30','v','<b>Marta</b> visited Dolores',' · 30 min'],
+];
+const next=[['16:30','g','Hilo calls <b id="nCall">Pepe and Concha</b>',''],['17:00','v','<b>Marta</b> visits Josefa',''],['20:00','g','Evening pills reminder',' · 22 people'],['21:00','g','Hilo sends <b>24 family updates</b>','']];
+const fi=(e,cls='')=>`<div class="fi ${cls} ${e[4]==='red'?'red':''}"><span class="t">${e[0]}</span><span class="b"><span class="dotx ${e[1]==='h'?'':e[1]}"></span></span><span class="tx">${e[2]}<span style="color:var(--muted)">${e[3]}</span></span></div>`;
+function renderFeed(){document.getElementById('feed').innerHTML=`<div id="pastF">${past.map(e=>fi(e)).join('')}</div>`.replace('<div id="pastF">','<div id="nextF">'+next.slice().reverse().map(e=>fi(e,'next')).join('')+'</div><div class="now" id="now">Now · 16:20</div><div id="pastF">')}
+renderFeed();renderBoard();setTimeout(rings,300);
+// the day moves while you look: Pepe and Concha talk with Hilo
+function talk(k,nm,min,word,left,at){setTimeout(()=>{waiting.delete(k);talked++;renderBoard();rings();
+  document.getElementById('vTalk').innerHTML=talked+'<span> of 24</span>';
+  const d=document.createElement('div');d.innerHTML=fi([at,'h',`Hilo talked with <b>${nm}</b>`,` · ${min} min · “${word}”`]);document.getElementById('pastF').prepend(d.firstChild);
+  const n=document.getElementById('nCall');if(n)n.textContent=left;if(!left)n.closest('.fi').remove();
+  document.getElementById('now').textContent='Now · '+at;sfx.tick()},k===everyone.length-2?5000:11000)}
+talk(everyone.length-2,'Pepe',6,'good','Concha','16:21');talk(everyone.length-1,'Concha',12,'fine','','16:23');
+function finish(r){sfx.done();r.classList.add('gone');left--;doneSet.add(+r.dataset.k);renderBoard();document.getElementById('count').textContent=left||'';document.getElementById('needN').textContent=left||'';
+  document.getElementById('todaySub').textContent=left?`A quiet day so far. ${left} ${left===1?'person needs':'people need'} you.`:'A quiet day. Everyone’s looked after.';
+  if(!left)setTimeout(()=>{document.getElementById('doneBot').innerHTML=bot('drop',44,'ok','hop');const d=document.getElementById('allDone');d.classList.add('show');requestAnimationFrame(()=>d.classList.add('on'));sfx.calm()},450)}
+
+// People grid
+const pg=document.getElementById('pgrid');
+pg.innerHTML=everyone.map((p,k)=>`<div class="tile" data-k="${k}">${k<3?'<span class="flag"></span>':''}<span class="bob" style="animation-delay:-${k*.37}s;position:relative">${bot(p.sh,46,p.mood)}</span><span class="nm">${p.nm.split(' ')[0]}</span></div>`).join('');
+pg.querySelectorAll('.tile').forEach(t=>t.onclick=()=>openPerson(+t.dataset.k));
+
+// Person: one simple page
+function openPerson(k){
+  sfx.open();const p=everyone[k];
+  const days=['M','T','W','T','F','S','S'];
+  document.getElementById('person').innerHTML=`<div class="person">
+   <button class="back" id="back">← People</button>
+   <div class="hero"><span class="bob">${bot(p.sh,84,p.mood)}</span><div class="nm d">${p.nm}</div><div class="say">${p.say}</div>
+     <div style="display:flex;gap:6px;margin-top:4px"><button class="btn">Call</button><button class="btn g">Visit earlier</button><button class="btn g">Done</button></div></div>
+   <div class="sec"><h3>Today, between visits</h3><div class="tl"><div class="rail" id="rail"></div>${p.day.map(e=>`<div class="ev ${e[0]==='x'?'miss':''}"><span class="t">${e[1]}</span><span class="dt ${e[0]}"></span><b>${e[2]}</b>${e[3]?` <span class="m">· ${e[3]}</span>`:''}</div>`).join('')}</div></div>
+   <div class="sec"><h3>This week</h3><div class="week">
+     <span></span>${days.map(d=>`<span class="c">${d}</span>`).join('')}
+     <span class="rl">Talked</span>${p.week.feel.map(m=>`<span class="c" style="position:relative;${m==='sleepy'?'opacity:.25':''}">${bot(p.sh,18)}${m==='low'?'<i style="position:absolute;top:-2px;right:calc(50% - 12px);width:5px;height:5px;border-radius:3px;background:var(--red)"></i>':''}</span>`).join('')}
+     <span class="rl">Pills</span>${p.week.pills.map(v=>`<span class="c"><i class="pd ${v===1?'on':v?'half':''}"></i></span>`).join('')}
+   </div></div>
+   <div class="sec"><h3>Family</h3>${p.fam.length?p.fam.map(f=>`<div class="fam" style="padding:4px 0"><span class="av">${f[0]}</span><b style="font-weight:600">${f[1]}</b><span style="color:var(--muted)">${f[2]}</span></div>`).join(''):'<div class="fam" style="color:var(--muted)">No family in Hilo yet. <span style="text-decoration:underline;cursor:pointer">Invite someone</span></div>'}
+     <div class="msg"><span class="lab" style="display:block;margin-bottom:4px">Tonight, Hilo tells them</span>${p.msg}</div></div>
+   <div class="sec"><h3>Documents <span class="m">· encrypted</span></h3><div class="docs">${p.docs.map(d=>`<div class="doc"><span class="ic"></span><span class="nm">${d[0]}<br><span class="m">${d[1]}</span></span><span class="st">Open</span></div>`).join('')}</div>
+     <div class="add" id="add">+ Add a document</div>
+     <div class="small"><svg class="lock" viewBox="0 0 12 12"><rect x="2" y="5.5" width="8" height="5.5" rx="1.5"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>Locked on your team’s devices. Hilo stores them but can’t read them.</div></div>
+  </div>`;
+  show('person');document.getElementById('person').scrollTop=0;
+  requestAnimationFrame(()=>{const tl=document.querySelector('#person .tl');document.getElementById('rail').style.height=(tl.offsetHeight-20)+'px';document.querySelectorAll('#person .ev').forEach((e,i)=>setTimeout(()=>e.classList.add('in'),200+i*130))});
+  document.getElementById('back').onclick=()=>{sfx.tick();go('people')};
+  document.querySelectorAll('#person .doc').forEach(d=>d.onclick=()=>{const st=d.querySelector('.st');sfx.lock();st.textContent='Unlocking…';setTimeout(()=>{st.textContent='Opened';sfx.tick()},700)});
+  document.getElementById('add').onclick=()=>{const a=document.getElementById('add');sfx.lock();a.textContent='Encrypting “Care plan v2.pdf”…';setTimeout(()=>{a.textContent='+ Add a document';const n=document.createElement('div');n.className='doc';n.innerHTML='<span class="ic"></span><span class="nm">Care plan v2<br><span class="m">Added by Ana · now</span></span><span class="st">Open</span>';document.querySelector('#person .docs').prepend(n);sfx.done()},900)};
+}
+
+// Reports (what's good in the live one: icon chips, big numbers, stacked weeks)
+const ic={p:'<circle cx="7" cy="5" r="2.3"/><path d="M2.6 12c.7-2.2 2.4-3.3 4.4-3.3s3.7 1.1 4.4 3.3"/>',t:'<path d="M2.5 3.5h9v6h-5l-2.5 2v-2h-1.5z"/>',pl:'<rect x="1.8" y="4.6" width="10.4" height="4.8" rx="2.4" transform="rotate(-35 7 7)"/><path d="M5.6 4.2 8.4 9.8"/>',l:'<path d="M7 2v10M3 5l4-1 4 1M3 5l-1.5 3.5a1.8 1.8 0 0 0 3 0zM11 5l-1.5 3.5a1.8 1.8 0 0 0 3 0z"/>'};
+const K=[['People',ic.p,'+4','24','','20 with Hilo calling their phone'],['Talks',ic.t,'+0.6','5.8','days / week','Per person, on average'],['Pills',ic.pl,'+3 pts','94','% confirmed','1,284 of 1,366 doses'],['Loneliness',ic.l,'Better','−1.2','UCLA-3','Since the first check · 18 people',1]];
+document.getElementById('kpis').innerHTML=K.map(k=>`<div class="k ${k[6]?'dark':''}"><div class="kh"><span class="l"><span class="ki"><svg viewBox="0 0 14 14">${k[1]}</svg></span>${k[0]}</span><span class="kc">${k[2]}</span></div><div class="kv d" data-to="${k[3]}">${k[3]}<span>${k[4]}</span></div><div class="kl">${k[5]}</div></div>`).join('');
+const weeks=[[14,9],[15,10],[16,12],[16,13],[18,14],[19,16],[20,17],[21,18],[22,19],[23,21],[24,21],[24,22]];
+const stack=document.getElementById('stack'),max=24;
+stack.innerHTML=weeks.map(([n,e],i)=>`<div class="wk2" data-i="${i}"><i style="height:${e/max*150}px;transition-delay:${i*50}ms"></i><i class="g" style="height:${(n-e)/max*150}px;transition-delay:${i*50+80}ms"></i></div>`).join('');
+document.getElementById('axis').innerHTML=weeks.map((_,i)=>`<span>${i%3===0?['6 Oct','27 Oct','17 Nov','8 Dec'][i/3]:''}</span>`).join('');
+const engNum=document.getElementById('engNum');let shown=0;
+function countTo(v){const from=shown,t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/400);shown=Math.round(from+(v-from)*(1-Math.pow(1-p,3)));engNum.textContent=shown+' %';if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)}
+stack.querySelectorAll('.wk2').forEach(w=>w.onmouseenter=()=>{const [n,e]=weeks[+w.dataset.i];countTo(Math.round(100*e/n));document.getElementById('engWk').textContent=`${e} of ${n} people · week ${+w.dataset.i+1}`;sfx.tick()});
+stack.onmouseleave=()=>{countTo(92);document.getElementById('engWk').textContent='This week'};
+const why=[['Didn’t confirm a pill',41],['No talk for 2+ days',27],['Said “bad” 3+ days',18],['No family call in a week',14]];
+document.getElementById('why').innerHTML=why.map(w=>`<div class="lrow"><span style="width:150px">${w[0]}</span><span class="bar2"><i data-w="${w[1]*2}"></i></span><span style="width:24px;text-align:right;font-variant-numeric:tabular-nums">${w[1]}</span></div>`).join('')+'<div class="small">100 calls this month · 87 the same day</div>';
+
+// Navigation
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('on',p.id===id))}
+function go(id){document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('on',x.dataset.p===id));show(id);
+  if(id==='people')pg.querySelectorAll('.tile').forEach((t,i)=>{t.classList.remove('in');setTimeout(()=>t.classList.add('in'),20+i*22)});
+  if(id==='reports'){document.querySelectorAll('.k').forEach((k,i)=>{k.classList.remove('in');setTimeout(()=>k.classList.add('in'),60+i*80)});
+    stack.classList.remove('in');setTimeout(()=>stack.classList.add('in'),120);shown=0;setTimeout(()=>countTo(92),300);
+    document.querySelectorAll('.bar2 i').forEach(i=>{i.style.width=0;setTimeout(()=>i.style.width=i.dataset.w+'%',300)})}}
+document.querySelectorAll('.nav').forEach(b=>b.onclick=()=>{sfx.tick();go(b.dataset.p)});
+document.getElementById('orgBot').innerHTML=bot('drop',18);
+</script>
+</body></html>
