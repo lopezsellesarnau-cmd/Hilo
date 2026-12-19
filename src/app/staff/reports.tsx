@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { useFirstDay, useReport, type Report } from '@/staff/data';
@@ -93,10 +94,10 @@ export default function Reports() {
     <ScrollView style={styles.page} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <View style={styles.titles}>
-          <Text style={staffText.label}>{week ? `${me.orgName} · pilot week ${week}` : me.orgName}</Text>
           <Text style={styles.h1} accessibilityRole="header">
             {period.title}
           </Text>
+          <Text style={styles.sub}>{week ? `${me.orgName} · pilot week ${week}` : me.orgName}</Text>
         </View>
         <View style={styles.headerRight}>
           <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel="Period">
@@ -132,9 +133,7 @@ export default function Reports() {
             <Text style={styles.outlineText}>Try again</Text>
           </Pressable>
         </View>
-      ) : !r ? (
-        <Text style={staffText.note}>Loading…</Text>
-      ) : (
+      ) : !r ? null : (
         <Body
           r={r}
           before={report.data?.before ?? null}
@@ -157,6 +156,7 @@ function Body({ r, before, periodLabel }: { r: Report; before: Report | null; pe
     <>
       <View style={styles.kpis}>
         <Kpi
+          i={0}
           label="People"
           icon={<PeopleIcon />}
           chip={r.joined ? `+${r.joined}` : null}
@@ -164,6 +164,7 @@ function Body({ r, before, periodLabel }: { r: Report; before: Report | null; pe
           line={`${r.joined} joined in ${periodLabel} · ${r.paired} with the phone paired`}
         />
         <Kpi
+          i={1}
           label="Talks"
           icon={<TalkIcon />}
           chip={talks !== null && talksBefore !== null ? signed(talks - talksBefore) : null}
@@ -172,14 +173,16 @@ function Body({ r, before, periodLabel }: { r: Report; before: Report | null; pe
           line="Per person with a paired phone, on average"
         />
         <Kpi
+          i={2}
           label="Pills"
-          icon={<PillIcon color="#fff" size={20} />}
+          icon={<PillIcon color="#fff" size={14} />}
           chip={pills !== null && pillsBefore !== null ? `${signed(pills - pillsBefore, 0)} pts` : null}
           value={pills === null ? '—' : `${pills} %`}
           unit={pills === null ? undefined : 'confirmed'}
           line={pills === null ? 'No pills set up' : `${r.doses_taken} of ${r.doses_due} doses`}
         />
         <Kpi
+          i={3}
           dark
           label="Loneliness"
           icon={<ScaleIcon color={staffColors.ink} />}
@@ -196,15 +199,15 @@ function Body({ r, before, periodLabel }: { r: Report; before: Report | null; pe
         />
       </View>
 
-      <View style={styles.row}>
+      <Animated.View entering={FadeInDown.delay(280).duration(380)} style={styles.row}>
         <Engagement weeks={r.weeks.slice(-12)} />
         <Alerts r={r} />
-      </View>
+      </Animated.View>
 
-      <View style={styles.row}>
+      <Animated.View entering={FadeInDown.delay(360).duration(380)} style={styles.row}>
         <Carers carers={r.carers} />
         <LonelinessScale l={l} />
-      </View>
+      </Animated.View>
 
       <View style={styles.footer}>
         <View style={styles.footIcon}>
@@ -224,10 +227,15 @@ function Kpi(props: {
   unit?: string;
   line: string;
   dark?: boolean;
+  /** Its place in the row, for the entrance one after another */
+  i?: number;
 }) {
   const d = props.dark;
   return (
-    <View style={[styles.kpi, d && styles.kpiDark]} accessibilityLabel={props.label}>
+    <Animated.View
+      entering={FadeInDown.delay(70 * (props.i ?? 0)).duration(380)}
+      style={[styles.kpi, d && styles.kpiDark]}
+      accessibilityLabel={props.label}>
       <View style={styles.kpiHead}>
         <View style={styles.cardHead}>
           <View style={d ? styles.iconLight : styles.iconDark}>{props.icon}</View>
@@ -244,7 +252,7 @@ function Kpi(props: {
         {props.unit ? <Text style={[styles.unit, d && styles.onDarkMuted]}>{props.unit}</Text> : null}
       </View>
       <Text style={[styles.line, d && styles.onDarkMuted]}>{props.line}</Text>
-    </View>
+    </Animated.View>
   );
 }
 
@@ -289,7 +297,7 @@ function Alerts({ r }: { r: Report }) {
     <View style={[styles.darkCard, styles.narrow]} accessibilityLabel="Alerts">
       <View style={styles.cardHead}>
         <View style={styles.iconLight}>
-          <BellIcon color={staffColors.ink} size={20} />
+          <BellIcon color={staffColors.ink} size={14} />
         </View>
         <Text style={[styles.cardLabel, styles.onDarkMuted]}>Alerts</Text>
       </View>
@@ -420,7 +428,7 @@ function LonelinessScale({ l }: { l: Report['loneliness'] }) {
             : 'No checks yet.'}
         </Text>
       )}
-      <Text style={styles.line}>Three short questions at sign-up and every month, answered with her carer.</Text>
+      <Text style={styles.line}>Three short questions at sign-up and every month, answered with their carer.</Text>
     </View>
   );
 }
@@ -468,7 +476,7 @@ function downloadCsv(r: Report, p: Period, org: string) {
 
 function PeopleIcon({ color = '#fff' }: { color?: string }) {
   return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7}>
+    <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9}>
       <Circle cx={9} cy={8} r={3.2} />
       <Path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" strokeLinecap="round" />
       <Circle cx={17} cy={9} r={2.4} />
@@ -479,7 +487,7 @@ function PeopleIcon({ color = '#fff' }: { color?: string }) {
 
 function TalkIcon() {
   return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.7} strokeLinejoin="round">
+    <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={1.9} strokeLinejoin="round">
       <Path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-8l-4.5 3.5V16H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5z" />
     </Svg>
   );
@@ -487,7 +495,7 @@ function TalkIcon() {
 
 function ScaleIcon({ color }: { color: string }) {
   return (
-    <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round">
+    <Svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.9} strokeLinecap="round">
       <Path d="M4 16h16" />
       <Circle cx={8} cy={16} r={2.4} fill={color} />
       <Path d="M6 10.5c1.2-2 2.9-3 6-3s4.8 1 6 3" />
@@ -497,72 +505,76 @@ function ScaleIcon({ color }: { color: string }) {
 
 function LockIcon() {
   return (
-    <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={staffColors.ink} strokeWidth={1.8}>
+    <Svg width={11} height={11} viewBox="0 0 24 24" fill="none" stroke={staffColors.ink} strokeWidth={2}>
       <Rect x={5} y={10.5} width={14} height={10} rx={2} />
       <Path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
     </Svg>
   );
 }
 
-const card = { borderRadius: 28, paddingVertical: 24, paddingHorizontal: 28, gap: 20, minWidth: 0 } as const;
+const card = { borderRadius: 16, paddingVertical: 16, paddingHorizontal: 18, gap: 14, minWidth: 0 } as const;
+const display = '"SF Pro Display", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif';
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: staffColors.page },
-  content: { paddingTop: 48, paddingHorizontal: 56, paddingBottom: 64, gap: 32, maxWidth: 1320 },
-  header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20 },
-  titles: { gap: 10 },
+  content: { paddingTop: 40, paddingHorizontal: 40, paddingBottom: 64, gap: 12, maxWidth: 1240 },
+  header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    gap: 16,
+    marginBottom: 12,
+  },
+  titles: { gap: 4 },
   h1: {
-    fontFamily: staffFont,
-    fontSize: 44,
-    lineHeight: 46,
-    fontWeight: '500',
-    letterSpacing: -1.5,
+    fontFamily: display,
+    fontSize: 24,
+    fontWeight: '600',
+    letterSpacing: -0.6,
     color: staffColors.ink,
   },
-  headerRight: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  sub: { fontFamily: staffFont, fontSize: 13, color: staffColors.muted },
+  headerRight: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
   segment: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 4,
-    padding: 4,
-    borderRadius: 99,
-    backgroundColor: staffColors.block,
+    gap: 6,
   },
-  seg: { minHeight: 40, paddingHorizontal: 16, borderRadius: 99, justifyContent: 'center' },
+  seg: { height: 28, paddingHorizontal: 12, borderRadius: 14, justifyContent: 'center', backgroundColor: '#f4f4f2' },
   segOn: {
-    minHeight: 40,
-    paddingHorizontal: 16,
+    height: 28,
+    paddingHorizontal: 12,
     borderRadius: 99,
     justifyContent: 'center',
     backgroundColor: staffColors.ink,
   },
-  segText: { fontFamily: staffFont, fontSize: 14, color: staffColors.ink },
+  segText: { fontFamily: staffFont, fontSize: 12, color: staffColors.ink },
   segTextOn: { color: '#fff' },
   outline: {
     alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 20,
-    borderRadius: 99,
-    borderWidth: 1,
-    borderColor: staffColors.ink,
+    height: 28,
+    paddingHorizontal: 13,
+    borderRadius: 14,
+    backgroundColor: '#f4f4f2',
     justifyContent: 'center',
   },
-  outlineText: { fontFamily: staffFont, fontSize: 15, color: staffColors.ink },
+  outlineText: { fontFamily: staffFont, fontSize: 12, fontWeight: '500', color: staffColors.ink },
 
-  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  kpis: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   kpi: {
     flexGrow: 1,
     flexShrink: 1,
-    flexBasis: 230,
+    flexBasis: 220,
     minWidth: 0,
-    backgroundColor: staffColors.block,
-    borderRadius: 28,
-    padding: 24,
-    gap: 18,
+    backgroundColor: '#f4f4f2',
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
   },
   kpiDark: { backgroundColor: staffColors.ink },
   kpiHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardHeadRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -571,99 +583,93 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   iconDark: {
-    width: 40,
-    height: 40,
+    width: 28,
+    height: 28,
     borderRadius: 99,
     backgroundColor: staffColors.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconLight: {
-    width: 40,
-    height: 40,
+    width: 28,
+    height: 28,
     borderRadius: 99,
     backgroundColor: '#fff',
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconGrey: {
-    width: 40,
-    height: 40,
+    width: 28,
+    height: 28,
     borderRadius: 99,
     backgroundColor: staffColors.active,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardLabel: {
-    fontFamily: staffFont,
-    fontSize: 13,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: staffColors.soft,
-  },
-  cardTitle: { fontFamily: staffFont, fontSize: 17, lineHeight: 23, fontWeight: '500', color: staffColors.ink },
-  chipDark: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 99, backgroundColor: staffColors.ink },
-  chipLight: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 99, backgroundColor: '#fff' },
-  chipText: { fontFamily: staffFont, fontSize: 13, color: '#fff', fontVariant: ['tabular-nums'] },
+  cardLabel: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  cardTitle: { fontFamily: staffFont, fontSize: 13, lineHeight: 18, fontWeight: '600', color: staffColors.ink },
+  chipDark: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 99, backgroundColor: staffColors.ink },
+  chipLight: { paddingVertical: 3, paddingHorizontal: 8, borderRadius: 99, backgroundColor: '#fff' },
+  chipText: { fontFamily: staffFont, fontSize: 11, color: '#fff', fontVariant: ['tabular-nums'] },
   chipTextDark: { color: staffColors.ink },
   valueRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', gap: 8 },
   value: {
-    fontFamily: staffFont,
-    fontSize: 52,
-    lineHeight: 54,
-    fontWeight: '500',
-    letterSpacing: -2,
+    fontFamily: display,
+    fontSize: 34,
+    lineHeight: 38,
+    fontWeight: '600',
+    letterSpacing: -1.2,
     color: staffColors.ink,
     fontVariant: ['tabular-nums'],
   },
-  unit: { fontFamily: staffFont, fontSize: 16, color: staffColors.soft },
-  line: { fontFamily: staffFont, fontSize: 15, lineHeight: 21, color: staffColors.soft },
-  small: { fontFamily: staffFont, fontSize: 13, lineHeight: 18, color: staffColors.soft },
+  unit: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted },
+  line: { fontFamily: staffFont, fontSize: 11.5, lineHeight: 16, color: staffColors.muted },
+  small: { fontFamily: staffFont, fontSize: 11, lineHeight: 16, color: staffColors.muted },
   onDark: { color: '#fff' },
-  onDarkMuted: { color: '#bdbdbd' },
+  onDarkMuted: { color: 'rgba(255,255,255,0.55)' },
   bold: { fontWeight: '600' },
 
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, alignItems: 'stretch' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'stretch' },
   wide: { flexGrow: 2, flexShrink: 1, flexBasis: 520 },
   narrow: { flexGrow: 1, flexShrink: 1, flexBasis: 320 },
-  greyCard: { ...card, backgroundColor: staffColors.block },
+  greyCard: { ...card, backgroundColor: '#f4f4f2' },
   darkCard: { ...card, backgroundColor: staffColors.ink },
-  lineCard: { ...card, borderWidth: 1, borderColor: '#e3e3e3', gap: 12 },
+  lineCard: { ...card, borderWidth: 1, borderColor: '#ecebe8', gap: 8 },
 
-  kinds: { gap: 16 },
+  kinds: { gap: 12 },
   kind: { gap: 6 },
   kindRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
-  kindText: { fontFamily: staffFont, fontSize: 16, color: '#fff', fontVariant: ['tabular-nums'] },
-  track: { height: 8, borderRadius: 99, backgroundColor: staffColors.soft, overflow: 'hidden' },
-  fill: { height: 8, borderRadius: 99, backgroundColor: '#fff' },
+  kindText: { fontFamily: staffFont, fontSize: 12, color: '#fff', fontVariant: ['tabular-nums'] },
+  track: { height: 6, borderRadius: 99, backgroundColor: staffColors.soft, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 99, backgroundColor: '#fff' },
 
   tHead: { flexDirection: 'row', gap: 12, paddingTop: 8, paddingBottom: 4 },
-  th: { fontFamily: staffFont, fontSize: 13, color: staffColors.soft },
+  th: { fontFamily: staffFont, fontSize: 11, color: staffColors.muted },
   tRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 14,
+    paddingVertical: 9,
     borderTopWidth: 1,
-    borderTopColor: '#ececec',
+    borderTopColor: '#ecebe8',
   },
   tName: { flexGrow: 2, flexShrink: 1, flexBasis: 160, minWidth: 0 },
   tNum: { flexGrow: 0, flexShrink: 0, flexBasis: 64 },
   tBar: { flexGrow: 2, flexShrink: 1, flexBasis: 170, minWidth: 0 },
-  td: { fontFamily: staffFont, fontSize: 16, color: staffColors.ink, fontVariant: ['tabular-nums'] },
-  carer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  td: { fontFamily: staffFont, fontSize: 12.5, color: staffColors.ink, fontVariant: ['tabular-nums'] },
+  carer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   initials: {
-    width: 36,
-    height: 36,
+    width: 24,
+    height: 24,
     borderRadius: 99,
     backgroundColor: staffColors.active,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initialsText: { fontFamily: staffFont, fontSize: 13, fontWeight: '700', color: staffColors.ink },
+  initialsText: { fontFamily: staffFont, fontSize: 10, fontWeight: '600', color: staffColors.ink },
   barCell: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  trackLight: { flex: 1, height: 8, borderRadius: 99, backgroundColor: '#ececec', overflow: 'hidden' },
-  fillDark: { height: 8, borderRadius: 99, backgroundColor: staffColors.ink },
+  trackLight: { flex: 1, height: 6, borderRadius: 99, backgroundColor: '#ececec', overflow: 'hidden' },
+  fillDark: { height: 6, borderRadius: 99, backgroundColor: staffColors.ink },
 
   scale: { height: 64, marginTop: 8, marginHorizontal: 12 },
   scaleTrack: {
@@ -671,28 +677,28 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 30,
-    height: 4,
+    height: 3,
     borderRadius: 99,
     backgroundColor: '#dcdcd9',
   },
-  scaleSpan: { position: 'absolute', top: 30, height: 4, backgroundColor: staffColors.ink },
+  scaleSpan: { position: 'absolute', top: 30, height: 3, backgroundColor: staffColors.ink },
   dotStart: {
     position: 'absolute',
-    top: 20,
-    width: 24,
-    height: 24,
-    marginLeft: -12,
+    top: 25,
+    width: 14,
+    height: 14,
+    marginLeft: -7,
     borderRadius: 99,
     backgroundColor: '#fff',
-    borderWidth: 3,
+    borderWidth: 2,
     borderColor: staffColors.ink,
   },
   dotNow: {
     position: 'absolute',
-    top: 20,
-    width: 24,
-    height: 24,
-    marginLeft: -12,
+    top: 25,
+    width: 14,
+    height: 14,
+    marginLeft: -7,
     borderRadius: 99,
     backgroundColor: staffColors.ink,
   },
@@ -702,21 +708,21 @@ const styles = StyleSheet.create({
     marginLeft: -45,
     textAlign: 'center',
     fontFamily: staffFont,
-    fontSize: 13,
-    color: staffColors.soft,
+    fontSize: 11,
+    color: staffColors.muted,
   },
   tagTop: { top: 0 },
   tagBottom: { top: 48, color: staffColors.ink },
   scaleEnds: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
 
-  footer: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
   footIcon: {
-    width: 32,
-    height: 32,
+    width: 22,
+    height: 22,
     borderRadius: 99,
     backgroundColor: staffColors.active,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  footText: { fontFamily: staffFont, fontSize: 14, color: staffColors.soft },
+  footText: { fontFamily: staffFont, fontSize: 11, color: '#b9b8b4' },
 });

@@ -14,8 +14,8 @@ import { staffColors, staffFont } from './theme';
 
 export type Week = { monday: string; people: number; engaged: number; partial: boolean };
 
-const CHART = 220;
-const W = 34; // a capsule's width
+const CHART = 160;
+const W = 26; // a capsule's width
 const GREY = '#d6d6d3';
 
 const grow: CSSAnimationKeyframes = {
@@ -73,7 +73,11 @@ export function StackedWeeks({ weeks, goal, label }: { weeks: Week[]; goal: numb
         </View>
       </View>
 
-      <Pressable onHoverOut={() => setHover(null)} style={styles.chart} accessibilityRole="image" accessibilityLabel={`${weeks.length} weeks of engagement`}>
+      <Pressable
+        onHoverOut={() => setHover(null)}
+        style={styles.chart}
+        accessibilityRole="image"
+        accessibilityLabel={`${weeks.length} weeks of engagement`}>
         {weeks.map((w, i) => {
           const active = i === on;
           const engagedH = (CHART * w.engaged) / top;
@@ -99,10 +103,28 @@ export function StackedWeeks({ weeks, goal, label }: { weeks: Week[]; goal: numb
                   },
                 ]}>
                 {w.people - w.engaged > 0 ? (
-                  <Animated.View style={[styles.capsule, { height: Math.max(W * (active ? 1.25 : 1), restH), width: active ? W + 8 : W, backgroundColor: GREY }]} />
+                  <Animated.View
+                    style={[
+                      styles.capsule,
+                      {
+                        height: Math.max(W * (active ? 1.25 : 1), restH),
+                        width: active ? W + 8 : W,
+                        backgroundColor: GREY,
+                      },
+                    ]}
+                  />
                 ) : null}
                 {w.engaged > 0 ? (
-                  <Animated.View style={[styles.capsule, { height: Math.max(W * (active ? 1.25 : 1), engagedH), width: active ? W + 8 : W, backgroundColor: staffColors.ink }]} />
+                  <Animated.View
+                    style={[
+                      styles.capsule,
+                      {
+                        height: Math.max(W * (active ? 1.25 : 1), engagedH),
+                        width: active ? W + 8 : W,
+                        backgroundColor: staffColors.ink,
+                      },
+                    ]}
+                  />
                 ) : null}
               </Animated.View>
               <Text style={[styles.label, active && styles.labelOn]} numberOfLines={2}>
@@ -129,13 +151,26 @@ function Key({ color, text, value }: { color: string; text: string; value: numbe
 const styles = StyleSheet.create({
   wrap: { gap: 24 },
   read: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 16 },
-  big: { fontFamily: staffFont, fontSize: 44, fontWeight: '500', letterSpacing: -1.2, color: staffColors.ink, fontVariant: ['tabular-nums'] },
-  when: { fontFamily: staffFont, fontSize: 13, color: staffColors.muted, marginTop: 2 },
+  big: {
+    fontFamily: staffFont,
+    fontSize: 30,
+    fontWeight: '600',
+    letterSpacing: -1,
+    color: staffColors.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  when: { fontFamily: staffFont, fontSize: 11, color: staffColors.muted, marginTop: 2 },
   key: { gap: 6, minWidth: 180 },
   keyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  keyText: { flex: 1, fontFamily: staffFont, fontSize: 14, color: staffColors.soft },
-  keyValue: { fontFamily: staffFont, fontSize: 14, fontWeight: '600', color: staffColors.ink, fontVariant: ['tabular-nums'] },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  keyText: { flex: 1, fontFamily: staffFont, fontSize: 12, color: staffColors.soft },
+  keyValue: {
+    fontFamily: staffFont,
+    fontSize: 12,
+    fontWeight: '600',
+    color: staffColors.ink,
+    fontVariant: ['tabular-nums'],
+  },
   chart: { height: CHART + 60, flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   col: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 8, minWidth: 0, height: '100%' },
   stack: {
@@ -146,6 +181,6 @@ const styles = StyleSheet.create({
     transitionDuration: '220ms',
   },
   capsule: { borderRadius: 99, transitionProperty: ['width', 'height'], transitionDuration: '220ms' },
-  label: { fontFamily: staffFont, fontSize: 12, color: staffColors.muted, textAlign: 'center', minHeight: 30 },
+  label: { fontFamily: staffFont, fontSize: 10, color: staffColors.muted, textAlign: 'center', minHeight: 26 },
   labelOn: { color: staffColors.ink, fontWeight: '600' },
 });
